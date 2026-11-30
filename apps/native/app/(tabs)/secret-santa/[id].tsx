@@ -83,7 +83,10 @@ export default function SecretSantaDetailScreen() {
   const isStarted = Boolean(data?.is_started);
   const participants = data?.participants ?? [];
   const pendingInvites = data?.pending_invites ?? [];
-  const totalPeople = participants.length + pendingInvites.length;
+  // Pending invites are listed only to the owner before the draw, so the hero
+  // counts exactly the people the list below shows.
+  const listsPendingInvites = isOwner && !isStarted;
+  const totalPeople = participants.length + (listsPendingInvites ? pendingInvites.length : 0);
   const activeExclusions = React.useMemo<SecretSantaExclusionSelection>(() => {
     const ids = new Set(data?.participants.map((person) => person.id) ?? []);
     return Object.fromEntries(
@@ -167,7 +170,7 @@ export default function SecretSantaDetailScreen() {
         >
           <View className="gap-5 bg-bg">
             {detailsQuery.isLoading ? (
-              <View style={{ marginTop: 20 }}>
+              <View style={{ marginTop: insets.top + 20 }}>
                 <DetailSkeleton width={contentWidth} />
               </View>
             ) : null}
@@ -196,7 +199,7 @@ export default function SecretSantaDetailScreen() {
                   {isStarted ? (
                     <>
                       {data.my_receiver ? (
-                        <SecretSantaReceiverCard receiver={data.my_receiver} />
+                        <SecretSantaReceiverCard eventId={data.id} receiver={data.my_receiver} />
                       ) : null}
                       <SecretSantaGiftSuggestions
                         receiverId={data.my_receiver?.id}
