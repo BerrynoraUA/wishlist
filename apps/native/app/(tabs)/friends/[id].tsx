@@ -145,7 +145,10 @@ const FriendWishlistCard = React.memo(function FriendWishlistCard({
   const VisibilityIcon = WISHLIST_VISIBILITY_ICONS[wishlist.visibility_type];
 
   return (
-    <ZoomLink href={{ pathname: "/friends/wishlist/[id]", params: { id: wishlist.id } }}>
+    <ZoomLink
+      href={{ pathname: "/friends/wishlist/[id]", params: { id: wishlist.id } }}
+      accessibilityLabel={t('Open "{title}"', { title: wishlist.title })}
+    >
       <AnimatedPressable
         accessibilityRole="button"
         accessibilityLabel={t('Open "{title}"', { title: wishlist.title })}

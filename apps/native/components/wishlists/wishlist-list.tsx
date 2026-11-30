@@ -538,7 +538,10 @@ function WishlistCard({
     <Animated.View entering={wishlistCardFadeIn} style={{ width }}>
       <DropdownMenu className="relative" onOpenChange={onMenuOpenChange}>
         <View ref={menuCardRef} collapsable={false}>
-          <ZoomLink href={{ pathname: "/wishlists/[id]", params: { id: wishlist.id } }}>
+          <ZoomLink
+            href={{ pathname: "/wishlists/[id]", params: { id: wishlist.id } }}
+            accessibilityLabel={t('Open "{title}"', { title: wishlist.title })}
+          >
             <AnimatedPressable
               accessibilityRole="button"
               accessibilityLabel={t('Open "{title}"', {
