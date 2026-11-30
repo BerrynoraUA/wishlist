@@ -34,13 +34,21 @@ type NotifierOptions = {
 export function createNotifier(client: WishlistSupabaseClient, options: NotifierOptions) {
   const { log } = options;
 
+  // The name recipients already see for this person in the app. Never the email address: the
+  // text is delivered to other users, who may not know it.
   async function sessionActorName(): Promise<string> {
     const {
       data: { user },
     } = await client.auth.getUser();
+    if (!user) return "Someone";
+    const { data: profile } = await client
+      .from("profiles")
+      .select("display_name, nickname")
+      .eq("id", user.id)
+      .maybeSingle();
     const fullName =
-      typeof user?.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null;
-    return fullName ?? user?.email ?? "Someone";
+      typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null;
+    return profile?.display_name || profile?.nickname || fullName || "Someone";
   }
   const actorName = options.actorName ?? sessionActorName;
 

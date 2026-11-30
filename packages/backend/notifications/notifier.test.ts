@@ -39,6 +39,7 @@ function fakeClient(options: {
         rows = rows.filter((row) => values.includes(row[column]));
         return query;
       },
+      maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
       single: async () =>
         failed
           ? { data: null, error: new Error(`${table} failed`) }
@@ -56,7 +57,7 @@ function fakeClient(options: {
   };
   const auth = {
     getUser: async () => ({
-      data: { user: { email: "organizer@example.com", user_metadata: {} } },
+      data: { user: { id: "organizer", email: "organizer@example.com", user_metadata: {} } },
     }),
   };
   const client = { rpc, from, auth } as unknown as WishlistSupabaseClient;
@@ -85,7 +86,7 @@ describe("Secret Santa notifications", () => {
       "bob",
     ]);
 
-    expect(filters).toEqual([
+    expect(filters.filter((f) => f.table === "secret_santa_invites")).toEqual([
       { table: "secret_santa_invites", column: "event_id", value: EVENT },
       { table: "secret_santa_invites", column: "receiver_id", value: ["alice", "bob"] },
     ]);
@@ -174,17 +175,31 @@ describe("Secret Santa notifications", () => {
 });
 
 describe("actor name", () => {
-  it("uses the session user by default and an explicit actor when given", async () => {
-    const reserved = (client: WishlistSupabaseClient, actorName?: () => Promise<string>) =>
-      createNotifier(client, { log: vi.fn(), actorName }).createLocalizedNotification({
-        receiverId: "owner",
-        key: "item_reserved",
-      });
+  const reserved = (client: WishlistSupabaseClient, actorName?: () => Promise<string>) =>
+    createNotifier(client, { log: vi.fn(), actorName }).createLocalizedNotification({
+      receiverId: "owner",
+      key: "item_reserved",
+    });
 
-    const session = fakeClient({});
-    await reserved(session.client);
-    expect(session.notifications()[0].p_text).toBe("organizer@example.com reserved your item");
+  it("names the session user by their profile, never their email", async () => {
+    const named = fakeClient({
+      tables: { profiles: [{ id: "organizer", display_name: "Olena", nickname: "olena" }] },
+    });
+    await reserved(named.client);
+    expect(named.notifications()[0].p_text).toBe("Olena reserved your item");
 
+    const nicknameOnly = fakeClient({
+      tables: { profiles: [{ id: "organizer", display_name: "", nickname: "olena" }] },
+    });
+    await reserved(nicknameOnly.client);
+    expect(nicknameOnly.notifications()[0].p_text).toBe("olena reserved your item");
+
+    const noProfile = fakeClient({});
+    await reserved(noProfile.client);
+    expect(noProfile.notifications()[0].p_text).toBe("Someone reserved your item");
+  });
+
+  it("uses an explicit actor when given", async () => {
     const explicit = fakeClient({});
     await reserved(explicit.client, async () => "Alice");
     expect(explicit.notifications()[0].p_text).toBe("Alice reserved your item");
