@@ -5,6 +5,7 @@ import styles from "./NotificationSettings.module.scss";
 import { SettingsSection } from "../settings-section/SettingsSection";
 import { Toggle } from "@/components/ui/Toggle/Toggle";
 import { useSettings, useUpdateSettings } from "@/hooks/use-settings";
+import { useShowOwnReservations } from "@/hooks/use-own-reservations";
 import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
 import {
   CalendarDays,
@@ -21,6 +22,7 @@ export function NotificationSettings() {
   const t = useGT();
   const { data: settings, isLoading } = useSettings();
   const updateSettings = useUpdateSettings();
+  const showOwnReservations = useShowOwnReservations();
 
   function toggle(key: string, value: boolean) {
     updateSettings.mutate({ [key]: value });
@@ -104,31 +106,35 @@ export function NotificationSettings() {
 
         <div className={styles.divider} />
 
-        <div className={styles.row}>
-          <div className={styles.rowInfo}>
-            <div className={styles.rowIcon}>
-              <Gift size={16} />
+        {showOwnReservations && (
+          <>
+            <div className={styles.row}>
+              <div className={styles.rowInfo}>
+                <div className={styles.rowIcon}>
+                  <Gift size={16} />
+                </div>
+                <div>
+                  <p className={styles.rowLabel}>
+                    {t("Item Reservations", {
+                      $id: "settings.notifications.itemReservations",
+                    })}
+                  </p>
+                  <p className={styles.rowHint}>
+                    {t("When a friend reserves an item from your wishlist", {
+                      $id: "settings.notifications.itemReservationsHint",
+                    })}
+                  </p>
+                </div>
+              </div>
+              <Toggle
+                checked={settings.notify_reservations}
+                onChange={(v) => toggle("notify_reservations", v)}
+              />
             </div>
-            <div>
-              <p className={styles.rowLabel}>
-                {t("Item Reservations", {
-                  $id: "settings.notifications.itemReservations",
-                })}
-              </p>
-              <p className={styles.rowHint}>
-                {t("When a friend reserves an item from your wishlist", {
-                  $id: "settings.notifications.itemReservationsHint",
-                })}
-              </p>
-            </div>
-          </div>
-          <Toggle
-            checked={settings.notify_reservations}
-            onChange={(v) => toggle("notify_reservations", v)}
-          />
-        </div>
 
-        <div className={styles.divider} />
+            <div className={styles.divider} />
+          </>
+        )}
 
         <div className={styles.row}>
           <div className={styles.rowInfo}>
