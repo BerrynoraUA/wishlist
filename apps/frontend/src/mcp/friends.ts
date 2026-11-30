@@ -126,15 +126,24 @@ export function friendTools(tools: Tools, ctx: McpContext) {
           if (!cancelled?.length) throw new ToolError("This friend request is no longer pending.");
           return;
         }
-        const sender = await checked(
-          db.rpc(response === "accept" ? "accept_friend_request" : "reject_friend_request", {
-            p_request_id: requestId,
-          }),
-        );
+        if (response === "decline") {
+          // create_notification accepts the decline only while the request still exists.
+          const request = await checked(
+            db.from("friend_requests").select("sender_id").eq("id", requestId).maybeSingle(),
+          );
+          if (request)
+            await ctx.notifier.createLocalizedNotification({
+              receiverId: request.sender_id,
+              key: "friend_declined",
+            });
+          await checked(db.rpc("reject_friend_request", { p_request_id: requestId }));
+          return;
+        }
+        const sender = await checked(db.rpc("accept_friend_request", { p_request_id: requestId }));
         if (sender)
           await ctx.notifier.createLocalizedNotification({
             receiverId: sender,
-            key: response === "accept" ? "friend_accepted" : "friend_declined",
+            key: "friend_accepted",
           });
       });
       const verb = { accept: "Accepted", decline: "Declined", cancel: "Cancelled" }[response];
