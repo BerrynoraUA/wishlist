@@ -1,4 +1,5 @@
 import { SettingsControlsToggleRow } from "@/components/settings/settings-controls";
+import { useShowOwnReservations } from "@/hooks/use-own-reservations";
 import {
   CalendarDays,
   Gift,
@@ -30,6 +31,7 @@ export function NotificationPreferenceToggles({
   onChange: (key: keyof NotificationPreferences, value: boolean) => void;
 }) {
   const t = useGT();
+  const showOwnReservations = useShowOwnReservations();
 
   return (
     <>
@@ -53,13 +55,15 @@ export function NotificationPreferenceToggles({
         checked={preferences.notify_secret_santa}
         onCheckedChange={(value) => onChange("notify_secret_santa", value)}
       />
-      <SettingsControlsToggleRow
-        icon={Gift}
-        title={t("Item Reservations")}
-        subtitle={t("When a friend reserves an item from your wishlist")}
-        checked={preferences.notify_reservations}
-        onCheckedChange={(value) => onChange("notify_reservations", value)}
-      />
+      {showOwnReservations && (
+        <SettingsControlsToggleRow
+          icon={Gift}
+          title={t("Item Reservations")}
+          subtitle={t("When a friend reserves an item from your wishlist")}
+          checked={preferences.notify_reservations}
+          onCheckedChange={(value) => onChange("notify_reservations", value)}
+        />
+      )}
       <SettingsControlsToggleRow
         icon={ListPlus}
         title={t("New Wishlists")}
