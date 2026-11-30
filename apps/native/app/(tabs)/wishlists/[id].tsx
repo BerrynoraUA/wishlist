@@ -144,8 +144,10 @@ export default function WishlistDetailScreen() {
   const { mutate: mutateReservation } = toggleReservation;
   const { mutate: mutateBought } = toggleBought;
   // The item each toggle is in flight for, so only that card shows it pending.
-  const reservingItemId = toggleReservation.isPending ? toggleReservation.variables : undefined;
-  const buyingItemId = toggleBought.isPending ? toggleBought.variables : undefined;
+  const reservingItemId = toggleReservation.isPending
+    ? toggleReservation.variables?.itemId
+    : undefined;
+  const buyingItemId = toggleBought.isPending ? toggleBought.variables?.itemId : undefined;
   const completeShareStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.shareWishlist);
   const { activeTargetId, requestMeasure } = useUserGuideTargetRegistration();
   const reservedByIds = React.useMemo(
