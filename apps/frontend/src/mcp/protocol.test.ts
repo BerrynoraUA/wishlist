@@ -568,6 +568,25 @@ describe("MCP tools and resources", () => {
       expect(rpc).toHaveBeenCalledWith("accept_friend_request", { p_request_id: id });
   });
 
+  it("tells the requester about a decline while the request still exists", async () => {
+    const { ctx, rpc, notifier, tables } = context();
+    const requestId = "50000000-0000-4000-8000-000000000001";
+    tables.friend_requests = [{ id: requestId, sender_id: "bob" }];
+    const client = await connect(createWishlaneServer(ctx));
+    await client.callTool({
+      name: "respond_to_friend_requests",
+      arguments: { request_ids: [requestId], response: "decline" },
+    });
+    expect(notifier.createLocalizedNotification).toHaveBeenCalledExactlyOnceWith({
+      receiverId: "bob",
+      key: "friend_declined",
+    });
+    expect(rpc).toHaveBeenCalledWith("reject_friend_request", { p_request_id: requestId });
+    const [notified] = notifier.createLocalizedNotification.mock.invocationCallOrder;
+    const [rejected] = rpc.mock.invocationCallOrder;
+    expect(notified).toBeLessThan(rejected);
+  });
+
   it("never applies a review the user cancelled", async () => {
     const { ctx, rows } = context();
     const server = new McpServer({ name: "test", version: "1" });
