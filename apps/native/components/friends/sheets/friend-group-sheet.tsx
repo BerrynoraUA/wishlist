@@ -83,17 +83,20 @@ export function FriendGroupSheet({
     setError(null);
   }, [group, open]);
 
+  // useGT returns a new `t` on every render. Depending on the translated string instead keeps
+  // this effect from resetting the members, and re-rendering, forever.
+  const friendFallbackName = t("Friend");
   React.useEffect(() => {
     if (!open || !group || !membersQuery.data) return;
     setMembers(
       membersQuery.data.map((member) => ({
         id: member.id,
-        name: member.display_name || member.nickname || t("Friend"),
+        name: member.display_name || member.nickname || friendFallbackName,
         subtitle: member.nickname ? `@${member.nickname}` : null,
         avatarUrl: member.avatar_url,
       })),
     );
-  }, [group, membersQuery.data, open, t]);
+  }, [friendFallbackName, group, membersQuery.data, open]);
 
   const friendItems = React.useMemo<PeoplePickerItem[]>(
     () =>
