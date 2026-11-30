@@ -19,7 +19,11 @@ import { useGT } from "gt-react-native";
 import * as React from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { NAV_TAB_BAR_BACKDROP_OFFSET, NAV_TAB_BAR_HEIGHT } from "@/lib/layout";
+import {
+  NAV_TAB_BAR_BACKDROP_OFFSET,
+  NAV_TAB_BAR_HEIGHT,
+  useTabBarContentPadding,
+} from "@/lib/layout";
 
 const SETTINGS_SECTIONS = [
   "account",
@@ -60,10 +64,11 @@ export default function ProfileScreen() {
         NAV_TAB_BAR_BACKDROP_OFFSET +
         Math.max(insets.bottom, MIN_BOTTOM_INSET)
       : 0;
+  const iosContentBottomPadding = useTabBarContentPadding(SETTINGS_BOTTOM_SPACING);
   const contentBottomPadding =
     process.env.EXPO_OS === "android"
       ? NAV_TAB_BAR_HEIGHT / 2 + NAV_TAB_BAR_BACKDROP_OFFSET + SETTINGS_BOTTOM_SPACING
-      : insets.bottom + SETTINGS_BOTTOM_SPACING;
+      : iosContentBottomPadding;
 
   function setThemePreference(value: ThemePreference) {
     updateSettings.mutate({ theme: value });
