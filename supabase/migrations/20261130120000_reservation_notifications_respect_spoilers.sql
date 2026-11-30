@@ -1,6 +1,9 @@
 -- Reservation (type 1) and bought (type 3) notifications name the giver, so they now follow the
 -- owner's spoiler setting: delivered only when show_own_reservations is on and the owner has an
 -- active Pro subscription, the same check the list ribbon applies.
+--
+-- A receiver with no user_settings row now gets the per-type defaults. Before, the opt-out
+-- lookup found no row, left v_notify null, and silently dropped every notification.
 
 create or replace function public.create_notification(
   p_receiver_id uuid,
@@ -16,8 +19,7 @@ set search_path to 'public'
 as $$
 declare
   v_sender_id uuid := auth.uid();
-  v_notify boolean := true;
-  v_owner_sees_spoilers boolean;
+  v_notify boolean;
 begin
   if v_sender_id is null then
     raise exception 'Not authenticated';
@@ -32,7 +34,7 @@ begin
     return;
   end if;
 
-  v_owner_sees_spoilers := exists (
+  if p_type in (1, 3) and not exists (
     select 1
     from public.user_settings s
     join public.user_subscriptions sub on sub.user_id = s.user_id
@@ -40,23 +42,26 @@ begin
       and s.show_own_reservations
       and sub.plan = 'pro'
       and sub.is_active
-  );
+  ) then
+    return;
+  end if;
 
   -- per-type recipient opt-out (defaults to true when the row/column is absent)
-  select case p_type
-    when 0 then coalesce(notify_secret_santa, true)
-    when 9 then coalesce(notify_secret_santa, true)
-    when 1 then coalesce(notify_reservations, true) and v_owner_sees_spoilers
-    when 2 then coalesce(notify_friend_requests, true)
-    when 3 then coalesce(notify_reservations, true) and v_owner_sees_spoilers
-    when 4 then coalesce(notify_new_wishlists, true)
-    when 6 then coalesce(notify_group_added, true)
-    when 7 then coalesce(notify_wishlist_access, true)
-    else true
-  end
-  into v_notify
-  from public.user_settings
-  where user_id = p_receiver_id;
+  v_notify := coalesce((
+    select case p_type
+      when 0 then coalesce(notify_secret_santa, true)
+      when 9 then coalesce(notify_secret_santa, true)
+      when 1 then coalesce(notify_reservations, true)
+      when 2 then coalesce(notify_friend_requests, true)
+      when 3 then coalesce(notify_reservations, true)
+      when 4 then coalesce(notify_new_wishlists, true)
+      when 6 then coalesce(notify_group_added, true)
+      when 7 then coalesce(notify_wishlist_access, true)
+      else true
+    end
+    from public.user_settings
+    where user_id = p_receiver_id
+  ), true);
 
   if v_notify is not true then
     return;

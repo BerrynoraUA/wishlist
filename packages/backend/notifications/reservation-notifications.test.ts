@@ -121,4 +121,9 @@ describe("create_notification reservation spoilers", () => {
     await notifyOwnerAsReserver(2);
     expect(await deliveredTypes()).toEqual([2]);
   });
+
+  it("uses the defaults for an owner with no settings row", async () => {
+    for (const type of [1, 2, 3]) await notifyOwnerAsReserver(type);
+    expect(await deliveredTypes()).toEqual([2]);
+  });
 });
