@@ -1,3 +1,4 @@
+import { useIsOnline } from "@/hooks/use-is-online";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const NAV_TAB_BAR_HEIGHT = process.env.EXPO_OS === "android" ? 60 : 58;
@@ -9,6 +10,11 @@ export const NAV_TAB_BAR_MIN_BOTTOM_INSET = 8;
 
 /** Breathing room between the last row and the tab bar. */
 const CONTENT_BOTTOM_SPACING = 16;
+
+/** The iOS Offline badge floats this far above the tab bar. */
+export const OFFLINE_BADGE_TAB_BAR_GAP = 12;
+/** Rendered height of the iOS Offline badge: one line of `text-xs` plus `py-1.5` and its border. */
+export const OFFLINE_BADGE_HEIGHT = 30;
 
 /** The shared window-edge clearance used by bottom tabs and native sheets. */
 export function useBottomSafeAreaPadding() {
@@ -29,8 +35,13 @@ export function useBottomSafeAreaPadding() {
  */
 export function useTabBarContentPadding(spacing = CONTENT_BOTTOM_SPACING) {
   const insets = useSafeAreaInsets();
+  const isOnline = useIsOnline();
 
-  if (process.env.EXPO_OS !== "android") return insets.bottom + spacing;
+  if (process.env.EXPO_OS !== "android") {
+    // While offline, the floating badge would otherwise sit on top of the last row.
+    const offlineBadge = isOnline ? 0 : OFFLINE_BADGE_TAB_BAR_GAP + OFFLINE_BADGE_HEIGHT;
+    return insets.bottom + spacing + offlineBadge;
+  }
 
   return (
     NAV_TAB_BAR_TOP_PADDING +

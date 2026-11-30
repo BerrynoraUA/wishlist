@@ -23,7 +23,7 @@ export function FriendCard({
   const t = useGT();
 
   return (
-    <ZoomLink href={href}>
+    <ZoomLink href={href} accessibilityLabel={t("Open friend")}>
       <AnimatedPressable
         accessibilityRole="button"
         accessibilityLabel={t("Open friend")}

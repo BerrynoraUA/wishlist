@@ -52,7 +52,7 @@ export function SecretSantaEventCard({
     <View style={{ width }}>
       <DropdownMenu className="relative" onOpenChange={onMenuOpenChange}>
         <View ref={menuCardRef} collapsable={false}>
-          <ZoomLink href={href}>
+          <ZoomLink href={href} accessibilityLabel={t('Open "{name}"', { name: event.name })}>
             <AnimatedPressable
               accessibilityRole="button"
               accessibilityLabel={t('Open "{name}"', { name: event.name })}
