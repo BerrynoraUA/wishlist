@@ -418,7 +418,7 @@ The App Store Connect API key is the analogue of the Google service account key:
 Holder can create Team Keys.
 
 `ascAppId` is in `eas.json` as `"6792105704"` — a digits-only App Store Connect app ID, not the
-Team ID (`7BBN562VZY`, 10 alphanumeric) and not the bundle ID. Find it under
+Team ID (`U538D62BBJ`, 10 alphanumeric) and not the bundle ID. Find it under
 **App Store Connect → your app → General → App Information → Apple ID**.
 
 Unlike Android, iOS has no manual-first-upload restriction: the API can upload a version's first

@@ -59,7 +59,7 @@
       },
       "ios": {
         "ascAppId": "6792105704",
-        "appleTeamId": "7BBN562VZY",
+        "appleTeamId": "U538D62BBJ",
         "metadataPath": "store.config.js"
       }
     },
@@ -70,7 +70,7 @@
       },
       "ios": {
         "ascAppId": "6792105704",
-        "appleTeamId": "7BBN562VZY"
+        "appleTeamId": "U538D62BBJ"
       }
     },
     "beta": {
@@ -80,7 +80,7 @@
       },
       "ios": {
         "ascAppId": "6792105704",
-        "appleTeamId": "7BBN562VZY"
+        "appleTeamId": "U538D62BBJ"
       }
     }
   }

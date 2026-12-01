@@ -58,7 +58,7 @@
       "icon": "./assets/app-icon.icon",
       "supportsTablet": false,
       "bundleIdentifier": "com.berrynora.wishlane",
-      "appleTeamId": "7BBN562VZY",
+      "appleTeamId": "U538D62BBJ",
       "usesAppleSignIn": true,
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
