@@ -7,7 +7,7 @@ been reversed, and every submission profile targets the original app again.
 
 | Setting               | Value                                    |
 | --------------------- | ---------------------------------------- |
-| Apple Developer team  | `7BBN562VZY`                             |
+| Apple Developer team  | `U538D62BBJ`                             |
 | App Store Connect app | `6792105704`                             |
 | iOS bundle ID         | `com.berrynora.wishlane`                 |
 | Share extension       | `com.berrynora.wishlane.share-extension` |
@@ -35,7 +35,7 @@ registers that package. Local `pnpm dev`, `ios`, and `android` run the
 development variant, so OAuth returns to `wishlane-dev://`.
 
 Signing profiles, the Apple push key, and the submission API key are stored on
-EAS per bundle ID, so they must belong to team `7BBN562VZY`. GitHub uses the
+EAS per bundle ID, so they must belong to team `U538D62BBJ`. GitHub uses the
 existing `EXPO_TOKEN`; Apple private keys are not needed in the repository or
 GitHub workflows. The `.dev` bundle ID was only ever registered on Roman's team,
 so the first development build on this team registers it and its devices.
