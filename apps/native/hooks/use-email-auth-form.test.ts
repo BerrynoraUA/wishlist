@@ -108,9 +108,11 @@ describe("email auth form", () => {
   });
 
   it("stores server errors at the root and allows retry", async () => {
-    vi.mocked(loginWithEmail).mockRejectedValueOnce(new Error("Invalid credentials"));
+    vi.mocked(loginWithEmail).mockRejectedValueOnce(
+      Object.assign(new Error("Invalid login credentials"), { code: "invalid_credentials" }),
+    );
     await act(async () => form.submit());
-    expect(form.formState.errors.root?.server.message).toBe("Invalid credentials");
+    expect(form.formState.errors.root?.server.message).toBe("Incorrect email or password.");
     expect(form.formState.isSubmitting).toBe(false);
     expect(hapticSuccess).not.toHaveBeenCalled();
     expect(hapticError).toHaveBeenCalledTimes(1);

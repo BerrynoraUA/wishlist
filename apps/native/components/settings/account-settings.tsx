@@ -4,6 +4,7 @@ import {
   type ActionBottomSheetMessagePayload,
 } from "@/components/ui/action-bottom-sheet";
 import { loginWithGoogle } from "@/api/login";
+import { getAuthErrorMessage, SignInCancelledError } from "@/lib/auth-errors";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import {
@@ -139,11 +140,12 @@ export function AccountSettings({
       setAddingAccount(false);
       router.replace("/(tabs)/wishlists" as never);
     } catch (error) {
+      setAddingAccount(false);
+      if (error instanceof SignInCancelledError) return;
       setMessage({
         title: t("Add account failed"),
-        message: error instanceof Error ? error.message : t("Could not add account."),
+        message: getAuthErrorMessage(error, t, t("Could not add account.")),
       });
-      setAddingAccount(false);
     }
   }
 
