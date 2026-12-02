@@ -6,7 +6,7 @@
 set client_min_messages = warning;
 
 -- Users: A owns the list and the events; B and D view it, C edits it; E is a stranger whom A
--- has blocked; F is another friend of A.
+-- has blocked; F is another friend of A. Cases may also run as ANON, signed out.
 insert into auth.users (id, email, raw_user_meta_data)
 select ('00000000-0000-0000-0000-0000000000' || u)::uuid, u || '@x', jsonb_build_object('nickname', u || u || u)
 from unnest(array['a1', 'b1', 'c1', 'd1', 'e1', 'f1']) u
@@ -21,7 +21,9 @@ insert into ids values
   ('I1', '22222222-0000-0000-0000-000000000001'), ('IBOUGHT', '22222222-0000-0000-0000-000000000002'),
   ('REQ_BE', '33333333-0000-0000-0000-000000000001'), ('REQ_CE', '33333333-0000-0000-0000-000000000002'),
   ('SS_OPEN', '44444444-0000-0000-0000-000000000001'), ('SS_DONE', '44444444-0000-0000-0000-000000000002'),
-  ('INV_C', '55555555-0000-0000-0000-000000000001');
+  ('INV_C', '55555555-0000-0000-0000-000000000001'),
+  ('WL3', '11111111-0000-0000-0000-000000000003'),
+  ('I_NOPRICE', '22222222-0000-0000-0000-000000000003'), ('I_PRICED', '22222222-0000-0000-0000-000000000004');
 
 -- WL is "selected friends" (visibility 3): B and D may view it, C may edit it.
 insert into public.wishlist (id, user_id, title, visibility_type) values
@@ -31,6 +33,12 @@ insert into public.wishlist_access (wishlist_id, granted_to_user_id, granted_by_
   ('11111111-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', 0),
   ('11111111-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000a1', 1),
   ('11111111-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000a1', 0);
+-- WL3 is public, with an event in three days, so it is an upcoming event for A's friends.
+insert into public.wishlist (id, user_id, title, visibility_type, event_date) values
+  ('11111111-0000-0000-0000-000000000003', '00000000-0000-0000-0000-0000000000a1', 'Party', 0, current_date + 3);
+insert into public.item (id, wishlist_id, name, price) values
+  ('22222222-0000-0000-0000-000000000003', '11111111-0000-0000-0000-000000000003', 'Mystery', 'ask me'),
+  ('22222222-0000-0000-0000-000000000004', '11111111-0000-0000-0000-000000000003', 'Mug', '12.5');
 insert into public.item (id, wishlist_id, name, status, reserved_by) values
   ('22222222-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'Lamp', 0, null),
   ('22222222-0000-0000-0000-000000000002', '11111111-0000-0000-0000-000000000001', 'Book', 2, '00000000-0000-0000-0000-0000000000b1');
@@ -64,7 +72,27 @@ insert into public.notifications (sender_id, receiver_id, text, icon_type, type,
   ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', 'hi', 0, 2, false),
   ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1', 'hi again', 0, 2, false);
 
--- Statements may use {A}..{INV_C}; the probe may also use {result}, the last statement's
+insert into auth.identities (user_id, provider, identity_data, email) values
+  ('00000000-0000-0000-0000-0000000000a1', 'email', '{"email": "a1@x"}', 'a1@x');
+
+-- The live projects have item_vote although 20260501130000 drops it; before 20261202130000
+-- recreates it, stand it up as 20260413120000 made it. B voted for the lamp.
+\o /dev/null
+select to_regclass('public.item_vote') is null as need_item_vote \gset
+\if :need_item_vote
+\ir ../../supabase/migrations/20260413120000_item_votes.sql
+\endif
+insert into public.item_vote (item_id, user_id) values
+  ('22222222-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000b1');
+
+-- A share link for WL, minted by its owner.
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000000a1"}', false);
+create temp table tokens (k text primary key, v text);
+insert into tokens values ('TOKEN', public.create_wishlist_share_token('11111111-0000-0000-0000-000000000001'));
+select set_config('request.jwt.claims', '', false);
+\o
+
+-- Statements may use {A}..{I_PRICED} and {TOKEN}; the probe may also use {result}, the last statement's
 -- first column as text. A probe returns true when the operation took effect.
 create function pg_temp.fill(p_sql text, p_result text default null) returns text
 language plpgsql as $$
@@ -72,6 +100,9 @@ declare r record;
 begin
   for r in select k, v from ids loop
     p_sql := replace(p_sql, '{' || r.k || '}', quote_literal(r.v::text) || '::uuid');
+  end loop;
+  for r in select k, v from tokens loop
+    p_sql := replace(p_sql, '{' || r.k || '}', quote_literal(r.v));
   end loop;
   return replace(p_sql, '{result}', coalesce(quote_literal(p_result), 'null'));
 end;
@@ -90,9 +121,14 @@ declare
   v_filled text[] := array(select pg_temp.fill(x) from unnest(p_steps) x);
 begin
   begin
-    perform set_config('request.jwt.claims',
-      json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
-    set local role authenticated;
+    if p_user = 'ANON' then
+      perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+      set local role anon;
+    else
+      perform set_config('request.jwt.claims',
+        json_build_object('sub', v_user, 'role', 'authenticated')::text, true);
+      set local role authenticated;
+    end if;
     begin
       foreach v_step in array v_filled loop
         if v_step ~* '^\s*(select|with)' then
@@ -284,6 +320,158 @@ select pg_temp.run('exploit', 'C10 stranger reads another user''s unread count',
 select pg_temp.run('flow', 'C10 user reads own unread count', 'A',
   array['select public.get_unread_notifications_count({A})'],
   'select {result}::int = 2');
+
+-- C11: upcoming events trusted p_user_id, were open to anon, and named friends by email.
+select pg_temp.run('exploit', 'C11 anon reads a user''s friends'' upcoming events', 'ANON',
+  array['select wishlist_title from public.get_friends_upcoming_wishlists({B})'],
+  'select {result} is not null');
+select pg_temp.run('exploit', 'C11 stranger reads another user''s upcoming events', 'E',
+  array['select wishlist_title from public.get_friends_upcoming_wishlists({B})'],
+  'select {result} is not null');
+select pg_temp.run('exploit', 'C11 upcoming events name a friend by email', 'B',
+  array['select friend_name from public.get_friends_upcoming_wishlists({B})'],
+  'select {result} like ''%@%''');
+select pg_temp.run('flow', 'C11 friend sees upcoming event with nickname', 'B',
+  array['select friend_name || '' '' || wishlist_title from public.get_friends_upcoming_wishlists({B})'],
+  'select {result} = ''a1a1a1 Party''');
+
+-- C12: friend lists and requests trusted their user id.
+select pg_temp.run('exploit', 'C12 anon reads incoming friend requests', 'ANON',
+  array['select count(*) from public.get_incoming_friend_requests_with_details({E})'],
+  'select {result}::int > 0');
+select pg_temp.run('exploit', 'C12 stranger reads another user''s incoming requests', 'D',
+  array['select count(*) from public.get_incoming_friend_requests_with_details({E})'],
+  'select {result}::int > 0');
+select pg_temp.run('exploit', 'C12 stranger reads another user''s outgoing requests', 'D',
+  array['select count(*) from public.get_outgoing_friend_requests_with_details({B})'],
+  'select {result}::int > 0');
+select pg_temp.run('exploit', 'C12 anon lists a user''s friends', 'ANON',
+  array['select count(*) from public.get_friends(0, 10, {A})'],
+  'select {result}::int > 0');
+select pg_temp.run('exploit', 'C12 stranger lists another user''s friends', 'E',
+  array['select count(*) from public.get_friends(0, 10, {A})'],
+  'select {result}::int > 0');
+select pg_temp.run('flow', 'C12 user reads own incoming requests', 'E',
+  array['select count(*) from public.get_incoming_friend_requests_with_details({E})'],
+  'select {result}::int = 2');
+select pg_temp.run('flow', 'C12 user reads own outgoing requests', 'B',
+  array['select count(*) from public.get_outgoing_friend_requests_with_details({B})'],
+  'select {result}::int = 1');
+select pg_temp.run('flow', 'C12 user lists own friends', 'A',
+  array['select count(*) from public.get_friends(0, 10)'],
+  'select {result}::int = 2');
+
+-- C13: the share-token key was public, and anyone could mint a token for any list.
+select pg_temp.run('exploit', 'C13 anon reads the share-token key', 'ANON',
+  array['select public.get_wishlist_token_secret()'],
+  'select {result} is not null');
+select pg_temp.run('exploit', 'C13 anon forges a token and reads a private list', 'ANON',
+  array['with k as (select public.get_wishlist_token_secret() k, extensions.gen_random_bytes(16) iv) '
+        'select public.get_wishlist_by_share_token(public.base64url_encode(iv || extensions.encrypt_iv('
+        'convert_to(jsonb_build_object(''wid'', {WL2}::text, ''exp'', now() + interval ''1 day'')::text, ''utf8''), '
+        'convert_to(k, ''utf8''), iv, ''aes''))) ->> ''title'' from k'],
+  'select {result} = ''Other''');
+select pg_temp.run('exploit', 'C13 stranger mints a token for a private list', 'E',
+  array['select public.create_wishlist_share_token({WL2})'],
+  'select {result} is not null');
+select pg_temp.run('exploit', 'C13 viewer mints a token for a selected-friends list', 'B',
+  array['select public.create_wishlist_share_token({WL})'],
+  'select {result} is not null');
+select pg_temp.run('exploit', 'C13 anon reads reserved_by through a share link', 'ANON',
+  array['select count(reserved_by) from public.get_wishlist_items_by_share_token({TOKEN})'],
+  'select {result}::int > 0');
+select pg_temp.run('flow', 'C13 anon opens a share link', 'ANON',
+  array['select (public.get_wishlist_by_share_token({TOKEN}) ->> ''title'') || '' '' || '
+        '(select count(*) from public.get_wishlist_items_by_share_token({TOKEN}) where status = 2)'],
+  'select {result} = ''Birthday 1''');
+select pg_temp.run('flow', 'C13 owner shares a private list and the link works', 'A',
+  array['select count(*) from public.get_wishlist_items_by_share_token(public.create_wishlist_share_token({WL2}))'],
+  'select {result}::int = 0');
+select pg_temp.run('flow', 'C13 friend shares a public list', 'B',
+  array['select count(*) from public.get_wishlist_items_by_share_token(public.create_wishlist_share_token({WL3}))'],
+  'select {result}::int = 2');
+
+-- C14: anon read every profile; search matched LIKE wildcards.
+select pg_temp.run('exploit', 'C14 anon reads profiles', 'ANON',
+  array['select count(*) from public.profiles'],
+  'select {result}::int > 0');
+select pg_temp.run('exploit', 'C14 search for % lists everyone', 'E',
+  array['select count(*) from public.search_profiles_by_nickname(''%'')'],
+  'select {result}::int > 0');
+select pg_temp.run('exploit', 'C14 search treats _ as a wildcard', 'E',
+  array['select count(*) from public.search_profiles_by_nickname(''d_'')'],
+  'select {result}::int > 0');
+select pg_temp.run('flow', 'C14 signed-in user reads a profile', 'B',
+  array['select id from public.profiles where id = {A}'],
+  'select {result} = {A}::text');
+select pg_temp.run('flow', 'C14 search by nickname prefix', 'E',
+  array['select id from public.search_profiles_by_nickname(''d1'')'],
+  'select {result} = {D}::text');
+
+-- C15: an editor changes who can see the list.
+select pg_temp.run('exploit', 'C15 editor makes a list public', 'C',
+  array['update public.wishlist set visibility_type = 0 where id = {WL}'],
+  'select visibility_type = 0 from public.wishlist where id = {WL}');
+select pg_temp.run('flow', 'C15 editor saves the full form with visibility unchanged', 'C',
+  array['update public.wishlist set title = ''Bday'', visibility_type = 3 where id = {WL}'],
+  'select title = ''Bday'' from public.wishlist where id = {WL}');
+
+-- C16: item votes were readable and castable on any item.
+select pg_temp.run('exploit', 'C16 stranger reads votes on a list they cannot see', 'E',
+  array['select count(*) from public.item_vote'],
+  'select {result}::int > 0');
+select pg_temp.run('exploit', 'C16 stranger votes on an item they cannot see', 'E',
+  array['insert into public.item_vote (item_id, user_id) values ({I1}, {E})'],
+  'select exists (select 1 from public.item_vote where user_id = {E})');
+select pg_temp.run('flow', 'C16 viewer sees the vote count', 'D',
+  array['select count(*) from public.item_vote where item_id = {I1}'],
+  'select {result}::int = 1');
+select pg_temp.run('flow', 'C16 owner sees the vote count', 'A',
+  array['select count(*) from public.item_vote where item_id = {I1}'],
+  'select {result}::int = 1');
+select pg_temp.run('flow', 'C16 viewer votes', 'D',
+  array['insert into public.item_vote (item_id, user_id) values ({I1}, {D})'],
+  'select exists (select 1 from public.item_vote where item_id = {I1} and user_id = {D})');
+select pg_temp.run('flow', 'C16 voter removes own vote', 'B',
+  array['delete from public.item_vote where item_id = {I1} and user_id = {B}'],
+  'select not exists (select 1 from public.item_vote where user_id = {B})');
+
+-- C17: anon or anyone triggers notifications and probes accounts.
+select pg_temp.run('exploit', 'C17 anon sends upcoming-event notifications', 'ANON',
+  array['select public.check_upcoming_events()'],
+  'select exists (select 1 from public.notifications where type = 5)');
+select pg_temp.run('exploit', 'C17 stranger announces a private list to its owner''s friends', 'E',
+  array['select public.notify_friends_about_upcoming_event({WL2}, ''today'')'],
+  'select exists (select 1 from public.notifications where entity_id = {WL2})');
+select pg_temp.run('exploit', 'C17 anon checks whether an email has an account', 'ANON',
+  array['select public.is_email_password_user(''a1@x'')::text'],
+  'select {result} = ''true''');
+
+-- C18: Discover showed a missing price as 0.
+select pg_temp.run('exploit', 'C18 discover reports an unparseable price as 0', 'B',
+  array['select it ->> ''price'' from public.get_friends_wishlists_discover(0, 20) d, jsonb_array_elements(d.items) it where it ->> ''id'' = {I_NOPRICE}::text'],
+  'select {result} = ''0''');
+select pg_temp.run('flow', 'C18 discover keeps a real price', 'B',
+  array['select it ->> ''price'' from public.get_friends_wishlists_discover_all(0, 20) d, jsonb_array_elements(d.items) it where it ->> ''id'' = {I_PRICED}::text'],
+  'select {result} = ''12.5''');
+select pg_temp.run('flow', 'C18 discover shows no price when missing', 'B',
+  array['select coalesce(it ->> ''price'', ''none'') from public.get_friends_wishlists_discover(0, 20) d, jsonb_array_elements(d.items) it where it ->> ''id'' = {I_NOPRICE}::text'],
+  'select {result} = ''none''');
+
+-- C19: new profiles took their names from the email. Runs as the auth service would.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('66666666-0000-0000-0000-000000000001', 'jane.secret+wl@example.com', '{}'),
+  ('66666666-0000-0000-0000-000000000002', 'roe@example.com', '{"full_name": "Jane Roe"}');
+insert into results (kind, label, expect, took_effect, detail)
+select 'exploit', 'C19 signup nickname or name reveals the email', false,
+  nickname ilike '%secret%' or display_name ilike '%secret%', 'returned: ' || nickname || ' / ' || display_name
+from public.profiles where id = '66666666-0000-0000-0000-000000000001';
+insert into results (kind, label, expect, took_effect, detail)
+select 'flow', 'C19 signup nickname is allowed and display name kept from OAuth', true,
+  nickname ~ '^[a-z0-9]{3,}$' and not public.is_name_blocked(nickname) and display_name = 'Jane Roe',
+  'returned: ' || nickname || ' / ' || display_name
+from public.profiles where id = '66666666-0000-0000-0000-000000000002';
+delete from auth.users where id::text like '66666666-%';
 
 \o
 select n, case
