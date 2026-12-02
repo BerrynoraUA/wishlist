@@ -881,6 +881,7 @@ begin
   end loop;
 end $$;
 
--- Functions created after this need an explicit grant to be callable signed out.
+-- Functions created in public after this need an explicit grant to be callable signed out.
+-- Limited to public: private.* helpers that RLS policies call rely on the PUBLIC default.
 alter default privileges in schema public revoke execute on functions from anon;
-alter default privileges revoke execute on functions from public;
+alter default privileges in schema public revoke execute on functions from public;
