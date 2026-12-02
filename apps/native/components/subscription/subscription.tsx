@@ -179,6 +179,8 @@ export function Subscription({
   const hasMobileSubscription = Boolean(activeProductId);
   const isCurrentSelection =
     Boolean(activeProductId) && activeProductId === selectedPackage?.product.identifier;
+  // No store key for this build, or the store failed to load: nothing here can be bought.
+  const storeUnavailable = !isLoading && !isConfigured;
   const isPurchaseDisabled =
     !isConfigured || !selectedPackage || isCurrentSelection || hasExternalSubscription || isBusy;
   const renewalLabel = expiresAt
@@ -219,6 +221,7 @@ export function Subscription({
               disabled={!isConfigured || isBusy}
               hitSlop={12}
               onPress={() => void handleRestore()}
+              className={cn(!isConfigured && "opacity-0")}
             >
               <Text className="text-sm font-medium text-white/70">
                 {isRestoring ? t("Restoring purchases...") : t("Restore purchases")}
@@ -260,12 +263,11 @@ export function Subscription({
                 <ActivityIndicator accessibilityLabel={t("Loading plans")} size="large" />
               ) : null}
 
-              {!isLoading && !isConfigured ? (
+              {storeUnavailable ? (
                 <View className="gap-2 rounded-xl border border-white/15 bg-black/35 p-4">
                   <Text className="font-semibold text-white">{t("Pro plans unavailable")}</Text>
-                  <Text selectable className="text-sm leading-5 text-white/70">
-                    {error ??
-                      t("Add the RevenueCat public SDK key for this platform to load Pro plans.")}
+                  <Text className="text-sm leading-5 text-white/70">
+                    {t("Purchases aren't available right now. Please try again later.")}
                   </Text>
                 </View>
               ) : null}
@@ -324,7 +326,10 @@ export function Subscription({
             <View className="gap-3">
               <Button
                 size="lg"
-                className="h-14 rounded-xl bg-white active:bg-white/90"
+                className={cn(
+                  "h-14 rounded-xl bg-white active:bg-white/90",
+                  storeUnavailable && "hidden",
+                )}
                 disabled={isPurchaseDisabled}
                 onPress={() => void handlePurchase()}
               >
