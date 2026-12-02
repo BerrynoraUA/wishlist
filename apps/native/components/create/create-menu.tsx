@@ -52,7 +52,7 @@ import {
 import { useGT } from "gt-react-native";
 import { useUniwind } from "uniwind";
 import * as React from "react";
-import { Platform, Pressable, View, useWindowDimensions } from "react-native";
+import { BackHandler, Platform, Pressable, View, useWindowDimensions } from "react-native";
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -591,6 +591,15 @@ function CreateFloatingMenuContent({
   const fabSize = 52;
   const closeFabBottom =
     bottomSafeAreaPadding + (NAV_TAB_BAR_HEIGHT - fabSize) / 2 + NAV_TAB_BAR_FAB_OVERHANG;
+
+  // The menu is portaled, not a screen, so Android back would otherwise leave the app.
+  React.useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      onClose();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [onClose]);
 
   return (
     <View className="absolute inset-0" style={{ zIndex: 10000 }}>
