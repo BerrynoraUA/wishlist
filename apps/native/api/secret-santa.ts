@@ -308,11 +308,24 @@ export async function joinSecretSantaEvent(eventId: string): Promise<void> {
 
   if (!user) throw new Error("Not authenticated");
 
+  // Re-opening the link must just open the event. An upsert would fall through to the
+  // owner-only UPDATE policy, and members may not insert once the draw has started.
+  const { data: membership, error: lookupError } = await supabase
+    .from("secret_santa_participants")
+    .select("user_id")
+    .eq("event_id", eventId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (lookupError) throw lookupError;
+  if (membership) return;
+
   const { error } = await supabase
     .from("secret_santa_participants")
-    .upsert({ event_id: eventId, user_id: user.id }, { onConflict: "event_id,user_id" });
+    .insert({ event_id: eventId, user_id: user.id });
 
-  if (error) throw error;
+  // A concurrent join already inserted the row.
+  if (error && error.code !== "23505") throw error;
 }
 
 export async function removeSecretSantaParticipant(eventId: string, userId: string): Promise<void> {
