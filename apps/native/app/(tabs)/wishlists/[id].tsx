@@ -150,11 +150,21 @@ export default function WishlistDetailScreen() {
   const buyingItemId = toggleBought.isPending ? toggleBought.variables?.itemId : undefined;
   const completeShareStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.shareWishlist);
   const { activeTargetId, requestMeasure } = useUserGuideTargetRegistration();
+  const canSeeOwnReservations = useShowOwnReservations();
+  // Owner only, not editors: the preference is about your own wishlists.
+  const showOwnerReservation = Boolean(wishlist?.is_owner) && canSeeOwnReservations;
+  // Editors and owners without the opt-in never see who reserved, so don't fetch them.
+  const showReservers = !canEditWishlist || showOwnerReservation;
   const reservedByIds = React.useMemo(
-    () => [
-      ...new Set(items.map((item) => item.reserved_by).filter((value): value is string => !!value)),
-    ],
-    [items],
+    () =>
+      showReservers
+        ? [
+            ...new Set(
+              items.map((item) => item.reserved_by).filter((value): value is string => !!value),
+            ),
+          ]
+        : [],
+    [items, showReservers],
   );
   const profilesQuery = useProfilesByIds(reservedByIds);
   const profileNamesById = React.useMemo(() => {
@@ -180,9 +190,6 @@ export default function WishlistDetailScreen() {
   const columns = width >= 820 ? 2 : 1;
   const cardWidth = columns === 2 ? (contentWidth - gridGap) / 2 : contentWidth;
   const showDiscountBadge = !canEditWishlist && Boolean(friendshipQuery.data);
-  const canSeeOwnReservations = useShowOwnReservations();
-  // Owner only, not editors: the preference is about your own wishlists.
-  const showOwnerReservation = Boolean(wishlist?.is_owner) && canSeeOwnReservations;
   const listRef = React.useRef<FlashListRef<WishlistItemListRow>>(null);
   const visibleItemIds = React.useMemo(() => items.map((item) => item.id), [items]);
   const { exitingIds, removedIds } = useListCardRemoval(

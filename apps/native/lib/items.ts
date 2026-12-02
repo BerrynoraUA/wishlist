@@ -237,11 +237,21 @@ export function getItemReservationState({
   status,
   reservedBy,
   currentUserId,
+  hideOthersReservation = false,
 }: {
   status?: number | null;
   reservedBy?: string | null;
   currentUserId?: string | null;
+  /**
+   * For an owner who has not opted into spoilers: someone else's reservation reads as a free
+   * item, so nothing on the card changes when a friend reserves or buys it.
+   */
+  hideOthersReservation?: boolean;
 }) {
+  if (hideOthersReservation && reservedBy && reservedBy !== currentUserId) {
+    return getItemReservationState({ status: 0, reservedBy: null, currentUserId });
+  }
+
   const isPurchased = status === 2;
   const isReserved = status === 1 || Boolean(reservedBy && !isPurchased);
   const reservedByMe = Boolean(currentUserId && reservedBy && reservedBy === currentUserId);

@@ -109,6 +109,7 @@ export function WishlistItemDetailSheet({
     status: selectedItem.status,
     reservedBy: selectedItem.reserved_by,
     currentUserId,
+    hideOthersReservation: isOwner && !showOwnerReservation,
   });
   const reservationLabel = buildReservationLabel(
     {
@@ -118,10 +119,8 @@ export function WishlistItemDetailSheet({
     t,
     { revealName: reserverRevealed },
   );
-  // Owners only see the ribbon once they opt into the spoiler — except for a reservation
-  // they made themselves, which is their own doing and no surprise to spoil.
-  const showStatusStamp =
-    Boolean(reservationLabel) && (!isOwner || showOwnerReservation || reservation.reservedByMe);
+  // Owners without the spoiler opt-in never get a label for someone else's reservation.
+  const showStatusStamp = Boolean(reservationLabel);
   const canRevealReserver = showOwnerReservation && showStatusStamp && Boolean(reservedByName);
   const priorityLabel = getTranslatedItemPriorityLabel(t, selectedItem.priority_id);
   const priority = getItemPriority(selectedItem.priority_id);
