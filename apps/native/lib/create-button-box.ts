@@ -1,5 +1,5 @@
 import { isLiquidGlassAvailable } from "expo-glass-effect";
-import { I18nManager, Platform, useWindowDimensions } from "react-native";
+import { I18nManager, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NAV_TAB_BAR_FAB_OVERHANG, NAV_TAB_BAR_HEIGHT } from "@/lib/layout";
 
@@ -12,13 +12,11 @@ const SLOT_BUTTON_RADIUS = 26;
 
 /**
  * `isLiquidGlassAvailable()` is the same condition that produces the floating bar: older iOS
- * (and a compatibility-mode build) keeps the classic 5-slot bar. iOS 26 lifts the
- * `role="search"` trigger out of the tab row and draws it as its own circular button
- * trailing the floating bar. iOS 27 keeps it inline, in the middle of the floating bar.
+ * (and a compatibility-mode build) keeps the classic 5-slot bar. With Liquid Glass, UIKit lifts
+ * the search-role Create tab out of the tab row and draws it as its own circular button trailing
+ * the floating bar (see ios-tab-bar.tsx).
  */
-const HAS_FLOATING_BAR = isLiquidGlassAvailable();
-const HAS_DETACHED_CREATE_BUTTON =
-  HAS_FLOATING_BAR && Number.parseInt(String(Platform.Version), 10) < 27;
+const HAS_DETACHED_CREATE_BUTTON = isLiquidGlassAvailable();
 /** The detached button is a circle as tall as the bar capsule next to it. */
 const FLOATING_BUTTON_RADIUS = NAV_TAB_BAR_HEIGHT / 2;
 /** The floating bar keeps the same gap to the window on every edge, inside the safe area. */
@@ -46,14 +44,6 @@ export function useCreateButtonCenter(): CreateButtonBox {
     const edgeOffset = FLOATING_BAR_MARGIN + FLOATING_BUTTON_RADIUS;
     return {
       x: I18nManager.isRTL ? insets.left + edgeOffset : width - insets.right - edgeOffset,
-      y: height - FLOATING_BAR_MARGIN - FLOATING_BUTTON_RADIUS,
-      radius: FLOATING_BUTTON_RADIUS,
-    };
-  }
-
-  if (HAS_FLOATING_BAR) {
-    return {
-      x: width / 2,
       y: height - FLOATING_BAR_MARGIN - FLOATING_BUTTON_RADIUS,
       radius: FLOATING_BUTTON_RADIUS,
     };

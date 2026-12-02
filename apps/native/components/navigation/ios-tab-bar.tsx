@@ -91,12 +91,17 @@ export function IosTabBar({ onCreatePress }: IosTabBarProps) {
         <NativeTabs.Trigger.Label>{t("Secret Santa")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       {/* Disabled trigger: the native side blocks selection but still emits
-          tabPress, which opens the create menu instead of navigating. The
-          search role uses the separate native action slot on supported iOS. */}
+          tabPress, which opens the create menu instead of navigating.
+          role="search" maps to the search system item, which iOS 26.0 detaches
+          into a round trailing button. iOS 26.1+ builds tabs as UITabs and only
+          detaches a UISearchTab, and iOS 27 only while it activates search, so
+          the native props ask for both. Selection is blocked, so search never
+          activates. */}
       <NativeTabs.Trigger
         name="create"
         disabled
         role="search"
+        unstable_nativeProps={{ ios: { role: "search", automaticallyActivatesSearch: true } }}
         listeners={{
           tabPress: onCreatePress,
         }}
