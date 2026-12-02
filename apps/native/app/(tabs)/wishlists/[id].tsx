@@ -57,7 +57,7 @@ import { chunkRows, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import { AnimatedListCard, useListCardRemoval } from "@/lib/card-motion";
 import type { Item } from "@wishlist/backend/types/item";
 import type { FlashListRef } from "@shopify/flash-list";
-import type { Wishlist } from "@wishlist/backend/types/wishlist";
+import { WishlistVisibility, type Wishlist } from "@wishlist/backend/types/wishlist";
 import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
@@ -310,8 +310,12 @@ export default function WishlistDetailScreen() {
           onDelete={
             wishlist.is_owner ? () => setSheet({ type: "deleteWishlist", wishlist }) : undefined
           }
-          // Only the owner may mint a public link; friends and editors would publish someone else's list.
-          onShare={wishlist.is_owner ? handleShareWishlist : undefined}
+          // Matches create_wishlist_share_token: anyone may share a public list, only the owner others.
+          onShare={
+            wishlist.is_owner || wishlist.visibility_type === WishlistVisibility.Public
+              ? handleShareWishlist
+              : undefined
+          }
           onManageAccess={
             wishlist.is_owner
               ? () => {
