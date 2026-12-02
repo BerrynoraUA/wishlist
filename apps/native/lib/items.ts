@@ -158,6 +158,15 @@ export function parseOptionalNumber(value: string) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/**
+ * Prices are stored as text and read back with `parsePrice`, so the form only accepts a plain
+ * non-negative amount ("199", "19.99", "19,99") below a billion. Empty means no price.
+ */
+export function hasInvalidOptionalPrice(value: string) {
+  const trimmed = value.trim();
+  return trimmed !== "" && !/^\d{1,9}(?:[.,]\d{1,4})?$/.test(trimmed);
+}
+
 export function toItemFormValues(item?: Item): ItemFormValues {
   if (!item) return EMPTY_ITEM_FORM;
 

@@ -40,6 +40,7 @@ import {
   EMPTY_ITEM_FORM,
   getItemPriorityOptions,
   cleanAdditionalLinks,
+  hasInvalidOptionalPrice,
   toItemFormValues,
 } from "@/lib/items";
 import { useImageUploadField } from "@/lib/image-upload";
@@ -198,6 +199,7 @@ export function WishlistItemCreateEditSheet({
     [values.additionalLinks],
   );
   const hasInvalidAdditionalLinks = invalidAdditionalLinkIndexes.size > 0;
+  const priceInvalid = hasInvalidOptionalPrice(values.price);
   const canSubmit =
     !isPending &&
     !imageUpload.isUploading &&
@@ -205,6 +207,7 @@ export function WishlistItemCreateEditSheet({
     (!form.showsWishlistPicker || targetWishlistId !== "") &&
     !productLinkInvalid &&
     !imageUrlInvalid &&
+    !priceInvalid &&
     !hasInvalidAdditionalLinks;
 
   React.useEffect(() => {
@@ -682,10 +685,16 @@ export function WishlistItemCreateEditSheet({
                     onChangeText={onChange}
                     placeholder={t("199")}
                     keyboardType="decimal-pad"
+                    className={cn(priceInvalid && "border-destructive")}
                   />
                 )}
               />
             </AutofillField>
+            {priceInvalid ? (
+              <Text className="text-xs font-semibold text-destructive">
+                {t("Enter a valid price")}
+              </Text>
+            ) : null}
           </Field>
           <Field label={t("Currency")} className="min-w-0 basis-0 flex-1">
             <AutofillField loading={isScraping} fillId={autofillId("currency")} order={4}>
