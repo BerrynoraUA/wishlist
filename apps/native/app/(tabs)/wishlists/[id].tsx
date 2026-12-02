@@ -303,7 +303,8 @@ export default function WishlistDetailScreen() {
           onDelete={
             wishlist.is_owner ? () => setSheet({ type: "deleteWishlist", wishlist }) : undefined
           }
-          onShare={handleShareWishlist}
+          // Only the owner may mint a public link; friends and editors would publish someone else's list.
+          onShare={wishlist.is_owner ? handleShareWishlist : undefined}
           onManageAccess={
             wishlist.is_owner
               ? () => {
