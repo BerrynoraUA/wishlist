@@ -154,8 +154,7 @@ export default function WishlistDetailScreen() {
   const isOwner = Boolean(wishlist?.is_owner);
   const showOwnerReservation = isOwner && canSeeOwnReservations;
   const hideOthersReservation = isOwner && !canSeeOwnReservations;
-  // Editors and owners without the opt-in never see who reserved, so don't fetch them.
-  const showReservers = !canEditWishlist || showOwnerReservation;
+  const showReservers = Boolean(wishlist && (!canEditWishlist || showOwnerReservation));
   const reservedByIds = React.useMemo(
     () =>
       showReservers
