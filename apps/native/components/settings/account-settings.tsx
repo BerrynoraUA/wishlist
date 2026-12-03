@@ -187,7 +187,11 @@ export function AccountSettings({
           </Button>
         }
       >
-        <SettingsControlsInfoRow icon={Mail} title={email || emailUnavailable} />
+        <SettingsControlsInfoRow
+          icon={Mail}
+          title={email || emailUnavailable}
+          truncateTitleMiddle
+        />
         <SettingsControlsInfoRow icon={Shield} title={providerLabel} />
 
         {!isOAuth && (
@@ -232,7 +236,9 @@ export function AccountSettings({
           <View className="gap-1">
             <Text className="font-bold text-text">{t("Switch account")}</Text>
             <Text className="text-sm leading-5 text-text-muted">
-              {t("Saved Google accounts on this device.")}
+              {provider === "email"
+                ? t("You are signed in with email. You can also add a Google account.")
+                : t("Saved Google accounts on this device.")}
             </Text>
           </View>
 
