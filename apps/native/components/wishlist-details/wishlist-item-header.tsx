@@ -37,6 +37,7 @@ import { useGT } from "gt-react-native";
 import * as React from "react";
 import { Controller, useForm } from "react-hook-form";
 import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type HeaderInlineFormValues = {
   title: string;
@@ -51,7 +52,6 @@ export function WishlistItemHeader({
   onShare,
   onManageAccess,
   manageAccessLocked = false,
-  topInset = 0,
 }: {
   wishlist: Wishlist;
   isOwner: boolean;
@@ -60,9 +60,9 @@ export function WishlistItemHeader({
   onShare?: () => void;
   onManageAccess?: () => void;
   manageAccessLocked?: boolean;
-  topInset?: number;
 }) {
   const t = useGT();
+  const insets = useSafeAreaInsets();
   const visibilityLabels = React.useMemo(() => getWishlistVisibilityLabels(t), [t]);
   const visibilityOptions = React.useMemo(() => getWishlistVisibilityOptions(t), [t]);
   const patchWishlist = usePatchWishlist();
@@ -278,11 +278,14 @@ export function WishlistItemHeader({
           <View className={cn("absolute inset-0", getWishlistAccentClass(wishlist.accent_type))} />
           <View className="absolute inset-0 bg-black/20" />
         </ScreenTopBackdrop>
-        <View className="overflow-visible px-4 pb-4" style={{ paddingTop: topInset + 8 }}>
+        <View
+          className="overflow-visible px-4 pb-4"
+          style={{ paddingTop: insets.top + 8, marginLeft: insets.left, marginRight: insets.right }}
+        >
           {hasButtonsRow || hasActionsMenu ? (
             <View
               className="absolute end-4 z-10 flex-row items-center justify-end gap-2"
-              style={{ top: topInset + 8 }}
+              style={{ top: insets.top + 8 }}
             >
               {onShare ? (
                 <GuideTarget id="wishlist-share">

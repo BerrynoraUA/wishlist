@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/slide-out-filter-panel";
 import { StyledFlashList } from "@/components/ui/styled-flash-list";
 import { useUserGuideTargetRegistration } from "@/components/user-guide/user-guide-provider";
-import { useTabBarContentPadding } from "@/lib/layout";
+import { useContentLayout, useTabBarContentPadding } from "@/lib/layout";
 import { useDiscoverFeed } from "@/hooks/use-discover-feed";
 import { useToggleItemBought, useToggleItemReservation } from "@/hooks/use-items";
 import {
@@ -30,7 +30,7 @@ import type { Item } from "@wishlist/backend/types/item";
 import { Stack } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { CardGridSkeleton } from "@/components/ui/list-skeletons";
 
 type DiscoverRow =
@@ -46,7 +46,6 @@ type SelectedDiscoverItem = {
 export default function DiscoverScreen() {
   const t = useGT();
   const { user } = useAuth();
-  const { width } = useWindowDimensions();
   const feed = useDiscoverFeed();
   const toggleReservation = useToggleItemReservation();
   const toggleBought = useToggleItemBought();
@@ -56,12 +55,14 @@ export default function DiscoverScreen() {
   const { paddingTop, onHeaderLayout } = usePinnedListHeaderPadding();
   const paddingBottom = useTabBarContentPadding();
 
-  const contentWidth = Math.min(width - 32, 900);
-  const gridGap = width >= 768 ? 18 : 14;
+  // Reserved / purchased items scroll down in a grid: one card per row on phones.
+  const { contentWidth, contentStyle, gridGap, columns, cardWidth } = useContentLayout({
+    maxWidth: 900,
+    minCardWidth: 250,
+    maxColumns: 3,
+  });
   // Sections scroll horizontally, so cards are sized to show ~1.5 per screen as a scroll hint.
   const sectionCardWidth = Math.min(300, Math.max(200, contentWidth * 0.62));
-  // Reserved / purchased are a single column: one full-width card per row, scrolling down.
-  const reservedCardWidth = contentWidth;
 
   function handleToggleSelectedReservation(itemId: string) {
     if (!selection || selection.item.id !== itemId || !user?.id) return;
@@ -134,7 +135,7 @@ export default function DiscoverScreen() {
   function renderRow({ item }: { item: DiscoverRow }) {
     if ("type" in item && item.type === "discover-intro") {
       return (
-        <View className="pb-4" style={{ alignSelf: "center", width: contentWidth }}>
+        <View className="pb-4" style={contentStyle}>
           <UpcomingEventsCard
             events={feed.upcomingQuery.data ?? []}
             isLoading={feed.upcomingQuery.isLoading}
@@ -146,11 +147,11 @@ export default function DiscoverScreen() {
 
     if ("type" in item && item.type === "reserved-grid") {
       return (
-        <View style={{ alignSelf: "center", width: contentWidth }}>
+        <View style={contentStyle}>
           <ReservedItemsGrid
             items={feed.activeItems}
-            columns={1}
-            cardWidth={reservedCardWidth}
+            columns={columns}
+            cardWidth={cardWidth}
             gridGap={gridGap}
             currentUserId={user?.id}
             purchased={feed.tab === "purchased"}
@@ -162,7 +163,7 @@ export default function DiscoverScreen() {
     }
 
     return (
-      <View style={{ alignSelf: "center", width: contentWidth }}>
+      <View style={contentStyle}>
         <DiscoverSection
           section={item}
           cardWidth={sectionCardWidth}
@@ -231,7 +232,7 @@ export default function DiscoverScreen() {
         isLoadingMore={feed.activeQuery.isFetchingNextPage}
         getItemType={(row) => ("type" in row ? row.type : "discover-section")}
         ListFooterComponent={
-          <View className="gap-4 self-center" style={{ width: contentWidth }}>
+          <View className="gap-4" style={contentStyle}>
             {feed.activeQuery.isLoading ? (
               <CardGridSkeleton cardWidth={sectionCardWidth} gridGap={gridGap} />
             ) : null}
@@ -256,8 +257,9 @@ export default function DiscoverScreen() {
         extraData={{
           tab: feed.tab,
           sectionCardWidth,
-          reservedCardWidth,
-          contentWidth,
+          cardWidth,
+          columns,
+          contentStyle,
           gridGap,
           activeItems: feed.activeItems,
           loading: feed.activeQuery.isLoading,

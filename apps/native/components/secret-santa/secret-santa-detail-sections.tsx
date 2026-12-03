@@ -45,6 +45,7 @@ import {
 } from "lucide-react-native";
 import { useGT, useLocale } from "gt-react-native";
 import { ActivityIndicator, Linking, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LucideIcon } from "lucide-react-native";
 
 function HeroChip({ icon, label }: { icon: LucideIcon; label: string }) {
@@ -70,7 +71,6 @@ export function SecretSantaDetailHero({
   onCopyLink,
   onEdit,
   onDelete,
-  topInset = 0,
 }: {
   event: SecretSantaDetails;
   totalPeople: number;
@@ -79,9 +79,9 @@ export function SecretSantaDetailHero({
   onCopyLink: () => void;
   onEdit: () => void;
   onDelete: () => void;
-  topInset?: number;
 }) {
   const t = useGT();
+  const insets = useSafeAreaInsets();
   const locale = useLocale();
   const hasInviteAction = !event.is_started;
   const hasActionsMenu = isOwner;
@@ -106,11 +106,14 @@ export function SecretSantaDetailHero({
         <View className="absolute inset-0 bg-black/25" />
       </ScreenTopBackdrop>
 
-      <View className="overflow-visible px-4 pb-4" style={{ paddingTop: topInset + 8 }}>
+      <View
+        className="overflow-visible px-4 pb-4"
+        style={{ paddingTop: insets.top + 8, marginLeft: insets.left, marginRight: insets.right }}
+      >
         {headerActionsCount > 0 ? (
           <View
             className="absolute end-4 z-10 flex-row items-center justify-end gap-2"
-            style={{ top: topInset + 8 }}
+            style={{ top: insets.top + 8 }}
           >
             {hasInviteAction ? (
               <AnimatedPressable

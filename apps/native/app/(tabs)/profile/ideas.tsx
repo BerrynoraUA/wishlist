@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { AnimatedGradientBackgroundButton } from "@/components/ui/buttons/AnimatedGradientBackgroundButton";
 import { Icon } from "@/components/ui/icon";
 import { PinnedListHeader, usePinnedListHeaderPadding } from "@/components/ui/pinned-list-header";
-import { useTabBarContentPadding } from "@/lib/layout";
+import { useContentLayout, useTabBarContentPadding } from "@/lib/layout";
 import { StyledFlashList } from "@/components/ui/styled-flash-list";
 import { Text } from "@/components/ui/text";
 import { useFeatureIdeas, useToggleFeatureIdeaVote } from "@/hooks/use-feature-ideas";
@@ -22,14 +22,14 @@ import { Stack, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import { ArrowLeft, Clock3, Info, Lightbulb, RefreshCw, X } from "lucide-react-native";
 import * as React from "react";
-import { RefreshControl, View, useWindowDimensions } from "react-native";
+import { RefreshControl, View } from "react-native";
 import { ListRowsSkeleton } from "@/components/ui/list-skeletons";
 import { useMMKVBoolean } from "react-native-mmkv";
 
 export default function IdeasScreen() {
   const t = useGT();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { insetLeft, insetRight, contentWidth } = useContentLayout();
   const { paddingTop, onHeaderLayout } = usePinnedListHeaderPadding(2);
   const paddingBottom = useTabBarContentPadding();
   const ideasQuery = useFeatureIdeas();
@@ -98,7 +98,7 @@ export default function IdeasScreen() {
     <>
       <Stack.Screen options={{ title: t("Feature Ideas") }} />
       <View className="flex-1 bg-bg">
-        <PinnedListHeader contentWidth={width - 32} onLayout={onHeaderLayout}>
+        <PinnedListHeader contentWidth={contentWidth} onLayout={onHeaderLayout}>
           <View className="flex-row items-center justify-between gap-3">
             <View className="min-w-0 flex-1 flex-row items-center gap-3">
               <Button
@@ -134,8 +134,12 @@ export default function IdeasScreen() {
           )}
           keyExtractor={(item) => item.id}
           className="flex-1"
-          contentContainerClassName="px-4"
-          contentContainerStyle={{ paddingTop, paddingBottom }}
+          contentContainerStyle={{
+            paddingTop,
+            paddingBottom,
+            paddingLeft: insetLeft + 16,
+            paddingRight: insetRight + 16,
+          }}
           ItemSeparatorComponent={() => <View className="h-3" />}
           ListHeaderComponent={listHeader}
           ListEmptyComponent={

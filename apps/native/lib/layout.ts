@@ -1,3 +1,4 @@
+import * as React from "react";
 import { useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -60,9 +61,9 @@ export type ContentLayoutOptions = {
  * The centered content column of a screen and the card grid inside it.
  *
  * The column lives in the horizontal safe area: on the iPhone Duo the right inset
- * holds the camera column and the vertical tab rail. Callers center a block in it
- * with `alignSelf: "center", width: contentWidth, marginLeft: insetLeft,
- * marginRight: insetRight`, which keeps full-bleed backgrounds edge to edge.
+ * holds the camera column and the vertical tab rail. A block styled with
+ * `contentStyle` centers in that safe area while full-bleed backgrounds around it
+ * still run edge to edge.
  */
 export function computeContentLayout({
   windowWidth,
@@ -80,19 +81,39 @@ export function computeContentLayout({
   const columns = Math.max(1, Math.min(fit, maxColumns));
   const cardWidth = (contentWidth - gridGap * (columns - 1)) / columns;
 
-  return { insetLeft, insetRight, contentWidth, gridGap, columns, cardWidth };
+  const contentStyle = {
+    alignSelf: "center",
+    width: contentWidth,
+    marginLeft: insetLeft,
+    marginRight: insetRight,
+  } as const;
+
+  return { insetLeft, insetRight, contentWidth, contentStyle, gridGap, columns, cardWidth };
 }
 
-export function useContentLayout(options: ContentLayoutOptions = {}) {
+/** Memoized so `contentStyle` keeps its identity in render callbacks and `extraData`. */
+export function useContentLayout({
+  maxWidth,
+  minCardWidth,
+  maxColumns,
+  gaps,
+}: ContentLayoutOptions = {}) {
   const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const { left, right } = useSafeAreaInsets();
 
-  return computeContentLayout({
-    ...options,
-    windowWidth: width,
-    insetLeft: insets.left,
-    insetRight: insets.right,
-  });
+  return React.useMemo(
+    () =>
+      computeContentLayout({
+        windowWidth: width,
+        insetLeft: left,
+        insetRight: right,
+        maxWidth,
+        minCardWidth,
+        maxColumns,
+        gaps,
+      }),
+    [width, left, right, maxWidth, minCardWidth, maxColumns, gaps],
+  );
 }
 
 export function chunkRows<T>(items: readonly T[], columns: number): T[][] {

@@ -52,7 +52,7 @@ export default function SignInScreen() {
     >
       <View className="relative min-h-full flex-1 overflow-hidden bg-[#16111f]">
         <View className="absolute inset-0 bg-linear-[160deg,#16111f_0%,#321633_56%,#641c50_100%]" />
-        <View className="min-h-full flex-1 justify-center px-7 py-safe-offset-8">
+        <View className="min-h-full flex-1 justify-center px-safe-offset-7 py-safe-offset-8">
           <View className="w-full max-w-105 self-center">
             <View className="mb-9 items-center">
               <View className="mb-4 items-center justify-center">

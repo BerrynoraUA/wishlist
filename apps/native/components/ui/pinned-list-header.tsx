@@ -42,7 +42,8 @@ export function usePinnedListHeaderPadding(estimatedRows = 1) {
 /**
  * Bar pinned above a scrolling list, Telegram-style top tabs. It overlays the list
  * (which scrolls underneath) with liquid glass where supported and a solid themed
- * background elsewhere.
+ * background elsewhere. The background runs edge to edge; the content stays inside
+ * the horizontal safe area.
  */
 export function PinnedListHeader({
   contentWidth,
@@ -60,7 +61,11 @@ export function PinnedListHeader({
   return (
     <View
       className="absolute inset-x-0 top-0 z-10 overflow-hidden pb-4"
-      style={{ paddingTop: insets.top + SCROLLABLE_TABS_TOP_GAP }}
+      style={{
+        paddingTop: insets.top + SCROLLABLE_TABS_TOP_GAP,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
       onLayout={onLayout}
     >
       {HAS_LIQUID_GLASS ? (

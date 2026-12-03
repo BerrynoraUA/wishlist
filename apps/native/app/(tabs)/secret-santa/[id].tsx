@@ -15,7 +15,7 @@ import {
   type ActionBottomSheetMessagePayload,
 } from "@/components/ui/action-bottom-sheet";
 import { FloatingBackButton } from "@/components/ui/floating-back-button";
-import { useTabBarContentPadding } from "@/lib/layout";
+import { useContentLayout, useTabBarContentPadding } from "@/lib/layout";
 import {
   useDeleteSecretSantaEvent,
   useRemoveSecretSantaInvite,
@@ -36,9 +36,8 @@ import * as Clipboard from "expo-clipboard";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { ScrollView, Share, View, useWindowDimensions } from "react-native";
+import { ScrollView, Share, View } from "react-native";
 import { DetailSkeleton } from "@/components/ui/list-skeletons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type SheetState = "edit" | "invite" | "launch" | "delete" | null;
 
@@ -53,8 +52,6 @@ export default function SecretSantaDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const eventId = String(params.id ?? "");
-  const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const paddingBottom = useTabBarContentPadding(32);
   const { data: currentUserId = "" } = useCurrentUserId();
   const detailsQuery = useSecretSantaDetails(eventId);
@@ -65,7 +62,7 @@ export default function SecretSantaDetailScreen() {
   const [removeTarget, setRemoveTarget] = React.useState<RemoveTarget | null>(null);
   const [message, setMessage] = React.useState<ActionBottomSheetMessagePayload | null>(null);
 
-  const contentWidth = Math.min(width - 32, 900);
+  const { contentWidth, contentStyle } = useContentLayout({ maxWidth: 900 });
   const data = detailsQuery.data;
   const isOwner = Boolean(currentUserId && data?.owner_id === currentUserId);
   const isStarted = Boolean(data?.is_started);
@@ -152,13 +149,13 @@ export default function SecretSantaDetailScreen() {
         <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom }}>
           <View className="gap-5 bg-bg">
             {detailsQuery.isLoading ? (
-              <View style={{ marginTop: 20 }}>
+              <View style={[contentStyle, { marginTop: 20 }]}>
                 <DetailSkeleton width={contentWidth} />
               </View>
             ) : null}
 
             {detailsQuery.isError ? (
-              <View className="self-center" style={{ marginTop: 20, width: contentWidth }}>
+              <View style={[contentStyle, { marginTop: 20 }]}>
                 <InlineState message={t("Failed to load Secret Santa event.")} />
               </View>
             ) : null}
@@ -173,10 +170,9 @@ export default function SecretSantaDetailScreen() {
                   onCopyLink={copyInviteLink}
                   onEdit={() => setSheet("edit")}
                   onDelete={() => setSheet("delete")}
-                  topInset={insets.top}
                 />
 
-                <View className="gap-5 self-center" style={{ width: contentWidth }}>
+                <View className="gap-5" style={contentStyle}>
                   {isStarted ? (
                     <>
                       {data.my_receiver ? (

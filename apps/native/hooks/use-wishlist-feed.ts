@@ -9,7 +9,7 @@ import {
 import type { WishlistVisibility } from "@wishlist/backend/types/wishlist";
 import * as React from "react";
 
-export function useWishlistFeed(width: number) {
+export function useWishlistFeed() {
   const [search, setSearch] = React.useState("");
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const [visibility, setVisibility] = React.useState<string[]>([]);
@@ -40,10 +40,6 @@ export function useWishlistFeed(width: number) {
   const query = useInfiniteMyWishlists(queryParams, WISHLIST_PAGE_SIZE);
   const { items: wishlists, loadMore } = useInfiniteListData(query);
   const filtersActive = hasActiveFilters(debouncedSearch, visibility);
-  const contentWidth = Math.min(width - 32, 1200);
-  const gridGap = width >= 768 ? 22 : 16;
-  const columns = width >= 820 ? 2 : 1;
-  const cardWidth = columns === 2 ? (contentWidth - gridGap) / 2 : contentWidth;
 
   function handleSearchChange(value: string) {
     setSearch(value);
@@ -73,10 +69,6 @@ export function useWishlistFeed(width: number) {
     query,
     wishlists,
     filtersActive,
-    cardWidth,
-    contentWidth,
-    columns,
-    gridGap,
     loadMore,
     handleSearchChange,
     handleSortChange,

@@ -109,7 +109,7 @@ export default function EmailAuthScreen() {
         <View className="relative min-h-full flex-1 overflow-hidden bg-[#16111f]">
           <AuthWishlistBackground variant="email" />
 
-          <View className="min-h-full flex-1 px-5 py-safe-offset-5">
+          <View className="min-h-full flex-1 px-safe-offset-5 py-safe-offset-5">
             <View className="flex-1 justify-center pb-16">
               <Animated.View className="w-full max-w-110 self-center" layout={formLayoutTransition}>
                 <Animated.View className="mb-7 items-center gap-3" layout={formLayoutTransition}>

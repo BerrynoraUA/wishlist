@@ -22,7 +22,7 @@ import {
 } from "@/components/user-guide/user-guide-provider";
 import { USER_GUIDE_STEP_IDS } from "@/components/user-guide/user-guide-config";
 import { useMyStatistics } from "@/hooks/use-wishlists";
-import { chunkRows, useTabBarContentPadding } from "@/lib/layout";
+import { FEED_GRID_GAPS, chunkRows, useContentLayout, useTabBarContentPadding } from "@/lib/layout";
 import { motionDuration, useReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import {
@@ -47,14 +47,7 @@ import {
 } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import {
-  I18nManager,
-  type LayoutChangeEvent,
-  Pressable,
-  type TextStyle,
-  View,
-  useWindowDimensions,
-} from "react-native";
+import { I18nManager, type LayoutChangeEvent, Pressable, type TextStyle, View } from "react-native";
 import Animated, {
   Easing,
   Extrapolation,
@@ -78,10 +71,6 @@ export function WishlistList({
   query,
   wishlists,
   filtersActive,
-  cardWidth,
-  contentWidth,
-  columns,
-  gridGap,
   FilterHeaderComponent,
   ListHeaderComponent,
   onEndReached,
@@ -94,10 +83,6 @@ export function WishlistList({
   };
   wishlists: Wishlist[];
   filtersActive: boolean;
-  cardWidth: number;
-  contentWidth: number;
-  columns: number;
-  gridGap: number;
   FilterHeaderComponent: React.ReactElement;
   ListHeaderComponent: React.ReactElement;
   onEndReached: () => void;
@@ -110,6 +95,12 @@ export function WishlistList({
   const { requestMeasure } = useUserGuideTargetRegistration();
   const { paddingTop, onHeaderLayout } = usePinnedListHeaderPadding();
   const paddingBottom = useTabBarContentPadding();
+  const { contentWidth, contentStyle, gridGap, columns, cardWidth } = useContentLayout({
+    maxWidth: 1200,
+    minCardWidth: 320,
+    maxColumns: 3,
+    gaps: FEED_GRID_GAPS,
+  });
   const rows = React.useMemo(() => chunkRows(wishlists, columns), [columns, wishlists]);
   const data = React.useMemo<WishlistListRow[]>(
     () => (query.isLoading ? [] : rows),
@@ -117,14 +108,7 @@ export function WishlistList({
   );
   const renderRow = React.useCallback(
     ({ item, index }: { item: WishlistListRow; index: number }) => (
-      <View
-        className="flex-row"
-        style={{
-          alignSelf: "center",
-          gap: gridGap,
-          width: contentWidth,
-        }}
-      >
+      <View className="flex-row" style={[contentStyle, { gap: gridGap }]}>
         {item.map((entry, entryIndex) => {
           const isFirstWishlistCard = index === 0 && entryIndex === 0;
           const card = (
@@ -154,13 +138,13 @@ export function WishlistList({
         })}
       </View>
     ),
-    [cardWidth, contentWidth, gridGap, onOpenSheet, completeOpenDetailStep],
+    [cardWidth, contentStyle, gridGap, onOpenSheet, completeOpenDetailStep],
   );
 
   return (
     <View className="flex-1">
       <PinnedListHeader onLayout={onHeaderLayout}>
-        <View className="max-w-300 self-center" style={{ width: contentWidth }}>
+        <View className="max-w-300" style={{ alignSelf: "center", width: contentWidth }}>
           {FilterHeaderComponent}
         </View>
       </PinnedListHeader>
@@ -176,12 +160,12 @@ export function WishlistList({
         onScroll={requestMeasure}
         scrollEventThrottle={16}
         ListHeaderComponent={
-          <View className="max-w-300 self-center pb-4" style={{ width: contentWidth }}>
+          <View className="max-w-300 pb-4" style={contentStyle}>
             {ListHeaderComponent}
           </View>
         }
         ListFooterComponent={
-          <View className="gap-5" style={{ alignSelf: "center", width: contentWidth }}>
+          <View className="gap-5" style={contentStyle}>
             {query.isLoading ? <CardGridSkeleton cardWidth={cardWidth} gridGap={gridGap} /> : null}
             {query.isError ? (
               <InlineState width={contentWidth} message={t("Failed to load wishlists.")} />
@@ -205,7 +189,7 @@ export function WishlistList({
         }
         extraData={{
           cardWidth,
-          contentWidth,
+          contentStyle,
           gridGap,
           paddingTop,
         }}
@@ -235,14 +219,13 @@ type StatEntry = {
 };
 
 export function WishlistListStatsRow() {
-  const { width } = useWindowDimensions();
+  const { contentWidth } = useContentLayout({ maxWidth: 1200 });
   const { data, isError, isLoading } = useMyStatistics();
   const t = useGT();
   const reducedMotion = useReducedMotion();
   const progress = useSharedValue(0);
   const [compact, setCompact] = React.useState(false);
   const [expandedHeight, setExpandedHeight] = React.useState(STATS_EXPANDED_HEIGHT_FALLBACK);
-  const contentWidth = Math.min(width - 32, 1200);
   const expandedWidth = (contentWidth - STATS_EXPANDED_GAP) / 2;
   const compactWidth = (contentWidth - STATS_COMPACT_GAP * 3) / 4;
   const expandedGridHeight = expandedHeight * 2 + STATS_EXPANDED_GAP;

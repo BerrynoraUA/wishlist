@@ -5,7 +5,7 @@ import { WishlistCreateEditSheet } from "@/components/wishlists/sheets/wishlist-
 import type { Wishlist } from "@wishlist/backend/types/wishlist";
 import { Stack, useRouter } from "expo-router";
 import * as React from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { WishlistFilterBar } from "@/components/wishlists/wishlist-filter-bar";
 import { WishlistListStatsRow, WishlistList } from "@/components/wishlists/wishlist-list";
 import { useUserGuideStepCompletion } from "@/components/user-guide/user-guide-provider";
@@ -23,8 +23,7 @@ type SheetState =
 export default function WishlistsScreen() {
   const t = useGT();
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const feed = useWishlistFeed(width);
+  const feed = useWishlistFeed();
   const completeOpenDiscoverStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.openDiscover);
   const [sheet, setSheet] = React.useState<SheetState>(null);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
@@ -37,10 +36,6 @@ export default function WishlistsScreen() {
           query={feed.query}
           wishlists={feed.wishlists}
           filtersActive={feed.filtersActive}
-          cardWidth={feed.cardWidth}
-          contentWidth={feed.contentWidth}
-          columns={feed.columns}
-          gridGap={feed.gridGap}
           FilterHeaderComponent={
             <WishlistFilterBar
               search={feed.search}

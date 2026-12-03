@@ -15,12 +15,12 @@ import { useInfiniteListData } from "@/hooks/use-infinite-page";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useDeleteSecretSantaEvent, useInfiniteSecretSantaEvents } from "@/hooks/use-secret-santa";
 import { SECRET_SANTA_PAGE_SIZE } from "@/lib/secret-santa";
-import { chunkRows, useTabBarContentPadding } from "@/lib/layout";
+import { chunkRows, useContentLayout, useTabBarContentPadding } from "@/lib/layout";
 import type { SecretSantaDetails, SecretSantaListItem } from "@wishlist/backend/types/secret-santa";
 import { Stack, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { ListRowsSkeleton } from "@/components/ui/list-skeletons";
 
 type SecretSantaRow = SecretSantaListItem[];
@@ -33,7 +33,6 @@ type SheetState =
 export default function SecretSantaScreen() {
   const t = useGT();
   const router = useRouter();
-  const { width } = useWindowDimensions();
   const [search, setSearch] = React.useState("");
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const [activeTab, setActiveTab] = React.useState<SecretSantaTab>("events");
@@ -68,10 +67,11 @@ export default function SecretSantaScreen() {
       ),
     [notificationsQuery.data],
   );
-  const contentWidth = Math.min(width - 32, 900);
-  const gridGap = width >= 768 ? 18 : 14;
-  const columns = width >= 820 ? 2 : 1;
-  const cardWidth = columns === 2 ? (contentWidth - gridGap) / 2 : contentWidth;
+  const { contentWidth, contentStyle, gridGap, columns, cardWidth } = useContentLayout({
+    maxWidth: 900,
+    minCardWidth: 320,
+    maxColumns: 2,
+  });
   const rows = React.useMemo<SecretSantaRow[]>(() => chunkRows(events, columns), [columns, events]);
   const editEvent = React.useMemo<SecretSantaDetails | undefined>(() => {
     if (sheet?.type !== "edit") return undefined;
@@ -103,7 +103,7 @@ export default function SecretSantaScreen() {
   );
   function renderRow({ item }: { item: SecretSantaRow }) {
     return (
-      <View className="flex-row" style={{ alignSelf: "center", gap: gridGap, width: contentWidth }}>
+      <View className="flex-row" style={[contentStyle, { gap: gridGap }]}>
         {item.map((event) => (
           <SecretSantaEventCard
             key={event.id}
@@ -160,7 +160,7 @@ export default function SecretSantaScreen() {
           onEndReached={loadMoreEvents}
           isLoadingMore={activeTab === "events" && query.isFetchingNextPage}
           ListFooterComponent={
-            <View className="gap-4 self-center" style={{ width: contentWidth }}>
+            <View className="gap-4" style={contentStyle}>
               {activeTab === "invites" && notificationsQuery.isLoading ? (
                 <ListRowsSkeleton rows={3} />
               ) : null}
@@ -205,7 +205,7 @@ export default function SecretSantaScreen() {
           extraData={{
             activeTab,
             cardWidth,
-            contentWidth,
+            contentStyle,
             gridGap,
             inviteCount: inviteNotifications.length,
             search: debouncedSearch,
