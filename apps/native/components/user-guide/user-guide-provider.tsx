@@ -16,6 +16,7 @@ import { GuidePulseBorder } from "@/components/user-guide/guide-pulse-border";
 import { useProfile, useUpdateUserGuideStep } from "@/hooks/use-settings";
 import { PREFERENCE_KEYS, preferencesStorage } from "@/lib/storage";
 import { getIosTabBoxes } from "@/lib/create-button-box";
+import { useHorizontalSafeArea } from "@/lib/layout";
 import { useAuth } from "@/providers/auth-provider";
 import { Portal } from "@rn-primitives/portal";
 import { router, usePathname } from "expo-router";
@@ -300,7 +301,10 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
       if (rect.width <= 0 || rect.height <= 0) return null;
 
       const gap = 8;
-      const tooltipWidth = Math.min(GUIDE_TOOLTIP_WIDTH, width - 32);
+      // Physical edges, like the measured rects: the iPhone Duo's tab rail sits in the right inset.
+      const safeLeft = insetLeft + 12;
+      const safeRight = width - insetRight - 12;
+      const tooltipWidth = Math.min(GUIDE_TOOLTIP_WIDTH, safeRight - safeLeft - 8);
       const safeTop = Math.max(insets.top + 8, 8);
       const safeBottom = height - Math.max(insets.bottom + 8, 8);
       const roomAbove = rect.y - safeTop;
@@ -324,8 +328,8 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
       );
       const tooltipLeft = clamp(
         rect.x + rect.width / 2 - tooltipWidth / 2 + (target?.tooltipHorizontalOffset ?? 0),
-        12,
-        width - tooltipWidth - 12,
+        safeLeft,
+        safeRight - tooltipWidth,
       );
 
       return {
@@ -337,7 +341,7 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
         tooltipPlacement,
       };
     },
-    [height, insets.bottom, insets.top, tooltipHeight, width],
+    [height, insetLeft, insetRight, insets.bottom, insets.top, tooltipHeight, width],
   );
 
   const updateHighlightNow = React.useCallback(() => {
@@ -813,8 +817,11 @@ function GuideCard({
   const t = useGT();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  // Style-space sides: the card is placed with `left`/`right`, which RTL swaps.
+  const horizontal = useHorizontalSafeArea();
+  const safeWidth = width - horizontal.left - horizontal.right;
   const [cardHeight, setCardHeight] = React.useState<number | null>(null);
-  const cardWidth = Math.min(width - 48, bottomRight ? 280 : 300);
+  const cardWidth = Math.min(safeWidth - 48, bottomRight ? 280 : 300);
   // The lowest the card goes: just above the tab bar.
   const lowestBottom = Math.max(insets.bottom + 86, 96);
   const defaultBottom = bottomRight
@@ -845,7 +852,9 @@ function GuideCard({
       }}
       style={{
         elevation: 60,
-        ...(bottomRight || lowerCenter ? { right: 12 } : { left: (width - cardWidth) / 2 }),
+        ...(bottomRight || lowerCenter
+          ? { right: horizontal.right + 12 }
+          : { left: horizontal.left + (safeWidth - cardWidth) / 2 }),
         // Hidden for the first layout pass, until its height is known.
         opacity: cardHeight === null ? 0 : 1,
         top,

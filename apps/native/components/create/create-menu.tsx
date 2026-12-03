@@ -22,6 +22,7 @@ import {
   NAV_TAB_BAR_FAB_OVERHANG,
   NAV_TAB_BAR_HEIGHT,
   useBottomSafeAreaPadding,
+  useHorizontalSafeArea,
 } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import { isWishlistDetailPath } from "@/lib/routes";
@@ -584,6 +585,7 @@ function CreateFloatingMenuContent({
   // on iOS when triggered from inside a tab screen, pushing the menu up.
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const horizontal = useHorizontalSafeArea();
 
   const menuBottom = Math.max(insets.bottom, 8) + NAV_TAB_BAR_HEIGHT + 24;
   const { theme } = useUniwind();
@@ -638,9 +640,10 @@ function CreateFloatingMenuContent({
         </Animated.View>
       ) : null}
       <View
-        className="absolute start-0 end-0 items-center gap-2.5"
+        className="absolute items-center gap-2.5"
         pointerEvents="box-none"
-        style={{ bottom: menuBottom }}
+        // Centered in the safe area, clear of the iPhone Duo's tab rail.
+        style={{ bottom: menuBottom, left: horizontal.left, right: horizontal.right }}
       >
         {entries.map((entry, index) => (
           <Animated.View

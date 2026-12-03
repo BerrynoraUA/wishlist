@@ -1,4 +1,5 @@
 import { useIsOnline } from "@/hooks/use-is-online";
+import { I18nManager } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const NAV_TAB_BAR_HEIGHT = process.env.EXPO_OS === "android" ? 60 : 58;
@@ -15,6 +16,17 @@ const CONTENT_BOTTOM_SPACING = 16;
 export const OFFLINE_BADGE_TAB_BAR_GAP = 12;
 /** Rendered height of the iOS Offline badge: one line of `text-xs` plus `py-1.5` and its border. */
 export const OFFLINE_BADGE_HEIGHT = 30;
+
+/**
+ * Horizontal safe-area insets as values for `left`/`right` style props. Insets are
+ * physical, but React Native swaps `left` and `right` styles under RTL, so they are
+ * swapped back here: the iPhone Duo's camera column and tab rail stay on the right
+ * whatever the language.
+ */
+export function useHorizontalSafeArea() {
+  const { left, right } = useSafeAreaInsets();
+  return I18nManager.isRTL ? { left: right, right: left } : { left, right };
+}
 
 /** The shared window-edge clearance used by bottom tabs and native sheets. */
 export function useBottomSafeAreaPadding() {
