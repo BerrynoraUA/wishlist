@@ -17,22 +17,13 @@ import { isDefaultAvatarUrl } from "@wishlist/backend/lib/default-avatars";
 import { getCurrentUser } from "./user";
 import { PublicProfile } from "./types/user";
 
-const PROFILE_SELECT =
-  "id, display_name, nickname, bio, height, shoe_size, avatar_url, userGuideStep, created_at";
-
 export async function getProfile(): Promise<UserProfile> {
-  const user = await getCurrentUser();
-
-  if (!user) throw new Error("Not authenticated");
-
-  const { data, error } = await supabaseBrowser
-    .from("profiles")
-    .select(PROFILE_SELECT)
-    .eq("id", user.id)
-    .single();
+  const { data, error } = await supabaseBrowser.rpc("get_profile_details");
 
   if (error) throw error;
-  return data;
+  const profile = data?.[0];
+  if (!profile) throw new Error("Profile not found");
+  return profile;
 }
 
 export async function updateProfile(payload: UpdateProfilePayload): Promise<UserProfile> {
@@ -40,15 +31,10 @@ export async function updateProfile(payload: UpdateProfilePayload): Promise<User
 
   if (!user) throw new Error("Not authenticated");
 
-  const { data, error } = await supabaseBrowser
-    .from("profiles")
-    .update(payload)
-    .eq("id", user.id)
-    .select(PROFILE_SELECT)
-    .single();
+  const { error } = await supabaseBrowser.from("profiles").update(payload).eq("id", user.id);
 
   if (error) throw error;
-  return data;
+  return getProfile();
 }
 
 export async function updateUserGuideStep(step: number): Promise<UserProfile> {

@@ -111,6 +111,7 @@ const RPC_HANDLERS: Record<string, (params: Params) => unknown> = {
     const wishlist = SHOWCASE_WISHLISTS.find((entry) => entry.id === params.p_wishlist_id);
     return wishlist ? withLiveItemCount(wishlist) : null;
   },
+  get_profile_details: () => [showcaseProfile],
   get_wishlist_items: (params) => page(itemsOfWishlist(params.p_wishlist_id), params),
   get_user_stats: () => [
     {
@@ -138,6 +139,8 @@ const RPC_HANDLERS: Record<string, (params: Params) => unknown> = {
     liveNotifications().filter((notification) => !column(notification, "is_read")).length,
 };
 
+let showcaseProfile = { ...SHOWCASE_PROFILE };
+
 const PROFILE_ROWS: readonly Row[] = SHOWCASE_PUBLIC_PROFILES.map((profile) =>
   profile.id === SHOWCASE_PROFILE.id
     ? SHOWCASE_PROFILE
@@ -164,6 +167,9 @@ function createQueryBuilder(table: string) {
   function commit() {
     if (table === "notifications" && written && column(written, "is_read") === true) {
       for (const row of rows) readNotificationIds.add(column(row, "id"));
+    }
+    if (table === "profiles" && rows.length === 1 && written && !Array.isArray(written)) {
+      showcaseProfile = { ...showcaseProfile, ...written };
     }
     return written;
   }

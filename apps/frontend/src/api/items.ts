@@ -337,24 +337,18 @@ export interface ItemVotesResult {
 export async function getItemVotes(itemIds: string[]): Promise<ItemVotesResult> {
   if (itemIds.length === 0) return { counts: {}, userVotes: new Set() };
 
-  const session = await getCurrentSession();
-  const userId = session?.user.id;
-
-  const { data: rows, error } = await supabaseBrowser
-    .from("item_vote")
-    .select("item_id, user_id")
-    .in("item_id", itemIds);
+  const { data, error } = await supabaseBrowser.rpc("get_item_vote_summary", {
+    p_item_ids: itemIds,
+  });
 
   if (error) throw error;
 
   const counts: Record<string, number> = {};
   const userVotes = new Set<string>();
 
-  for (const row of rows ?? []) {
-    counts[row.item_id] = (counts[row.item_id] ?? 0) + 1;
-    if (userId && row.user_id === userId) {
-      userVotes.add(row.item_id);
-    }
+  for (const row of data ?? []) {
+    counts[row.item_id] = row.vote_count;
+    if (row.voted_by_me) userVotes.add(row.item_id);
   }
 
   return { counts, userVotes };

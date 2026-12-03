@@ -365,6 +365,8 @@ function getMyWishlistsFeedMock(body = {}) {
 /* ────── RPC dispatch ────── */
 
 const RPC_HANDLERS = {
+  get_profile_details: () => [currentProfile],
+  get_item_vote_summary: () => [],
   get_friends: () => MOCK_FRIENDS,
   get_incoming_friend_requests_with_details: () => MOCK_INCOMING_REQUESTS,
   get_outgoing_friend_requests_with_details: () => MOCK_OUTGOING_REQUESTS,
@@ -414,6 +416,7 @@ const RPC_HANDLERS = {
 
 /* ────── Mutable state (persists within a test run) ────── */
 
+let currentProfile = { ...MOCK_PROFILE };
 let currentSettings = { ...MOCK_SETTINGS };
 
 /* ────── Table dispatch ────── */
@@ -421,7 +424,10 @@ let currentSettings = { ...MOCK_SETTINGS };
 function handleTableQuery(tableName, url, method, body) {
   switch (tableName) {
     case "profiles":
-      return [MOCK_PROFILE];
+      if (method === "PATCH") {
+        currentProfile = { ...currentProfile, ...body };
+      }
+      return [currentProfile];
     case "user_settings":
       if (method === "PATCH" || method === "POST" || method === "PUT") {
         currentSettings = { ...currentSettings, ...body };

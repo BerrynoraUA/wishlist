@@ -304,28 +304,9 @@ export async function declineSecretSantaInvite(inviteId: string): Promise<void> 
 }
 
 export async function joinSecretSantaEvent(eventId: string): Promise<void> {
-  const user = await getCurrentUser();
+  const { error } = await supabase.rpc("join_secret_santa_event", { p_event_id: eventId });
 
-  if (!user) throw new Error("Not authenticated");
-
-  // Re-opening the link must just open the event. An upsert would fall through to the
-  // owner-only UPDATE policy, and members may not insert once the draw has started.
-  const { data: membership, error: lookupError } = await supabase
-    .from("secret_santa_participants")
-    .select("user_id")
-    .eq("event_id", eventId)
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (lookupError) throw lookupError;
-  if (membership) return;
-
-  const { error } = await supabase
-    .from("secret_santa_participants")
-    .insert({ event_id: eventId, user_id: user.id });
-
-  // A concurrent join already inserted the row.
-  if (error && error.code !== "23505") throw error;
+  if (error) throw error;
 }
 
 export async function removeSecretSantaParticipant(eventId: string, userId: string): Promise<void> {
@@ -333,7 +314,9 @@ export async function removeSecretSantaParticipant(eventId: string, userId: stri
     .from("secret_santa_participants")
     .delete()
     .eq("event_id", eventId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("user_id")
+    .single();
 
   if (error) throw error;
 }

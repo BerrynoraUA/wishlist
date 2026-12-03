@@ -1,6 +1,5 @@
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { generateSecretSantaAssignment } from "@wishlist/backend/lib/secret-santa-assignment";
-import { getCurrentUser } from "./user";
 import { notifySecretSantaInvites, notifySecretSantaStarted } from "@/lib/create-notification";
 import {
   CreateSecretSantaEventInput,
@@ -235,13 +234,7 @@ export async function declineSecretSantaInvite(inviteId: string): Promise<void> 
 }
 
 export async function joinSecretSantaEvent(eventId: string): Promise<void> {
-  const user = await getCurrentUser();
-
-  if (!user) throw new Error("Not authenticated");
-
-  const { error } = await supabaseBrowser
-    .from("secret_santa_participants")
-    .upsert({ event_id: eventId, user_id: user.id }, { onConflict: "event_id,user_id" });
+  const { error } = await supabaseBrowser.rpc("join_secret_santa_event", { p_event_id: eventId });
 
   if (error) throw error;
 }

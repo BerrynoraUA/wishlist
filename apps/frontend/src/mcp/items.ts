@@ -33,16 +33,16 @@ export function itemTools(tools: Tools, ctx: McpContext) {
     view: true,
     run: async ({ item_id }) => {
       const { item, wishlist } = await requireItem(ctx, item_id);
-      const votes = await checked(db.from("item_vote").select("user_id").eq("item_id", item_id));
+      const votes = await checked(db.rpc("get_item_vote_summary", { p_item_ids: [item_id] }));
+      const summary = votes?.[0];
       return {
         kind: "items",
         wishlist,
         items: [
           {
             ...safeItem(item, ctx.userId, wishlist.user_id),
-            votes: votes?.length ?? 0,
-            voted_by_me:
-              votes?.some((vote: { user_id: string }) => vote.user_id === ctx.userId) ?? false,
+            votes: summary?.vote_count ?? 0,
+            voted_by_me: summary?.voted_by_me ?? false,
           },
         ],
       };

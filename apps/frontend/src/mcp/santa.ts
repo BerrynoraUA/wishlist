@@ -190,13 +190,8 @@ export function santaTools(tools: Tools, ctx: McpContext) {
     schema: { event_id: id },
     idempotent: true,
     run: async ({ event_id }) => {
-      const event = await requireEvent(ctx, event_id, "own");
-      if (event.is_started) throw new ToolError("The event has already started.");
-      await checked(
-        db
-          .from("secret_santa_participants")
-          .upsert({ event_id, user_id: ctx.userId }, { onConflict: "event_id,user_id" }),
-      );
+      await requireEvent(ctx, event_id, "own");
+      await checked(db.rpc("join_secret_santa_event", { p_event_id: event_id }));
       return { message: "Joined Secret Santa.", event_id };
     },
   });
