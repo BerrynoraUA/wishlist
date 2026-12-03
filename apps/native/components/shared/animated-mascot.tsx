@@ -290,7 +290,12 @@ export function AnimatedMascot({
         accessible={Boolean(accessibilityLabel)}
         accessibilityLabel={accessibilityLabel}
         accessibilityRole={accessibilityLabel ? "image" : undefined}
-        style={[{ height: size, width: size, transformOrigin: feetOrigin }, outerStyle]}
+        // The sprite layers are placed and cropped with `left`, which React Native turns
+        // into `right` under RTL. The art never mirrors, so it always lays out LTR.
+        style={[
+          { direction: "ltr", height: size, width: size, transformOrigin: feetOrigin },
+          outerStyle,
+        ]}
       >
         <View
           style={[
