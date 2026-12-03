@@ -473,7 +473,13 @@ function StatCard({
           <Text className="text-2xl font-extrabold text-text" style={TABULAR_NUMS}>
             {stat.value}
           </Text>
-          <Text className="text-sm font-semibold text-text-muted" numberOfLines={1}>
+          {/* Long translations (Hebrew "Wishlists") shrink a little instead of truncating. */}
+          <Text
+            className="text-sm font-semibold text-text-muted"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+          >
             {stat.label}
           </Text>
         </View>
