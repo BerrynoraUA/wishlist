@@ -24,6 +24,7 @@ export function GuideTarget({
   tooltipHorizontalOffset,
   tooltipPlacementOverride,
   tooltipVerticalOffset,
+  windowXCorrection,
 }: {
   attachedTooltip?: boolean;
   children: React.ReactNode;
@@ -37,6 +38,8 @@ export function GuideTarget({
   tooltipHorizontalOffset?: number;
   tooltipPlacementOverride?: "top" | "bottom";
   tooltipVerticalOffset?: number;
+  /** Added to the measured x, for parents whose native measurement is known to be off. */
+  windowXCorrection?: () => number;
 }) {
   const ref = React.useRef<View>(null);
   const { activeTargetId, registerTarget, requestInstantMeasure } =
@@ -54,6 +57,7 @@ export function GuideTarget({
       tooltipHorizontalOffset,
       tooltipPlacementOverride,
       tooltipVerticalOffset,
+      windowXCorrection,
     });
   }, [
     attachedTooltip,
@@ -65,6 +69,7 @@ export function GuideTarget({
     tooltipHorizontalOffset,
     tooltipPlacementOverride,
     tooltipVerticalOffset,
+    windowXCorrection,
   ]);
 
   return (

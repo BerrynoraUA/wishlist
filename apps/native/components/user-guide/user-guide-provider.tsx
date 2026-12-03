@@ -56,6 +56,7 @@ type RegisteredTarget = {
   tooltipHorizontalOffset?: number;
   tooltipPlacementOverride?: "top" | "bottom";
   tooltipVerticalOffset?: number;
+  windowXCorrection?: () => number;
   activate?: () => void;
 };
 
@@ -64,7 +65,8 @@ type GuideHighlightBox = LayoutRectangle & {
   targetId: string;
   tooltipTop: number;
   tooltipLeft: number;
-  tooltipPlacement: "top" | "bottom";
+  /** "left" is beside a target in the iPhone Duo's tab rail, which leaves no room above or below. */
+  tooltipPlacement: "top" | "bottom" | "left";
 };
 
 type UserGuideContextValue = {
@@ -312,6 +314,20 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
       const roomAbove = rect.y - safeTop;
       const roomBelow = safeBottom - rect.y - rect.height;
       const needed = tooltipHeight + gap;
+      if (source === "nav" && rect.x >= width - insetRight) {
+        return {
+          ...rect,
+          source,
+          targetId,
+          tooltipTop: clamp(
+            rect.y + rect.height / 2 - tooltipHeight / 2,
+            safeTop,
+            Math.max(safeTop, safeBottom - tooltipHeight),
+          ),
+          tooltipLeft: Math.max(safeLeft, rect.x - gap - tooltipWidth),
+          tooltipPlacement: "left",
+        };
+      }
       // Without an override the tooltip takes the roomier side, where it hides the least.
       const tooltipPlacement =
         target?.portalTooltipAnchor === "footer"
@@ -364,7 +380,12 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
           y < height - insets.bottom;
         const nextBox = isVisible
           ? getBoxWithTooltip(
-              { x, y, width: targetWidth, height: targetHeight },
+              {
+                x: x + (target.windowXCorrection?.() ?? 0),
+                y,
+                width: targetWidth,
+                height: targetHeight,
+              },
               "target",
               activeTargetId,
               target,
@@ -593,6 +614,8 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
         : (activeSequenceTarget?.tooltip ?? currentStep?.tooltip ?? "");
   const activeTargetTooltip = React.useMemo(() => {
     if (!shouldRenderGuide || !visibleBox || visibleBox.source !== "target") return null;
+    // Only rail tabs get the side placement, and those are drawn by GuideTooltip.
+    if (visibleBox.tooltipPlacement === "left") return null;
     if (activeTarget?.attachedTooltip === false) return null;
 
     return {
@@ -659,6 +682,7 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
                         box={visibleBox}
                         text={tooltipText}
                         hasSequence={hasSequence}
+                        height={tooltipHeight}
                         footerAnchor={activeTarget?.portalTooltipAnchor === "footer"}
                         isLastSequence={
                           Boolean(currentStep.sequenceTargets) &&
@@ -738,8 +762,10 @@ function GuideHighlight({ box }: { box: GuideHighlightBox }) {
  * The tooltip arrow is a square rotated 45°, bordered on the two sides that face away from
  * the tooltip. Those sides are physical, but `border-s`/`border-e` flip under RTL.
  */
-export function guideArrowClassName(placement: "top" | "bottom") {
+export function guideArrowClassName(placement: GuideHighlightBox["tooltipPlacement"]) {
   const [right, left] = I18nManager.isRTL ? ["border-s", "border-e"] : ["border-e", "border-s"];
+  if (placement === "left")
+    return `absolute size-3 rotate-45 border-t ${right} border-border bg-card-bg`;
   return placement === "top"
     ? `absolute -bottom-1.25 size-3 rotate-45 border-b ${right} border-border bg-card-bg`
     : `absolute -top-1.25 size-3 rotate-45 ${left} border-t border-border bg-card-bg`;
@@ -749,6 +775,7 @@ function GuideTooltip({
   box,
   footerAnchor = false,
   hasSequence,
+  height,
   isLastSequence,
   onLayout,
   onNext,
@@ -758,6 +785,7 @@ function GuideTooltip({
   box: GuideHighlightBox;
   footerAnchor?: boolean;
   hasSequence: boolean;
+  height: number;
   isLastSequence: boolean;
   onLayout: (event: LayoutChangeEvent) => void;
   onNext: () => void;
@@ -772,6 +800,15 @@ function GuideTooltip({
     GUIDE_TOOLTIP_WIDTH - 30,
   );
   const arrowClassName = guideArrowClassName(box.tooltipPlacement);
+  // A side arrow pokes out of the tooltip's right edge (inside its 1pt border), level with
+  // the target's center.
+  const arrowStyle =
+    box.tooltipPlacement === "left"
+      ? {
+          ...physicalLeft(GUIDE_TOOLTIP_WIDTH - 9),
+          top: clamp(box.y + box.height / 2 - box.tooltipTop - 7, 10, height - 22),
+        }
+      : physicalLeft(arrowLeft);
   const footerTooltipBottom = Math.max(insets.bottom + 88, 96);
 
   return (
@@ -784,7 +821,7 @@ function GuideTooltip({
           : { ...physicalLeft(box.tooltipLeft), top: box.tooltipTop, zIndex: 10000 }
       }
     >
-      <View pointerEvents="none" className={arrowClassName} style={physicalLeft(arrowLeft)} />
+      <View pointerEvents="none" className={arrowClassName} style={arrowStyle} />
       <Text className="text-xs font-bold leading-4 text-text">{text}</Text>
       {hasSequence ? (
         <Button

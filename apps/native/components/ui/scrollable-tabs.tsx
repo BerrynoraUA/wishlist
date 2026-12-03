@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import type { GlassViewProps } from "expo-glass-effect";
 import * as React from "react";
 import {
+  I18nManager,
   Platform,
   ScrollView,
   StyleSheet,
@@ -101,6 +102,17 @@ export function ScrollableTabs<T>({
   // selected tab draws a static one in the same spot until the first change.
   const [hasChangedTab, setHasChangedTab] = React.useState(false);
   const contentWidthRef = React.useRef(0);
+  /** Physical scroll offset from the left edge, from scroll events and our own `scrollTo`s. */
+  const scrollOffsetRef = React.useRef(0);
+  // In a right-to-left horizontal ScrollView, iOS measures descendants as if the scroll
+  // offset counted from the right edge, so `measureInWindow` is off by the overflow minus
+  // twice the physical offset (measured on iOS 27.2). A programmatic `scrollTo` sends no
+  // scroll event, so `scrollToActiveTab` records its own offset.
+  const guideWindowXCorrection = React.useCallback(() => {
+    const overflow = contentWidthRef.current - viewportWidthRef.current;
+    if (!IS_IOS || !I18nManager.isRTL || overflow <= 0) return 0;
+    return overflow - 2 * Math.max(0, Math.min(scrollOffsetRef.current, overflow));
+  }, []);
 
   function updateOverflow(offsetX: number) {
     setOverflowsEnd(
@@ -146,10 +158,9 @@ export function ScrollableTabs<T>({
       const viewportWidth = viewportWidthRef.current;
       if (!layout || viewportWidth === 0) return;
 
-      scrollRef.current?.scrollTo({
-        x: Math.max(0, layout.x - (viewportWidth - layout.width) / 2),
-        animated,
-      });
+      const x = Math.max(0, layout.x - (viewportWidth - layout.width) / 2);
+      scrollOffsetRef.current = Math.min(x, contentWidthRef.current - viewportWidth);
+      scrollRef.current?.scrollTo({ x, animated });
     },
     [value],
   );
@@ -216,6 +227,7 @@ export function ScrollableTabs<T>({
         updateOverflow(0);
       }}
       onScroll={(event) => {
+        scrollOffsetRef.current = event.nativeEvent.contentOffset.x;
         if (trackingTab) requestMeasure();
         updateOverflow(event.nativeEvent.contentOffset.x);
       }}
@@ -298,6 +310,7 @@ export function ScrollableTabs<T>({
                 onGuideActivate={() => onChange(tab.value)}
                 portalHighlight
                 tooltipPlacementOverride="bottom"
+                windowXCorrection={guideWindowXCorrection}
               >
                 {trigger}
               </GuideTarget>
