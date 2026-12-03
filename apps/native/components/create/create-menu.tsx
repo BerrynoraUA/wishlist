@@ -96,10 +96,15 @@ const IOS_PLUS_BUTTON_RIGHT_OFFSET = 40;
  * On iOS the "+" lives in the tab bar's trailing action slot, so rows spring
  * out of that bottom-right origin instead of fading up from the center.
  */
-function iosEnteringFromPlusButton(windowWidth: number, indexFromBottom: number) {
+/** `rowsCenterX` is the physical center of the rows, which sit in the safe area. */
+function iosEnteringFromPlusButton(
+  windowWidth: number,
+  rowsCenterX: number,
+  indexFromBottom: number,
+) {
   const springConfig = { damping: 18, stiffness: 220, mass: 0.7 };
   const delay = indexFromBottom * 45;
-  const fromX = windowWidth / 2 - IOS_PLUS_BUTTON_RIGHT_OFFSET;
+  const fromX = windowWidth - IOS_PLUS_BUTTON_RIGHT_OFFSET - rowsCenterX;
   // Rows are centered above the tab bar; the button center is one stride below the
   // bottom row's center, one stride further per row up the stack.
   const fromY = indexFromBottom * MENU_ROW_STRIDE + MENU_ROW_STRIDE;
@@ -586,6 +591,7 @@ function CreateFloatingMenuContent({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const horizontal = useHorizontalSafeArea();
+  const rowsCenterX = insets.left + (width - insets.left - insets.right) / 2;
 
   const menuBottom = Math.max(insets.bottom, 8) + NAV_TAB_BAR_HEIGHT + 24;
   const { theme } = useUniwind();
@@ -650,7 +656,7 @@ function CreateFloatingMenuContent({
             key={entry.action}
             entering={
               Platform.OS === "ios"
-                ? iosEnteringFromPlusButton(width, entries.length - 1 - index)
+                ? iosEnteringFromPlusButton(width, rowsCenterX, entries.length - 1 - index)
                 : FadeInDown.springify()
                     .damping(16)
                     .stiffness(240)
