@@ -1,7 +1,7 @@
 import { AnimatedPressable } from "@/components/ui/animated-pressable";
 import { Icon } from "@/components/ui/icon";
 import { useHideBackButton } from "@/hooks/use-hide-back-button";
-import { NAV_TAB_BAR_HEIGHT } from "@/lib/layout";
+import { NAV_TAB_BAR_HEIGHT, useHorizontalSafeArea } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { useRouter } from "expo-router";
@@ -42,6 +42,7 @@ export function FloatingBackButton({
   const t = useGT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const horizontal = useHorizontalSafeArea();
   const [hidden] = useHideBackButton();
 
   if (hidden) return null;
@@ -59,12 +60,14 @@ export function FloatingBackButton({
       accessibilityLabel={accessibilityLabel ?? t("Back")}
       onPress={onPress ?? (() => router.back())}
       className={cn(
-        "absolute start-3 z-50 size-14 items-center justify-center rounded-full shadow-lg",
+        "absolute z-50 size-14 items-center justify-center rounded-full shadow-lg",
         // Native Liquid Glass (iOS 26+) replaces the translucent CSS fill; elsewhere keep it.
         HAS_LIQUID_GLASS ? "" : "border border-glass-border bg-glass-bg",
         className,
       )}
-      style={{ bottom }}
+      // `left` follows the reading direction (React Native swaps it under RTL), so the
+      // button keeps to the leading edge and clears whichever side has an inset.
+      style={{ bottom, left: horizontal.left + 12 }}
     >
       {HAS_LIQUID_GLASS ? <GlassView pointerEvents="none" style={PILL_GLASS_STYLE} /> : null}
       <Icon as={ChevronLeft} className="size-7 text-text" />

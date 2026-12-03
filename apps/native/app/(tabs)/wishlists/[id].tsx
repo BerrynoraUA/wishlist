@@ -171,11 +171,12 @@ export default function WishlistDetailScreen() {
   }, [profilesQuery.data, t]);
   const filtersActive = wishlistItemFilterBarHasActiveFilters(filters);
   const hasAnyItems = (wishlist?.items_count ?? 0) > 0;
-  const { contentWidth, contentStyle, gridGap, columns, cardWidth } = useContentLayout({
-    maxWidth: 1200,
-    minCardWidth: 250,
-    maxColumns: 4,
-  });
+  const { contentWidth, contentStyle, gridGap, columns, cardWidth, insetLeft, insetRight } =
+    useContentLayout({
+      maxWidth: 1200,
+      minCardWidth: 250,
+      maxColumns: 4,
+    });
   const showDiscountBadge = !canEditWishlist && Boolean(friendshipQuery.data);
   const canSeeOwnReservations = useShowOwnReservations();
   // Owner only, not editors: the preference is about your own wishlists.
@@ -404,7 +405,10 @@ export default function WishlistDetailScreen() {
             </View>
           </View>
         ) : wishlistQuery.isError || !wishlist ? (
-          <View className="flex-1 items-center justify-center px-6">
+          <View
+            className="flex-1 items-center justify-center"
+            style={{ paddingLeft: insetLeft + 24, paddingRight: insetRight + 24 }}
+          >
             <Text className="text-center text-sm font-semibold text-text-muted">
               {t("Failed to load wishlist.")}
             </Text>
