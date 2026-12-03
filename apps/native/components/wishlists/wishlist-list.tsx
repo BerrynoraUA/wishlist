@@ -589,29 +589,8 @@ function WishlistCard({
                     <PendingSync id={wishlist.id} />
                   </View>
 
-                  {canEdit && HAS_LIQUID_GLASS ? (
-                    <GlassView isInteractive glassEffectStyle="regular" style={GLASS_CAPSULE_STYLE}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t("Add item")}
-                        onPress={() => onOpenSheet({ type: "addItem", wishlist })}
-                        hitSlop={4}
-                        className="size-10 items-center justify-center"
-                      >
-                        <Icon as={Plus} className="size-5 text-brand" />
-                      </Pressable>
-                    </GlassView>
-                  ) : canEdit ? (
-                    <AnimatedPressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t("Add item")}
-                      onPress={() => onOpenSheet({ type: "addItem", wishlist })}
-                      hitSlop={4}
-                      className="size-10 items-center justify-center rounded-full bg-brand-lighter active:bg-brand-alpha-12"
-                    >
-                      <Icon as={Plus} className="size-5 text-brand" />
-                    </AnimatedPressable>
-                  ) : null}
+                  {/* Holds the row's room for the add button drawn over the card below. */}
+                  {canEdit ? <View className="size-10" /> : null}
                 </View>
 
                 <View className="flex-row items-center justify-between gap-3">
@@ -626,12 +605,45 @@ function WishlistCard({
               </View>
             </AnimatedPressable>
           </ZoomLink>
+          {/* A sibling of the card's link, not a child, so screen readers reach it on its
+              own. Sits where the placeholder in the title row leaves room. */}
+          {canEdit ? (
+            <View className="absolute end-4 top-[132px]">
+              {HAS_LIQUID_GLASS ? (
+                <GlassView isInteractive glassEffectStyle="regular" style={GLASS_CAPSULE_STYLE}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Add item to "{title}"', { title: wishlist.title })}
+                    onPress={() => onOpenSheet({ type: "addItem", wishlist })}
+                    hitSlop={4}
+                    className="size-10 items-center justify-center"
+                  >
+                    <Icon as={Plus} className="size-5 text-brand" />
+                  </Pressable>
+                </GlassView>
+              ) : (
+                <AnimatedPressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Add item to "{title}"', { title: wishlist.title })}
+                  onPress={() => onOpenSheet({ type: "addItem", wishlist })}
+                  hitSlop={4}
+                  className="size-10 items-center justify-center rounded-full bg-brand-lighter active:bg-brand-alpha-12"
+                >
+                  <Icon as={Plus} className="size-5 text-brand" />
+                </AnimatedPressable>
+              )}
+            </View>
+          ) : null}
         </View>
         {showMenu ? (
           <DropdownMenuTrigger asChild>
             <AnimatedPressable
               ref={menuTriggerRef}
               pointerEvents="none"
+              // Only anchors the long-press menu: nothing for a screen reader to land on.
+              accessible={false}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
               className="absolute inset-0 opacity-0"
             />
           </DropdownMenuTrigger>
@@ -640,6 +652,7 @@ function WishlistCard({
           {canEdit ? (
             <DropdownMenuItem
               layout="action"
+              textValue={t("Edit")}
               onPress={() => onOpenSheet({ type: "edit", wishlist })}
             >
               <Text className="flex-1">{t("Edit")}</Text>
@@ -650,6 +663,7 @@ function WishlistCard({
             <DropdownMenuItem
               layout="action"
               variant="destructive"
+              textValue={t("Delete")}
               onPress={() => onOpenSheet({ type: "delete", wishlist })}
             >
               <Text className="flex-1">{t("Delete")}</Text>

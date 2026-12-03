@@ -21,12 +21,15 @@ export function FriendCard({
   onRemove: (friendId: string) => void;
 }) {
   const t = useGT();
+  const openLabel = t("Open {name}", {
+    name: friend.display_name || friend.nickname || t("Friend"),
+  });
 
   return (
-    <ZoomLink href={href} accessibilityLabel={t("Open friend")}>
+    <ZoomLink href={href} accessibilityLabel={openLabel}>
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={t("Open friend")}
+        accessibilityLabel={openLabel}
         className="flex-row items-center gap-3 overflow-hidden rounded-xl border border-border-subtle bg-card-bg p-4 shadow-sm"
         pressedScale={0.99}
       >

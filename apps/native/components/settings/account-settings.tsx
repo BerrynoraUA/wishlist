@@ -176,11 +176,7 @@ export function AccountSettings({
             size="sm"
             hitSlop={8}
             className="h-8 rounded-full px-3"
-            onPress={(event) => {
-              event.stopPropagation();
-              void signOut();
-            }}
-            onPressIn={(event) => event.stopPropagation()}
+            onPress={() => void signOut()}
           >
             <Icon as={LogOut} className="size-4 text-destructive dark:text-red-300" />
             <Text>{t("Log out")}</Text>
