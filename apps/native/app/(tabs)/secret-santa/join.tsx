@@ -15,23 +15,34 @@ export default function SecretSantaJoinScreen() {
   const join = useJoinSecretSantaEvent();
   const attempted = React.useRef(false);
 
-  React.useEffect(() => {
-    if (!eventId || attempted.current) return;
-    attempted.current = true;
-
+  const joinEvent = React.useCallback(() => {
     join.mutate(eventId, {
       onSuccess: () =>
         router.replace({ pathname: "/secret-santa/[id]", params: { id: eventId } } as never),
-      onError: () =>
-        router.replace({ pathname: "/secret-santa/[id]", params: { id: eventId } } as never),
     });
   }, [eventId, join, router]);
+
+  React.useEffect(() => {
+    if (!eventId || attempted.current) return;
+    attempted.current = true;
+    joinEvent();
+  }, [eventId, joinEvent]);
 
   return (
     <>
       <Stack.Screen options={{ title: t("Secret Santa") }} />
       <View className="flex-1 items-center justify-center gap-4 bg-bg p-6">
-        {eventId ? (
+        {eventId && join.isError ? (
+          <>
+            <InlineState message={t("Could not join this event.")} />
+            <Button onPress={joinEvent}>
+              <Text>{t("Try again")}</Text>
+            </Button>
+            <Button variant="outline" onPress={() => router.replace("/secret-santa" as never)}>
+              <Text>{t("Back to events")}</Text>
+            </Button>
+          </>
+        ) : eventId ? (
           <>
             <ActivityIndicator colorClassName="accent-brand" />
             <Text className="text-center text-base font-semibold text-text">

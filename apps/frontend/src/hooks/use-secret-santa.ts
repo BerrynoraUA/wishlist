@@ -21,6 +21,7 @@ import type {
   UpdateSecretSantaEventInput,
 } from "@wishlist/backend/types/secret-santa";
 import { normalizeSearchQuery } from "@/lib/helpers/search";
+import { useCurrentUserId } from "@/hooks/use-user";
 
 export const secretSantaKeys = {
   all: ["secret-santa"] as const,
@@ -146,6 +147,19 @@ export function useJoinSecretSantaEvent() {
     },
     onError: (err) => {
       toast.error(err.message || "Failed to join event");
+    },
+  });
+}
+
+export function useLeaveSecretSantaEvent() {
+  const queryClient = useQueryClient();
+  const { data: userId = "" } = useCurrentUserId();
+
+  return useMutation({
+    mutationFn: (eventId: string) => removeSecretSantaParticipant(eventId, userId),
+    onSuccess: () => {
+      // Not awaited: the left event no longer loads, so its refetch would race the redirect.
+      void queryClient.invalidateQueries({ queryKey: secretSantaKeys.all });
     },
   });
 }

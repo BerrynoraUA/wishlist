@@ -1,3 +1,4 @@
+import { debugError } from "@/lib/debug-log";
 import { createMMKV } from "react-native-mmkv";
 import { getSupabaseStoragePath } from "@/lib/storage-url";
 import { supabase } from "@wishlist/backend/supabase/native";
@@ -28,8 +29,17 @@ export const PREFERENCE_KEYS = {
   secretSantaCelebrated: (userId: string) => `preferences.secretSantaCelebrated.${userId}`,
 } as const;
 
+/**
+ * Best-effort cleanup of an image the user replaced or abandoned. Never throws: the save
+ * that orphaned the file already succeeded, and a leftover file costs only storage.
+ */
 export async function removeOwnedStorageImage(bucket: string, imageUrl: string | null | undefined) {
   const path = getSupabaseStoragePath(imageUrl, bucket);
   if (!path) return;
-  await supabase.storage.from(bucket).remove([path]);
+  try {
+    const { error } = await supabase.storage.from(bucket).remove([path]);
+    if (error) throw error;
+  } catch (error) {
+    debugError("Failed to remove owned storage image", error);
+  }
 }

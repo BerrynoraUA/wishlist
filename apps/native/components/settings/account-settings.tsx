@@ -4,6 +4,7 @@ import {
   type ActionBottomSheetMessagePayload,
 } from "@/components/ui/action-bottom-sheet";
 import { loginWithGoogle } from "@/api/login";
+import { getAuthErrorMessage, SignInCancelledError } from "@/lib/auth-errors";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import {
@@ -139,11 +140,12 @@ export function AccountSettings({
       setAddingAccount(false);
       router.replace("/(tabs)/wishlists" as never);
     } catch (error) {
+      setAddingAccount(false);
+      if (error instanceof SignInCancelledError) return;
       setMessage({
         title: t("Add account failed"),
-        message: error instanceof Error ? error.message : t("Could not add account."),
+        message: getAuthErrorMessage(error, t, t("Could not add account.")),
       });
-      setAddingAccount(false);
     }
   }
 
@@ -176,18 +178,18 @@ export function AccountSettings({
             size="sm"
             hitSlop={8}
             className="h-8 rounded-full px-3"
-            onPress={(event) => {
-              event.stopPropagation();
-              void signOut();
-            }}
-            onPressIn={(event) => event.stopPropagation()}
+            onPress={() => void signOut()}
           >
             <Icon as={LogOut} className="size-4 text-destructive dark:text-red-300" />
             <Text>{t("Log out")}</Text>
           </Button>
         }
       >
-        <SettingsControlsInfoRow icon={Mail} title={email || emailUnavailable} />
+        <SettingsControlsInfoRow
+          icon={Mail}
+          title={email || emailUnavailable}
+          truncateTitleMiddle
+        />
         <SettingsControlsInfoRow icon={Shield} title={providerLabel} />
 
         {!isOAuth && (
@@ -232,7 +234,9 @@ export function AccountSettings({
           <View className="gap-1">
             <Text className="font-bold text-text">{t("Switch account")}</Text>
             <Text className="text-sm leading-5 text-text-muted">
-              {t("Saved Google accounts on this device.")}
+              {provider === "email"
+                ? t("You are signed in with email. You can also add a Google account.")
+                : t("Saved Google accounts on this device.")}
             </Text>
           </View>
 

@@ -21,7 +21,7 @@ export function getLinkUrl(value: string | null | undefined) {
   if (direct) return direct;
 
   const trimmed = value?.trim() ?? "";
-  if (!trimmed || /s/.test(trimmed) || !trimmed.includes(".")) return null;
+  if (!trimmed || /\s/.test(trimmed) || !trimmed.includes(".")) return null;
 
   return getValidHttpUrl(`https://${trimmed}`);
 }

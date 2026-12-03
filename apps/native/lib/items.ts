@@ -158,6 +158,15 @@ export function parseOptionalNumber(value: string) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+export function hasInvalidOptionalPrice(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+
+  const isDecimal = /^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(trimmed);
+  const isGroupedDecimal = /^\d{1,3}(?:,\d{3})+\.\d+$/.test(trimmed);
+  return (!isDecimal && !isGroupedDecimal) || parsePrice(trimmed) === null;
+}
+
 export function toItemFormValues(item?: Item): ItemFormValues {
   if (!item) return EMPTY_ITEM_FORM;
 
@@ -228,24 +237,25 @@ export function getItemReservationState({
   status,
   reservedBy,
   currentUserId,
+  hideOthersReservation = false,
 }: {
   status?: number | null;
   reservedBy?: string | null;
   currentUserId?: string | null;
+  hideOthersReservation?: boolean;
 }) {
-  const isPurchased = status === 2;
-  const isReserved = status === 1 || Boolean(reservedBy && !isPurchased);
-  const reservedByMe = Boolean(currentUserId && reservedBy && reservedBy === currentUserId);
+  const reservedByMe = Boolean(currentUserId && reservedBy === currentUserId);
+  const hideReservation = hideOthersReservation && !reservedByMe;
+  const isPurchased = !hideReservation && status === 2;
+  const isReserved = !hideReservation && (status === 1 || Boolean(reservedBy && !isPurchased));
 
   return {
     isPurchased,
     isReserved,
     reservedByMe,
-    // Owners included: marking your own gift reserved or bought is allowed, so the only
-    // thing that blocks either toggle is the item already being in someone else's hands.
-    canToggleReservation: !isPurchased && (!isReserved || reservedByMe),
-    canToggleBought:
-      (isPurchased && reservedByMe) || (!isPurchased && (!isReserved || reservedByMe)),
+    // A failed toggle would reveal that someone else has already taken the item.
+    canToggleReservation: !hideReservation && !isPurchased && (!isReserved || reservedByMe),
+    canToggleBought: !hideReservation && (reservedByMe || (!isPurchased && !isReserved)),
   };
 }
 

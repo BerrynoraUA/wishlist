@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { useGT } from "gt-react-native";
 import { Bug, ImagePlus } from "lucide-react-native";
 import * as React from "react";
-import { ActivityIndicator, type ScrollView, View } from "react-native";
+import { ActivityIndicator, type ScrollView, type TextInput, View } from "react-native";
 
 export function SubmitBugReportSheet({
   open,
@@ -31,6 +31,7 @@ export function SubmitBugReportSheet({
   const t = useGT();
   const sheetRef = React.useRef<BottomSheetRef>(null);
   const sheetScrollRef = React.useRef<ScrollView>(null);
+  const descriptionRef = React.useRef<TextInput>(null);
   const [title, setTitle] = React.useState("");
   const [description, setDescription] = React.useState("");
   const screenshotUpload = useImageUploadField("bug");
@@ -128,6 +129,8 @@ export function SubmitBugReportSheet({
         className="max-h-full"
         contentContainerClassName="gap-4 px-5 pb-3"
         keyboardShouldPersistTaps="handled"
+        // The description is multiline, so Return adds a line: a drag puts the keyboard away.
+        keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
       >
         <View className="flex-row items-start gap-3">
@@ -154,6 +157,8 @@ export function SubmitBugReportSheet({
             maxLength={BUG_TITLE_MAX_LENGTH}
             editable={!createReport.isPending}
             returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => descriptionRef.current?.focus()}
             className={cn(titleError && "border-destructive")}
           />
           {titleError ? <Text className="text-xs text-destructive">{titleError}</Text> : null}
@@ -167,6 +172,7 @@ export function SubmitBugReportSheet({
             </Text>
           </View>
           <Textarea
+            ref={descriptionRef}
             value={description}
             onChangeText={(value) => {
               setDescription(value);

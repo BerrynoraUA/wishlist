@@ -4,21 +4,19 @@ import type { MascotVariant } from "@/components/shared/animated-mascot";
 import { AuthGiftWrapBackground } from "@/components/auth/auth-gift-wrap-background";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import {
-  AnimatedGlassView,
-  GLASS_CAPSULE_STYLE,
-  HAS_LIQUID_GLASS,
-} from "@/components/ui/liquid-glass";
+import { FloatingBackButton } from "@/components/ui/floating-back-button";
+import { AnimatedGlassView, HAS_LIQUID_GLASS } from "@/components/ui/liquid-glass";
 import { MORPH_EASING, MorphText, morphLayoutTransition } from "@/components/ui/morph-text";
 import { Text } from "@/components/ui/text";
 import { hapticSelection } from "@/lib/haptics";
+import { useFloatingBackButtonContentPadding } from "@/lib/layout";
 import { MIN_PASSWORD_LENGTH, useEmailAuthForm } from "@/hooks/use-email-auth-form";
 import { motionDuration } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
-import { GlassView } from "expo-glass-effect";
 import { Redirect, useRouter } from "expo-router";
-import { CheckIcon, ChevronLeftIcon, EyeIcon, EyeOffIcon } from "lucide-react-native";
+import { CheckIcon, EyeIcon, EyeOffIcon } from "lucide-react-native";
+import { ScopedTheme } from "uniwind";
 import * as React from "react";
 import { Controller, useWatch } from "react-hook-form";
 import {
@@ -65,11 +63,13 @@ export default function EmailAuthScreen() {
   const t = useGT();
   const { width, height } = useWindowDimensions();
   const router = useRouter();
+  const backButtonClearance = useFloatingBackButtonContentPadding(false);
   const { session } = useAuth();
   const [mode, setMode] = React.useState<AuthMode>("login");
   const [showPassword, setShowPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [focusedField, setFocusedField] = React.useState<FieldName | null>(null);
+  const [keyboardVisible, setKeyboardVisible] = React.useState(false);
   const scrollRef = React.useRef<ScrollView>(null);
   const scrollContentRef = React.useRef<View>(null);
   const scrollViewHeight = React.useRef(0);
@@ -96,13 +96,17 @@ export default function EmailAuthScreen() {
   });
   const mascotSize = height < 700 ? 96 : 120;
 
-  React.useEffect(
-    () => () => {
+  React.useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardVisible(false));
+
+    return () => {
+      show.remove();
+      hide.remove();
       if (blurTimeout.current) clearTimeout(blurTimeout.current);
       keyboardShowSubscription.current?.remove();
-    },
-    [],
-  );
+    };
+  }, []);
 
   React.useEffect(() => {
     if (error?.message && process.env.EXPO_OS === "ios") {
@@ -156,13 +160,13 @@ export default function EmailAuthScreen() {
     // blur, so nothing tied to focus (like the mascot's pose) flickers in between.
     if (blurTimeout.current) clearTimeout(blurTimeout.current);
     setFocusedField(field);
-    revealAboveKeyboard(
-      field === "email"
-        ? passwordSectionRef
-        : field === "password" && !isLogin
-          ? confirmSectionRef
-          : submitRef,
-    );
+    revealAboveKeyboard(nextFieldTarget(field));
+  }
+
+  function nextFieldTarget(field: FieldName) {
+    if (field === "email") return passwordSectionRef;
+    if (field === "password" && !isLogin) return confirmSectionRef;
+    return submitRef;
   }
 
   function blurField() {
@@ -308,6 +312,7 @@ export default function EmailAuthScreen() {
                     placeholder={t("Confirm password")}
                     returnKeyType="go"
                     secureTextEntry={!showConfirmPassword}
+                    submitBehavior="blurAndSubmit"
                     textContentType="newPassword"
                     value={value}
                   />
@@ -383,18 +388,26 @@ export default function EmailAuthScreen() {
           className="flex-1"
           contentContainerClassName="min-h-full flex-grow"
           contentInsetAdjustmentBehavior="automatic"
+          keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           onLayout={(event) => {
-            scrollViewHeight.current = event.nativeEvent.layout.height;
+            const nextHeight = event.nativeEvent.layout.height;
+            if (nextHeight < scrollViewHeight.current && focusedField) {
+              revealAboveKeyboard(nextFieldTarget(focusedField));
+            }
+            scrollViewHeight.current = nextHeight;
           }}
           onScroll={(event) => {
             scrollY.current = event.nativeEvent.contentOffset.y;
           }}
           scrollEventThrottle={16}
         >
-          <View ref={scrollContentRef} className="relative min-h-full flex-1">
+          <View ref={scrollContentRef} collapsable={false} className="relative min-h-full flex-1">
             <View className="min-h-full flex-1 px-5 py-safe-offset-5">
-              <View className="flex-1 justify-center pb-16">
+              <View
+                className="flex-1 justify-center"
+                style={{ paddingBottom: keyboardVisible ? 16 : backButtonClearance }}
+              >
                 <Animated.View
                   className="w-full max-w-110 self-center"
                   layout={formLayoutTransition}
@@ -404,20 +417,7 @@ export default function EmailAuthScreen() {
                   </Animated.View>
 
                   <Animated.View className="mb-7 items-center gap-3" layout={formLayoutTransition}>
-                    <View className="min-h-11 w-full flex-row items-center justify-center gap-2">
-                      <Animated.View layout={formLayoutTransition}>
-                        <BackButton
-                          label={t("Back")}
-                          onPress={() => {
-                            if (router.canGoBack()) {
-                              router.back();
-                              return;
-                            }
-
-                            router.replace("/(auth)/sign-in" as never);
-                          }}
-                        />
-                      </Animated.View>
+                    <View className="min-h-11 w-full flex-row items-center justify-center">
                       <MorphText
                         accessible
                         accessibilityLabel={isLogin ? t("Welcome back") : t("Create your account")}
@@ -479,43 +479,21 @@ export default function EmailAuthScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <ScopedTheme theme="dark">
+        <FloatingBackButton
+          withTabBar={false}
+          scrolledAway={keyboardVisible}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+              return;
+            }
+
+            router.replace("/(auth)/sign-in");
+          }}
+        />
+      </ScopedTheme>
     </View>
-  );
-}
-
-/** On iOS 26 a liquid glass circle, like the system's own back button. */
-function BackButton({ label, onPress }: { label: string; onPress: () => void }) {
-  if (HAS_LIQUID_GLASS) {
-    return (
-      <GlassView
-        isInteractive
-        colorScheme="dark"
-        glassEffectStyle="regular"
-        style={GLASS_CAPSULE_STYLE}
-      >
-        <Pressable
-          accessibilityLabel={label}
-          accessibilityRole="button"
-          className="size-11 items-center justify-center"
-          hitSlop={8}
-          onPress={onPress}
-        >
-          <Icon as={ChevronLeftIcon} className="size-6 text-white" />
-        </Pressable>
-      </GlassView>
-    );
-  }
-
-  return (
-    <Pressable
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      className="size-10 items-center justify-center rounded-full active:bg-white/10 active:scale-95"
-      hitSlop={12}
-      onPress={onPress}
-    >
-      <Icon as={ChevronLeftIcon} className="size-6 text-white" />
-    </Pressable>
   );
 }
 

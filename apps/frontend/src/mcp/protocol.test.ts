@@ -35,7 +35,8 @@ function context(clientName: McpClient["name"] = "ChatGPT") {
   const items = tables.item;
   let inserted = 0;
   const from = vi.fn((table: string) => {
-    const store = (tables[table] ??= []);
+    // item_details is the masked view of item; the fake has no gift status to mask.
+    const store = (tables[table === "item_details" ? "item" : table] ??= []);
     let operation = "select";
     let many = true;
     let values: Record<string, unknown> | Record<string, unknown>[] = {};

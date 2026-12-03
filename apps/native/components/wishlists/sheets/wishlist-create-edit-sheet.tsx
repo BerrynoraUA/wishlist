@@ -10,7 +10,10 @@ import {
 } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { GuideTarget } from "@/components/user-guide/guide-target";
-import { useUserGuideStepCompletion } from "@/components/user-guide/user-guide-provider";
+import {
+  useUserGuideStepCompletion,
+  useUserGuideTargetRegistration,
+} from "@/components/user-guide/user-guide-provider";
 import { USER_GUIDE_STEP_IDS } from "@/components/user-guide/user-guide-config";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Icon } from "@/components/ui/icon";
@@ -43,6 +46,7 @@ import {
 } from "@/lib/wishlists";
 import type { TranslateFn } from "@/lib/translate-fn";
 import { cn } from "@/lib/utils";
+import { errorMessage } from "@/lib/errors";
 import { useImageUploadField } from "@/lib/image-upload";
 import { motionDuration } from "@/lib/motion";
 import {
@@ -56,7 +60,7 @@ import {
   type Wishlist,
   type WishlistFormValues,
 } from "@wishlist/backend/types/wishlist";
-import { FREE_LIMITS } from "@wishlist/backend/types/subscription";
+import { FREE_LIMITS, isPlanLimitError } from "@wishlist/backend/types/subscription";
 import { CalendarDays, Lock, X } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import * as React from "react";
@@ -116,6 +120,7 @@ export function WishlistCreateEditSheet({
   const sheetRef = React.useRef<BottomSheetRef>(null);
   const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
   const t = useGT();
+  const { requestLayoutMeasure } = useUserGuideTargetRegistration();
   const { isGated, openPaywall } = useProGate();
   const completeCreateWishlistStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.createWishlist);
   const visibilityOptions = React.useMemo(() => getWishlistVisibilityOptions(t), [t]);
@@ -194,6 +199,12 @@ export function WishlistCreateEditSheet({
     }
   }
 
+  // Outside the catch block: React Compiler skips a component with a conditional inside one.
+  function showSubmitError(error: unknown) {
+    if (isPlanLimitError(error)) openPaywall();
+    else selectedAccess.setError(errorMessage(error, t("Could not save selected access.")));
+  }
+
   async function submitForm(formValues: WishlistFormValues) {
     if (!canSubmit) return;
     if (
@@ -236,9 +247,7 @@ export function WishlistCreateEditSheet({
     } catch (submitError) {
       hapticError();
       await imageUpload.discardPendingUpload();
-      selectedAccess.setError(
-        submitError instanceof Error ? submitError.message : t("Could not save selected access."),
-      );
+      showSubmitError(submitError);
     } finally {
       selectedAccess.setIsSaving(false);
     }
@@ -249,6 +258,8 @@ export function WishlistCreateEditSheet({
       ref={sheetRef}
       scrollableRef={sheetScrollRef}
       detents={[0.75, 0.94]}
+      onDidPresent={requestLayoutMeasure}
+      onDetentChange={requestLayoutMeasure}
       onDidDismiss={() => onOpenChange(false)}
       header={
         <BottomSheetHeader title={mode === "edit" ? t("Edit wishlist") : t("Create a wishlist")} />

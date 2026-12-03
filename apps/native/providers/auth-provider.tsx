@@ -8,7 +8,7 @@ import { readStoredNativeSession, supabase } from "@wishlist/backend/supabase/na
 import type { KnownAccountProvider } from "@wishlist/backend/types/known-accounts";
 import { upsertKnownAccount } from "@/lib/known-accounts";
 import { readBootLastUserId, writeBootLastUserId } from "@/lib/boot-cache";
-import { isNetInfoOnline } from "@/components/providers/native-query-lifecycle";
+import { isNetInfoOnline } from "@/lib/net-info";
 import NetInfo from "@react-native-community/netinfo";
 import { useQueryClient } from "@tanstack/react-query";
 import React, { createContext, useContext, useEffect, useState } from "react";

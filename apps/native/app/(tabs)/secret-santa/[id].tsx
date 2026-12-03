@@ -21,9 +21,11 @@ import { FloatingBackButton } from "@/components/ui/floating-back-button";
 import { HeroStatusBar } from "@/components/ui/hero-status-bar";
 import { StatusBarScrim } from "@/components/ui/status-bar-scrim";
 import { useScrollChrome } from "@/hooks/use-scroll-chrome";
+import { isNotFoundError } from "@/lib/errors";
 import { useFloatingBackButtonContentPadding } from "@/lib/layout";
 import {
   useDeleteSecretSantaEvent,
+  useLeaveSecretSantaEvent,
   useRemoveSecretSantaInvite,
   useRemoveSecretSantaParticipant,
   useSecretSantaDetails,
@@ -46,7 +48,7 @@ import { ScrollView, View, useWindowDimensions } from "react-native";
 import { DetailSkeleton } from "@/components/ui/list-skeletons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-type SheetState = "edit" | "invite" | "launch" | "delete" | null;
+type SheetState = "edit" | "invite" | "launch" | "delete" | "leave" | null;
 
 type RemoveTarget = {
   kind: "participant" | "invite";
@@ -69,6 +71,7 @@ export default function SecretSantaDetailScreen() {
   const detailsQuery = useSecretSantaDetails(eventId);
   const removeParticipant = useRemoveSecretSantaParticipant();
   const removeInvite = useRemoveSecretSantaInvite();
+  const leaveEvent = useLeaveSecretSantaEvent();
   const deleteEvent = useDeleteSecretSantaEvent();
   const [sheet, setSheet] = React.useState<SheetState>(null);
   const [exclusions, setExclusions] = React.useState<SecretSantaExclusionSelection>({});
@@ -82,6 +85,8 @@ export default function SecretSantaDetailScreen() {
   const isOwner = Boolean(currentUserId && data?.owner_id === currentUserId);
   const isStarted = Boolean(data?.is_started);
   const participants = data?.participants ?? [];
+  const canLeave =
+    !isOwner && !isStarted && participants.some((person) => person.id === currentUserId);
   const pendingInvites = data?.pending_invites ?? [];
   // Pending invites are listed only to the owner before the draw, so the hero
   // counts exactly the people the list below shows.
@@ -104,6 +109,24 @@ export default function SecretSantaDetailScreen() {
   );
   const canLaunch =
     pendingInvites.length === 0 && participants.length >= MIN_PARTICIPANTS_TO_LAUNCH;
+
+  function handleLeave() {
+    if (!canLeave) return;
+
+    leaveEvent.mutate(eventId, {
+      onSuccess: () => {
+        setSheet(null);
+        router.replace("/secret-santa" as never);
+      },
+      onError: () => {
+        setSheet(null);
+        setMessage({
+          title: t("Couldn't leave Secret Santa"),
+          message: t("Refresh the event and try again."),
+        });
+      },
+    });
+  }
 
   async function copyInviteLink() {
     if (!eventId) return;
@@ -175,9 +198,22 @@ export default function SecretSantaDetailScreen() {
               </View>
             ) : null}
 
-            {detailsQuery.isError ? (
-              <View className="self-center" style={{ marginTop: 20, width: contentWidth }}>
-                <InlineState message={t("Failed to load Secret Santa event.")} />
+            {!eventId || detailsQuery.isError ? (
+              <View
+                className="self-center"
+                style={{ marginTop: insets.top + 20, width: contentWidth }}
+              >
+                {!eventId || isNotFoundError(detailsQuery.error) ? (
+                  <InlineState
+                    mascot="magnifying-glass"
+                    message={t("This Secret Santa event doesn't exist or you're not in it.")}
+                  />
+                ) : (
+                  <InlineState
+                    message={t("Couldn't load this Secret Santa event. Check your connection.")}
+                    onRetry={() => void detailsQuery.refetch()}
+                  />
+                )}
               </View>
             ) : null}
 
@@ -191,6 +227,7 @@ export default function SecretSantaDetailScreen() {
                     onCopyLink={copyInviteLink}
                     onEdit={() => setSheet("edit")}
                     onDelete={() => setSheet("delete")}
+                    onLeave={canLeave ? () => setSheet("leave") : undefined}
                     topInset={insets.top}
                   />
                 </View>
@@ -309,6 +346,16 @@ export default function SecretSantaDetailScreen() {
             isPending={deleteEvent.isPending}
             onClose={() => setSheet(null)}
             onConfirm={handleDelete}
+          />
+          <ActionBottomSheetConfirm
+            open={sheet === "leave"}
+            title={t("Leave event")}
+            message={t("Leave this Secret Santa event?")}
+            confirmLabel={t("Leave event")}
+            tone="destructive"
+            isPending={leaveEvent.isPending}
+            onClose={() => setSheet(null)}
+            onConfirm={handleLeave}
           />
           <ActionBottomSheetConfirm
             open={Boolean(removeTarget)}

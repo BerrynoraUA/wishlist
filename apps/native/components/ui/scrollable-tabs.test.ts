@@ -25,6 +25,7 @@ function MockView({
 vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
   StyleSheet: { absoluteFill: {}, create: (styles: unknown) => styles },
+  useWindowDimensions: () => ({ width: 390, height: 844 }),
   View: MockView,
   ScrollView: ({ ref, children }: { ref: Ref<unknown>; children?: ReactNode }) => {
     fixture.renders++;

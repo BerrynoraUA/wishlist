@@ -1,38 +1,70 @@
 import { isLiquidGlassAvailable } from "expo-glass-effect";
-import { I18nManager, Platform, useWindowDimensions } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { I18nManager, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets, type EdgeInsets } from "react-native-safe-area-context";
 import { NAV_TAB_BAR_FAB_OVERHANG, NAV_TAB_BAR_HEIGHT } from "@/lib/layout";
 
-/** Both the classic iOS tab bar and the Android custom bar lay out 5 equal-width slots. */
-const NAV_SLOT_COUNT = 5;
-/** wishlists, secret-santa, create, friends, profile — "create" is the middle slot. */
-const CREATE_SLOT_INDEX = 2;
+/** Tabs of the native iOS bar in order. The classic bar gives each an equal slot, like the Android bar. */
+const IOS_TABS = ["wishlists", "secret-santa", "create", "friends", "profile"] as const;
+const CREATE_SLOT_INDEX = IOS_TABS.indexOf("create");
 /** Radius of the raised "+" FAB inside a slot (`FAB_SIZE / 2` in android-tab-bar.tsx). */
 const SLOT_BUTTON_RADIUS = 26;
 
 /**
  * `isLiquidGlassAvailable()` is the same condition that produces the floating bar: older iOS
- * (and a compatibility-mode build) keeps the classic 5-slot bar. iOS 26 lifts the
- * `role="search"` trigger out of the tab row and draws it as its own circular button
- * trailing the floating bar. iOS 27 keeps it inline, in the middle of the floating bar.
+ * (and a compatibility-mode build) keeps the classic 5-slot bar. With Liquid Glass, UIKit lifts
+ * the search-role Create tab out of the tab row and draws it as its own circular button trailing
+ * the floating bar (see ios-tab-bar.tsx).
  */
-const HAS_FLOATING_BAR = isLiquidGlassAvailable();
-const HAS_DETACHED_CREATE_BUTTON =
-  HAS_FLOATING_BAR && Number.parseInt(String(Platform.Version), 10) < 27;
+const HAS_DETACHED_CREATE_BUTTON = isLiquidGlassAvailable();
 /** The detached button is a circle as tall as the bar capsule next to it. */
 const FLOATING_BUTTON_RADIUS = NAV_TAB_BAR_HEIGHT / 2;
 /** The floating bar keeps the same gap to the window on every edge, inside the safe area. */
 const FLOATING_BAR_MARGIN = 24;
 
+/**
+ * The iPhone Duo draws the tab bar as a vertical rail inside its wide right inset, in both
+ * fold poses and in RTL, with Create below the tabs. UIKit doesn't expose its frames, so
+ * this is measured on the iOS 27.2 simulator. The rail is pinned to the bottom, but it sits
+ * in one of two places that report the same window and insets: Create's center is 59pt above
+ * the bottom after a launch and 48pt after a fold, and 48–64pt from the right edge. Aiming
+ * between them keeps the pointer within about 10pt of the real button.
+ */
+const RAIL_MIN_INSET = 80;
+const RAIL_CENTER_FROM_RIGHT = 56;
+const RAIL_CREATE_CENTER_FROM_BOTTOM = 54;
+const RAIL_BUTTON_RADIUS = 24;
+
 export type CreateButtonBox = { x: number; y: number; radius: number };
 
-/**
- * On-screen center and radius of the global "+" create button, mirroring the geometry
- * `getNavBox` uses in user-guide-provider.tsx to highlight the same slot.
- */
-export function useCreateButtonCenter(): CreateButtonBox {
-  const { width, height } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+type Screen = {
+  width: number;
+  height: number;
+  insets: Pick<EdgeInsets, "bottom" | "left" | "right">;
+};
+
+/** Whether the native iOS tab bar is the iPhone Duo's vertical rail on the right. */
+export function hasIosTabRail(insets: Screen["insets"]): boolean {
+  return (
+    process.env.EXPO_OS === "ios" && insets.right >= RAIL_MIN_INSET && insets.right > insets.left
+  );
+}
+
+function railCenterX({ width }: Screen): number {
+  return width - RAIL_CENTER_FROM_RIGHT;
+}
+
+function railCreateCenterY({ height }: Screen): number {
+  return height - RAIL_CREATE_CENTER_FROM_BOTTOM;
+}
+
+function getCreateButtonCenter({ width, height, insets }: Screen): CreateButtonBox {
+  if (hasIosTabRail(insets)) {
+    return {
+      x: railCenterX({ width, height, insets }),
+      y: railCreateCenterY({ width, height, insets }),
+      radius: RAIL_BUTTON_RADIUS,
+    };
+  }
 
   if (process.env.EXPO_OS === "android") {
     return {
@@ -51,15 +83,7 @@ export function useCreateButtonCenter(): CreateButtonBox {
     };
   }
 
-  if (HAS_FLOATING_BAR) {
-    return {
-      x: width / 2,
-      y: height - FLOATING_BAR_MARGIN - FLOATING_BUTTON_RADIUS,
-      radius: FLOATING_BUTTON_RADIUS,
-    };
-  }
-
-  const tabWidth = width / NAV_SLOT_COUNT;
+  const tabWidth = width / IOS_TABS.length;
   const pillWidth = Math.min(72, tabWidth - 16);
   const bottom = Math.max(insets.bottom, 8);
   const slotX = tabWidth * CREATE_SLOT_INDEX + (tabWidth - pillWidth) / 2;
@@ -70,4 +94,11 @@ export function useCreateButtonCenter(): CreateButtonBox {
     y: slotY + NAV_TAB_BAR_HEIGHT / 2,
     radius: SLOT_BUTTON_RADIUS,
   };
+}
+
+/** On-screen center and radius of the global "+" create button. */
+export function useCreateButtonCenter(): CreateButtonBox {
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  return getCreateButtonCenter({ width, height, insets });
 }

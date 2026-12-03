@@ -179,6 +179,7 @@ export function Subscription({
   const hasMobileSubscription = Boolean(activeProductId);
   const isCurrentSelection =
     Boolean(activeProductId) && activeProductId === selectedPackage?.product.identifier;
+  const storeUnavailable = !isLoading && (!isConfigured || packages.length === 0);
   const isPurchaseDisabled =
     !isConfigured || !selectedPackage || isCurrentSelection || hasExternalSubscription || isBusy;
   const renewalLabel = expiresAt
@@ -215,15 +216,15 @@ export function Subscription({
             className="flex-row items-center justify-between px-6"
             style={{ paddingTop: insets.top + 24 }}
           >
-            <Pressable
-              disabled={!isConfigured || isBusy}
-              hitSlop={12}
-              onPress={() => void handleRestore()}
-            >
-              <Text className="text-sm font-medium text-white/70">
-                {isRestoring ? t("Restoring purchases...") : t("Restore purchases")}
-              </Text>
-            </Pressable>
+            {isConfigured ? (
+              <Pressable disabled={isBusy} hitSlop={12} onPress={() => void handleRestore()}>
+                <Text className="text-sm font-medium text-white/70">
+                  {isRestoring ? t("Restoring purchases...") : t("Restore purchases")}
+                </Text>
+              </Pressable>
+            ) : (
+              <View />
+            )}
             {onClose ? (
               <Pressable
                 accessibilityLabel={t("Close")}
@@ -260,43 +261,34 @@ export function Subscription({
                 <ActivityIndicator accessibilityLabel={t("Loading plans")} size="large" />
               ) : null}
 
-              {!isLoading && !isConfigured ? (
+              {storeUnavailable ? (
                 <View className="gap-2 rounded-xl border border-white/15 bg-black/35 p-4">
                   <Text className="font-semibold text-white">{t("Pro plans unavailable")}</Text>
-                  <Text selectable className="text-sm leading-5 text-white/70">
-                    {error ??
-                      t("Add the RevenueCat public SDK key for this platform to load Pro plans.")}
+                  <Text className="text-sm leading-5 text-white/70">
+                    {t("Purchases aren't available right now. Please try again later.")}
                   </Text>
                 </View>
               ) : null}
 
-              {isConfigured && !isLoading && packages.length === 0 ? (
-                <View className="gap-2 rounded-xl border border-white/15 bg-black/35 p-4">
-                  <Text className="font-semibold text-white">{t("No plans found")}</Text>
-                  <Text selectable className="text-sm leading-5 text-white/70">
-                    {t("Add products to the current RevenueCat offering to display them here.")}
-                  </Text>
-                </View>
-              ) : null}
+              {isConfigured &&
+                packages.map((plan) => {
+                  const isSelected = selectedPackageId === plan.identifier;
+                  const isCurrent = activeProductId === plan.product.identifier;
 
-              {packages.map((plan) => {
-                const isSelected = selectedPackageId === plan.identifier;
-                const isCurrent = activeProductId === plan.product.identifier;
-
-                return (
-                  <PlanOption
-                    key={plan.identifier}
-                    plan={plan}
-                    isSelected={isSelected}
-                    isCurrent={isCurrent}
-                    savingsBadge={getSavingsBadge(plan, packages, t)}
-                    onPress={() => {
-                      if (!isSelected) hapticSelection();
-                      selectPackage(plan.identifier);
-                    }}
-                  />
-                );
-              })}
+                  return (
+                    <PlanOption
+                      key={plan.identifier}
+                      plan={plan}
+                      isSelected={isSelected}
+                      isCurrent={isCurrent}
+                      savingsBadge={getSavingsBadge(plan, packages, t)}
+                      onPress={() => {
+                        if (!isSelected) hapticSelection();
+                        selectPackage(plan.identifier);
+                      }}
+                    />
+                  );
+                })}
             </View>
 
             {hasExternalSubscription ? (
@@ -322,23 +314,25 @@ export function Subscription({
             ) : null}
 
             <View className="gap-3">
-              <Button
-                size="lg"
-                className="h-14 rounded-xl bg-white active:bg-white/90"
-                disabled={isPurchaseDisabled}
-                onPress={() => void handlePurchase()}
-              >
-                {isBusy ? <ActivityIndicator color="black" /> : null}
-                <Text className="text-black">
-                  {isPurchasing
-                    ? t("Completing purchase...")
-                    : hasExternalSubscription
-                      ? t("Subscription active")
-                      : isPro
-                        ? t("Switch plan")
-                        : t("Continue")}
-                </Text>
-              </Button>
+              {!storeUnavailable ? (
+                <Button
+                  size="lg"
+                  className="h-14 rounded-xl bg-white active:bg-white/90"
+                  disabled={isPurchaseDisabled}
+                  onPress={() => void handlePurchase()}
+                >
+                  {isBusy ? <ActivityIndicator color="black" /> : null}
+                  <Text className="text-black">
+                    {isPurchasing
+                      ? t("Completing purchase...")
+                      : hasExternalSubscription
+                        ? t("Subscription active")
+                        : isPro
+                          ? t("Switch plan")
+                          : t("Continue")}
+                  </Text>
+                </Button>
+              ) : null}
 
               {hasMobileSubscription || (isPro && hasManageableSubscription) ? (
                 <Pressable

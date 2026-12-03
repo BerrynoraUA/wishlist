@@ -15,7 +15,7 @@ export function BugReportsTabs({
     () => [
       { value: "all", label: t("All") },
       { value: "confirmed", label: t("Confirmed") },
-      { value: "in_progress", label: t("In Dev") },
+      { value: "in_progress", label: t("In Progress") },
       { value: "fixed", label: t("Fixed") },
     ],
     [t],

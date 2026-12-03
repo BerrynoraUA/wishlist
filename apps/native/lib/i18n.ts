@@ -5,7 +5,8 @@ import { loadTranslations } from "../loadTranslations";
 // Initialize after the Intl polyfills and before Expo Router loads any routes.
 initializeGT({
   ...gtConfig,
-  devApiKey: process.env.EXPO_PUBLIC_GT_DEV_API_KEY,
+  // EXPO_PUBLIC_* values are inlined into the bundle; keep the dev key out of release builds.
+  devApiKey: __DEV__ ? process.env.EXPO_PUBLIC_GT_DEV_API_KEY : undefined,
   projectId: process.env.EXPO_PUBLIC_GT_PROJECT_ID,
   loadTranslations,
 });

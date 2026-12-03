@@ -2,11 +2,12 @@ import { supabase } from "@wishlist/backend/supabase/native";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
+import { SignInCancelledError } from "@/lib/auth-errors";
 import { getOAuthAuthorizationCode } from "@/lib/oauth-callback";
 
 WebBrowser.maybeCompleteAuthSession();
 
-export type OAuthProvider = "facebook" | "google";
+export type OAuthProvider = "google";
 
 // iOS can return the callback through openAuthSessionAsync while Android cold starts
 // deliver it to OAuthCallbackScreen, so the same authorization code may arrive twice.
@@ -124,8 +125,11 @@ async function loginWithOAuth(provider: OAuthProvider, queryParams?: Record<stri
     showInRecents: false,
   });
 
+  if (result.type === "cancel" || result.type === "dismiss") {
+    throw new SignInCancelledError();
+  }
   if (result.type !== "success") {
-    throw new Error("OAuth sign-in was cancelled.");
+    throw new Error("OAuth sign-in did not complete.");
   }
 
   await completeOAuthSessionFromUrl(result.url, redirectTo);
@@ -164,7 +168,7 @@ export async function loginWithApple(): Promise<void> {
     await updateAppleUserMetadata(credential.fullName);
   } catch (error) {
     if (getErrorCode(error) === "ERR_REQUEST_CANCELED") {
-      throw new Error("Apple sign-in was cancelled.");
+      throw new SignInCancelledError();
     }
 
     throw error;

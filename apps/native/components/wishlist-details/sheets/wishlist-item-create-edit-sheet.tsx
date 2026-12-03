@@ -23,7 +23,10 @@ import { Button } from "@/components/ui/button";
 import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { GuideTarget } from "@/components/user-guide/guide-target";
 import { WishlistCreateEditSheet } from "@/components/wishlists/sheets/wishlist-create-edit-sheet";
-import { useUserGuideStepCompletion } from "@/components/user-guide/user-guide-provider";
+import {
+  useUserGuideStepCompletion,
+  useUserGuideTargetRegistration,
+} from "@/components/user-guide/user-guide-provider";
 import { USER_GUIDE_STEP_IDS } from "@/components/user-guide/user-guide-config";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
@@ -40,6 +43,7 @@ import {
   EMPTY_ITEM_FORM,
   getItemPriorityOptions,
   cleanAdditionalLinks,
+  hasInvalidOptionalPrice,
   toItemFormValues,
 } from "@/lib/items";
 import { useImageUploadField } from "@/lib/image-upload";
@@ -51,7 +55,7 @@ import { resolveSupportedCurrency } from "@wishlist/backend/lib/currencies";
 import { getItemColor } from "@wishlist/backend/lib/item-colors";
 import type { Item, ItemFormValues } from "@wishlist/backend/types/item";
 import type { Wishlist } from "@wishlist/backend/types/wishlist";
-import { FREE_LIMITS } from "@wishlist/backend/types/subscription";
+import { FREE_LIMITS, isPlanLimitError } from "@wishlist/backend/types/subscription";
 import * as Clipboard from "expo-clipboard";
 import { ClipboardPaste, Lock, Plus } from "lucide-react-native";
 import { useGT } from "gt-react-native";
@@ -133,6 +137,7 @@ export function WishlistItemCreateEditSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useGT();
+  const { requestLayoutMeasure } = useUserGuideTargetRegistration();
   const { isGated, isPro, openPaywall } = useProGate();
   const completeCreateItemStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.createItem);
   const { data: settings } = useSettings();
@@ -198,6 +203,9 @@ export function WishlistItemCreateEditSheet({
     [values.additionalLinks],
   );
   const hasInvalidAdditionalLinks = invalidAdditionalLinkIndexes.size > 0;
+  const originalPrice = mode === "edit" && item ? (item.price?.trim() ?? "") : "";
+  const priceInvalid =
+    values.price.trim() !== originalPrice && hasInvalidOptionalPrice(values.price);
   const canSubmit =
     !isPending &&
     !imageUpload.isUploading &&
@@ -205,6 +213,7 @@ export function WishlistItemCreateEditSheet({
     (!form.showsWishlistPicker || targetWishlistId !== "") &&
     !productLinkInvalid &&
     !imageUrlInvalid &&
+    !priceInvalid &&
     !hasInvalidAdditionalLinks;
 
   React.useEffect(() => {
@@ -375,7 +384,7 @@ export function WishlistItemCreateEditSheet({
         )}
       />
       {productLinkInvalid ? (
-        <Text className="text-sm font-semibold text-destructive">{t("Enter valid Url")}</Text>
+        <Text className="text-sm font-semibold text-destructive">{t("Enter a valid URL")}</Text>
       ) : scrapeError ? (
         <Text className="text-sm font-semibold text-destructive">{scrapeError}</Text>
       ) : null}
@@ -385,7 +394,7 @@ export function WishlistItemCreateEditSheet({
   async function handleScrape(url: string) {
     if (!url) return;
     if (!isValidHttpUrl(url)) {
-      setScrapeError(t("Enter valid Url"));
+      setScrapeError(t("Enter a valid URL"));
       return;
     }
 
@@ -470,7 +479,9 @@ export function WishlistItemCreateEditSheet({
     const payload = {
       name,
       description: form.showsDescription ? formValues.description.trim() || null : null,
-      price: formValues.price.trim() || null,
+      ...(mode === "edit" && formValues.price.trim() === originalPrice
+        ? {}
+        : { price: formValues.price.trim() || null }),
       priority_id: mode === "create" && isGated ? null : formValues.priority_id,
       image_url: imageUrl,
       url: formValues.url.trim() || null,
@@ -517,9 +528,10 @@ export function WishlistItemCreateEditSheet({
           completeCreateItemStep();
           handleClose();
         },
-        onError: () => {
+        onError: (error) => {
           hapticError();
           void imageUpload.discardPendingUpload();
+          if (isPlanLimitError(error)) openPaywall();
         },
       },
     );
@@ -530,6 +542,8 @@ export function WishlistItemCreateEditSheet({
       ref={sheetRef}
       scrollableRef={sheetScrollRef}
       detents={[0.75, 0.94]}
+      onDidPresent={requestLayoutMeasure}
+      onDetentChange={requestLayoutMeasure}
       onDidDismiss={() => onOpenChange(false)}
       header={<BottomSheetHeader title={mode === "edit" ? t("Edit item") : t("Add an item")} />}
       footer={
@@ -631,7 +645,7 @@ export function WishlistItemCreateEditSheet({
             />
           </AutofillField>
           {imageUrlInvalid ? (
-            <Text className="text-xs font-semibold text-destructive">{t("Enter valid Url")}</Text>
+            <Text className="text-xs font-semibold text-destructive">{t("Enter a valid URL")}</Text>
           ) : null}
           {imageUpload.error ? (
             <Text className="text-xs font-semibold text-destructive">{imageUpload.error}</Text>
@@ -682,10 +696,16 @@ export function WishlistItemCreateEditSheet({
                     onChangeText={onChange}
                     placeholder={t("199")}
                     keyboardType="decimal-pad"
+                    className={cn(priceInvalid && "border-destructive")}
                   />
                 )}
               />
             </AutofillField>
+            {priceInvalid ? (
+              <Text className="text-xs font-semibold text-destructive">
+                {t("Enter a valid price")}
+              </Text>
+            ) : null}
           </Field>
           <Field label={t("Currency")} className="min-w-0 basis-0 flex-1">
             <AutofillField loading={isScraping} fillId={autofillId("currency")} order={4}>
@@ -765,7 +785,7 @@ export function WishlistItemCreateEditSheet({
                   />
                   {invalidAdditionalLinkIndexes.has(index) ? (
                     <Text className="text-xs font-semibold text-destructive">
-                      {t("Enter valid Url")}
+                      {t("Enter a valid URL")}
                     </Text>
                   ) : null}
                 </View>

@@ -116,7 +116,7 @@ function StatusBadge({ status }: { status: FeatureIdeaStatus }) {
         }
       : status === "in_development"
         ? {
-            label: t("In Development"),
+            label: t("In Progress"),
             icon: Code2,
             containerClassName: "border-info/30 bg-info-bg dark:border-info/60 dark:bg-info/30",
             contentClassName: "text-info dark:text-white",

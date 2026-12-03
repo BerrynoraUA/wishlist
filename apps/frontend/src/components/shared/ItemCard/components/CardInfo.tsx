@@ -16,6 +16,7 @@ type CardInfoProps = {
   isReservedState: boolean;
   canToggleReservation: boolean;
   canToggleBought: boolean;
+  showGiftActions: boolean;
   handleReserveClick: () => void;
   handleBoughtClick: () => void;
   onToggleBought?: (id: string) => void;
@@ -73,6 +74,7 @@ export function CardInfo({
   handleBoughtClick,
   onToggleBought,
   boughtActionLabel,
+  showGiftActions,
 }: CardInfoProps) {
   const isWishlist = variant === "wishlist";
   // The owner's own wishlist used to have no reserve button at all, so it fell through to
@@ -121,39 +123,41 @@ export function CardInfo({
         )}
       </div>
 
-      <div className={styles.actions}>
-        <button
-          className={cn(
-            styles.reserveBtn,
-            useDiscoverReserveStyles && styles.reserveBtnDiscover,
-            isReservedState && styles.reserved,
-            onToggleBought && styles.reserveCompact,
-          )}
-          onClick={(e) => {
-            e.stopPropagation();
-            handleReserveClick();
-          }}
-          disabled={!canToggleReservation}
-        >
-          <ReservationLockIcon isReserved={isReservedState} size={16} animateOnReserve />
-          <span>{reserveBtnLabel}</span>
-        </button>
-
-        {onToggleBought && (
+      {showGiftActions && (
+        <div className={styles.actions}>
           <button
-            className={cn(styles.buyBtn, isPurchased && styles.purchased, "iconTooltipTrigger")}
+            className={cn(
+              styles.reserveBtn,
+              useDiscoverReserveStyles && styles.reserveBtnDiscover,
+              isReservedState && styles.reserved,
+              onToggleBought && styles.reserveCompact,
+            )}
             onClick={(e) => {
               e.stopPropagation();
-              handleBoughtClick();
+              handleReserveClick();
             }}
-            disabled={!canToggleBought}
-            aria-label={boughtActionLabel}
-            data-tooltip={boughtActionLabel}
+            disabled={!canToggleReservation}
           >
-            <ShoppingCart size={16} />
+            <ReservationLockIcon isReserved={isReservedState} size={16} animateOnReserve />
+            <span>{reserveBtnLabel}</span>
           </button>
-        )}
-      </div>
+
+          {onToggleBought && (
+            <button
+              className={cn(styles.buyBtn, isPurchased && styles.purchased, "iconTooltipTrigger")}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleBoughtClick();
+              }}
+              disabled={!canToggleBought}
+              aria-label={boughtActionLabel}
+              data-tooltip={boughtActionLabel}
+            >
+              <ShoppingCart size={16} />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

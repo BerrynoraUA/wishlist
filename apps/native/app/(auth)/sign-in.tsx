@@ -1,4 +1,5 @@
 import { loginWithApple, loginWithGoogle } from "@/api/login";
+import { getAuthErrorMessage, SignInCancelledError } from "@/lib/auth-errors";
 import { AuthGiftWrapBackground } from "@/components/auth/auth-gift-wrap-background";
 import { AnimatedMascot } from "@/components/shared/animated-mascot";
 import { Icon } from "@/components/ui/icon";
@@ -47,7 +48,8 @@ export default function SignInScreen() {
         await loginWithGoogle();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("Social login failed"));
+      if (err instanceof SignInCancelledError) return;
+      setError(getAuthErrorMessage(err, t, t("Social login failed")));
     } finally {
       setLoadingProvider(null);
     }

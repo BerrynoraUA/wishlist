@@ -18,6 +18,16 @@ type ToggleItemResult = {
 const ITEM_IMAGE_BUCKET = "items";
 const MAX_STAR_ITEMS_PER_WISHLIST = 3;
 
+/**
+ * Reads an item through `item_details`, which hides gift status from the wishlist owner. The
+ * item table itself no longer hands out `status` or `reserved_by`.
+ */
+async function getSavedItem(id: string): Promise<Item> {
+  const { data, error } = await supabaseBrowser.from("item_details").select().eq("id", id).single();
+  if (error) throw error;
+  return data;
+}
+
 async function ensureProForPriority(priority_id: string | null | undefined) {
   void priority_id;
 }
@@ -95,7 +105,7 @@ export async function createItem({
       additional_links: additional_links ?? [],
       color_index: color_index ?? null,
     })
-    .select()
+    .select("id")
     .single();
 
   if (error) {
@@ -105,7 +115,7 @@ export async function createItem({
     throw error;
   }
 
-  return data;
+  return getSavedItem(data.id);
 }
 
 export async function getWishlistItems(
@@ -204,11 +214,11 @@ export async function updateItem(itemId: string, updates: UpdateItemParams): Pro
       updatePayload.image_url = finalImageUrl;
     }
 
-    const { data, error } = await supabaseBrowser
+    const { error } = await supabaseBrowser
       .from("item")
       .update(updatePayload)
       .eq("id", itemId)
-      .select()
+      .select("id")
       .single();
 
     if (error) {
@@ -218,17 +228,17 @@ export async function updateItem(itemId: string, updates: UpdateItemParams): Pro
       throw error;
     }
 
-    return data;
+    return getSavedItem(itemId);
   } else {
-    const { data, error } = await supabaseBrowser
+    const { error } = await supabaseBrowser
       .from("item")
       .update(restUpdates)
       .eq("id", itemId)
-      .select()
+      .select("id")
       .single();
 
     if (error) throw error;
-    return data;
+    return getSavedItem(itemId);
   }
 }
 
@@ -337,24 +347,18 @@ export interface ItemVotesResult {
 export async function getItemVotes(itemIds: string[]): Promise<ItemVotesResult> {
   if (itemIds.length === 0) return { counts: {}, userVotes: new Set() };
 
-  const session = await getCurrentSession();
-  const userId = session?.user.id;
-
-  const { data: rows, error } = await supabaseBrowser
-    .from("item_vote")
-    .select("item_id, user_id")
-    .in("item_id", itemIds);
+  const { data, error } = await supabaseBrowser.rpc("get_item_vote_summary", {
+    p_item_ids: itemIds,
+  });
 
   if (error) throw error;
 
   const counts: Record<string, number> = {};
   const userVotes = new Set<string>();
 
-  for (const row of rows ?? []) {
-    counts[row.item_id] = (counts[row.item_id] ?? 0) + 1;
-    if (userId && row.user_id === userId) {
-      userVotes.add(row.item_id);
-    }
+  for (const row of data ?? []) {
+    counts[row.item_id] = row.vote_count;
+    if (row.voted_by_me) userVotes.add(row.item_id);
   }
 
   return { counts, userVotes };

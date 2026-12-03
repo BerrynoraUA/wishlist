@@ -90,7 +90,7 @@ async function getSecretSantaImageField(eventId: string) {
 
   if (error) throw error;
 
-  return data as { image_url?: string | null } | null;
+  return data;
 }
 
 export async function createSecretSantaEvent(
@@ -120,9 +120,7 @@ export async function createSecretSantaEvent(
 
   if (error) {
     if (uploadedFile && finalImageUrl) {
-      await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, finalImageUrl).catch(
-        () => undefined,
-      );
+      await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, finalImageUrl);
     }
 
     throw error;
@@ -196,18 +194,14 @@ export async function updateSecretSantaEvent(
 
   if (error) {
     if (uploadedImageUrl) {
-      await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, uploadedImageUrl).catch(
-        () => undefined,
-      );
+      await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, uploadedImageUrl);
     }
 
     throw error;
   }
 
   if (previousImageUrlToDelete) {
-    await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, previousImageUrlToDelete).catch(
-      () => undefined,
-    );
+    await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, previousImageUrlToDelete);
   }
 
   return data as SecretSantaEvent;
@@ -225,9 +219,7 @@ export async function deleteSecretSantaEvent(eventId: string): Promise<void> {
   if (error) throw error;
 
   if (currentFields?.image_url) {
-    await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, currentFields.image_url).catch(
-      () => undefined,
-    );
+    await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, currentFields.image_url);
   }
 }
 
@@ -304,13 +296,7 @@ export async function declineSecretSantaInvite(inviteId: string): Promise<void> 
 }
 
 export async function joinSecretSantaEvent(eventId: string): Promise<void> {
-  const user = await getCurrentUser();
-
-  if (!user) throw new Error("Not authenticated");
-
-  const { error } = await supabase
-    .from("secret_santa_participants")
-    .upsert({ event_id: eventId, user_id: user.id }, { onConflict: "event_id,user_id" });
+  const { error } = await supabase.rpc("join_secret_santa_event", { p_event_id: eventId });
 
   if (error) throw error;
 }
@@ -320,7 +306,9 @@ export async function removeSecretSantaParticipant(eventId: string, userId: stri
     .from("secret_santa_participants")
     .delete()
     .eq("event_id", eventId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("user_id")
+    .single();
 
   if (error) throw error;
 }

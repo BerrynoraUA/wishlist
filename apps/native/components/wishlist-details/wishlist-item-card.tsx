@@ -47,6 +47,7 @@ export function WishlistItemCard({
   isOwner,
   showDiscountBadge,
   showOwnerReservation = false,
+  hideOthersReservation,
   reservedByName,
   voteCount,
   hasVoted,
@@ -65,6 +66,7 @@ export function WishlistItemCard({
   isOwner: boolean;
   showDiscountBadge: boolean;
   showOwnerReservation?: boolean;
+  hideOthersReservation: boolean;
   reservedByName?: string | null;
   voteCount: number;
   hasVoted: boolean;
@@ -83,6 +85,7 @@ export function WishlistItemCard({
     status: item.status,
     reservedBy: item.reserved_by,
     currentUserId,
+    hideOthersReservation,
   });
   const reservationLabel = buildReservationLabel(
     {
@@ -92,12 +95,6 @@ export function WishlistItemCard({
     t,
     { revealName: reserverRevealed },
   );
-  // Owners never see reservation status on their own wishlist (keep the
-  // surprise). For everyone else, gray out reserved/purchased items so they
-  // read as "taken" at a glance; purchases use the image ribbon only.
-  // Owners only see the ribbon once they opt into the spoiler.
-  // An owner always sees a reservation they made themselves — the spoiler only hides
-  // what someone else did.
   const isTaken =
     Boolean(reservationLabel) && (!isOwner || showOwnerReservation || reservation.reservedByMe);
   const canRevealReserver = showOwnerReservation && isTaken && Boolean(reservedByName);
@@ -118,7 +115,6 @@ export function WishlistItemCard({
     item.discount_price,
     showDiscountBadge && hasActiveDiscount,
   );
-  // Owners included: marking your own gift reserved or bought is allowed.
   const canReserve = Boolean(onToggleReserve && reservation.canToggleReservation);
   const canBuy = Boolean(onToggleBought && reservation.canToggleBought);
   const {

@@ -4,7 +4,6 @@ import { useSlideOutPanel } from "@/components/ui/slide-out-filter-panel";
 import { HeroStatusBar } from "@/components/ui/hero-status-bar";
 import { StyledFlashList } from "@/components/ui/styled-flash-list";
 import { StatusBarScrim } from "@/components/ui/status-bar-scrim";
-import { Text } from "@/components/ui/text";
 import { WishlistItemDeleteSheet } from "@/components/wishlist-details/sheets/wishlist-item-delete-sheet";
 import { WishlistItemDetailSheet } from "@/components/wishlist-details/sheets/wishlist-item-detail-sheet";
 import { WishlistItemCreateEditSheet } from "@/components/wishlist-details/sheets/wishlist-item-create-edit-sheet";
@@ -53,11 +52,12 @@ import {
   toItemQueryParams,
   updateItemIfSelected,
 } from "@/lib/items";
+import { isNotFoundError } from "@/lib/errors";
 import { chunkRows, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import { AnimatedListCard, useListCardRemoval } from "@/lib/card-motion";
 import type { Item } from "@wishlist/backend/types/item";
 import type { FlashListRef } from "@shopify/flash-list";
-import type { Wishlist } from "@wishlist/backend/types/wishlist";
+import { WishlistVisibility, type Wishlist } from "@wishlist/backend/types/wishlist";
 import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
@@ -150,11 +150,21 @@ export default function WishlistDetailScreen() {
   const buyingItemId = toggleBought.isPending ? toggleBought.variables?.itemId : undefined;
   const completeShareStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.shareWishlist);
   const { activeTargetId, requestMeasure } = useUserGuideTargetRegistration();
+  const canSeeOwnReservations = useShowOwnReservations();
+  const isOwner = Boolean(wishlist?.is_owner);
+  const showOwnerReservation = isOwner && canSeeOwnReservations;
+  const hideOthersReservation = isOwner && !canSeeOwnReservations;
+  const showReservers = Boolean(wishlist && (!canEditWishlist || showOwnerReservation));
   const reservedByIds = React.useMemo(
-    () => [
-      ...new Set(items.map((item) => item.reserved_by).filter((value): value is string => !!value)),
-    ],
-    [items],
+    () =>
+      showReservers
+        ? [
+            ...new Set(
+              items.map((item) => item.reserved_by).filter((value): value is string => !!value),
+            ),
+          ]
+        : [],
+    [items, showReservers],
   );
   const profilesQuery = useProfilesByIds(reservedByIds);
   const profileNamesById = React.useMemo(() => {
@@ -180,9 +190,6 @@ export default function WishlistDetailScreen() {
   const columns = width >= 820 ? 2 : 1;
   const cardWidth = columns === 2 ? (contentWidth - gridGap) / 2 : contentWidth;
   const showDiscountBadge = !canEditWishlist && Boolean(friendshipQuery.data);
-  const canSeeOwnReservations = useShowOwnReservations();
-  // Owner only, not editors: the preference is about your own wishlists.
-  const showOwnerReservation = Boolean(wishlist?.is_owner) && canSeeOwnReservations;
   const listRef = React.useRef<FlashListRef<WishlistItemListRow>>(null);
   const visibleItemIds = React.useMemo(() => items.map((item) => item.id), [items]);
   const { exitingIds, removedIds } = useListCardRemoval(
@@ -303,7 +310,12 @@ export default function WishlistDetailScreen() {
           onDelete={
             wishlist.is_owner ? () => setSheet({ type: "deleteWishlist", wishlist }) : undefined
           }
-          onShare={handleShareWishlist}
+          // Matches create_wishlist_share_token: anyone may share a public list, only the owner others.
+          onShare={
+            wishlist.is_owner || wishlist.visibility_type === WishlistVisibility.Public
+              ? handleShareWishlist
+              : undefined
+          }
           onManageAccess={
             wishlist.is_owner
               ? () => {
@@ -360,6 +372,7 @@ export default function WishlistDetailScreen() {
               isOwner={canEditWishlist}
               showDiscountBadge={showDiscountBadge}
               showOwnerReservation={showOwnerReservation}
+              hideOthersReservation={hideOthersReservation}
               reservedByName={
                 entry.reserved_by ? profileNamesById.get(entry.reserved_by) : undefined
               }
@@ -391,6 +404,7 @@ export default function WishlistDetailScreen() {
       profileNamesById,
       showDiscountBadge,
       showOwnerReservation,
+      hideOthersReservation,
       mutateVote,
       mutateReservation,
       mutateBought,
@@ -418,10 +432,18 @@ export default function WishlistDetailScreen() {
             <DetailSkeleton width={contentWidth} />
           </View>
         ) : wishlistQuery.isError || !wishlist ? (
-          <View className="flex-1 items-center justify-center px-6">
-            <Text className="text-center text-sm font-semibold text-text-muted">
-              {t("Failed to load wishlist.")}
-            </Text>
+          <View className="flex-1 justify-center px-4">
+            {wishlistQuery.isError && !isNotFoundError(wishlistQuery.error) ? (
+              <InlineState
+                message={t("Couldn't load this wishlist. Check your connection.")}
+                onRetry={() => void wishlistQuery.refetch()}
+              />
+            ) : (
+              <InlineState
+                mascot="magnifying-glass"
+                message={t("This wishlist doesn't exist or isn't shared with you.")}
+              />
+            )}
           </View>
         ) : (
           <StyledFlashList
@@ -458,7 +480,12 @@ export default function WishlistDetailScreen() {
                 {itemsQuery.isLoading ? (
                   <CardGridSkeleton cardWidth={cardWidth} gridGap={gridGap} />
                 ) : null}
-                {itemsQuery.isError ? <InlineState message={t("Failed to load items.")} /> : null}
+                {itemsQuery.isError ? (
+                  <InlineState
+                    message={t("Couldn't load wishlist items. Check your connection.")}
+                    onRetry={() => void itemsQuery.refetch()}
+                  />
+                ) : null}
                 {!itemsQuery.isLoading && !itemsQuery.isError && items.length === 0 ? (
                   <InlineState
                     mascot={
@@ -563,6 +590,7 @@ export default function WishlistDetailScreen() {
             currentUserId={currentUser.data}
             isOwner={canEditWishlist}
             showOwnerReservation={showOwnerReservation}
+            hideOthersReservation={hideOthersReservation}
             reservedByName={
               sheet?.type === "detail" && sheet.item.reserved_by
                 ? profileNamesById.get(sheet.item.reserved_by)

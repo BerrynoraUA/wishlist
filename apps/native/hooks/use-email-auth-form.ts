@@ -1,4 +1,5 @@
 import { loginWithEmail, registerWithEmail } from "@/api/login";
+import { getAuthErrorMessage } from "@/lib/auth-errors";
 import { hapticError, hapticSuccess } from "@/lib/haptics";
 import { useGT } from "gt-react-native";
 import { useRef } from "react";
@@ -55,7 +56,7 @@ export function useEmailAuthForm(isLogin: boolean) {
           hapticError();
           form.setError("root.server", {
             type: "server",
-            message: error instanceof Error ? error.message : t("Something went wrong"),
+            message: getAuthErrorMessage(error, t, t("Something went wrong")),
           });
         }
       }, hapticError)();

@@ -11,25 +11,33 @@ import {
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { placeGuideCard, placeGuideTooltip, type VerticalSpan } from "./guide-layout";
+import { GuideHint, GuideHintBody, guideEntering, type GuideHintContent } from "./guide-hint";
+import {
+  useGuideTargetMeasurement,
+  type RegisteredGuideTarget,
+} from "./use-guide-target-measurement";
 import { GuidePulseBorder } from "@/components/user-guide/guide-pulse-border";
 import { useProfile, useUpdateUserGuideStep } from "@/hooks/use-settings";
 import { PREFERENCE_KEYS, preferencesStorage } from "@/lib/storage";
-import { NAV_TAB_BAR_HEIGHT } from "@/lib/layout";
-import { useCreateButtonCenter } from "@/lib/create-button-box";
+import { physicalLeft } from "@/lib/rtl";
 import { useAuth } from "@/providers/auth-provider";
 import { Portal } from "@rn-primitives/portal";
-import { usePathname } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { useGT } from "gt-react-native";
 import { X } from "lucide-react-native";
 import * as React from "react";
 import {
   AccessibilityInfo,
-  Pressable,
+  BackHandler,
+  Keyboard,
+  ScrollView,
   View,
+  type LayoutChangeEvent,
   type LayoutRectangle,
-  type View as RNView,
   useWindowDimensions,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   USER_GUIDE_COMPLETE_STEP,
@@ -43,27 +51,10 @@ import {
   type UserGuideStep,
 } from "./user-guide-config";
 
-type RegisteredTarget = {
-  attachedTooltip?: boolean;
-  portalHighlight?: boolean;
-  portalTooltipAnchor?: "target" | "footer";
-  ref: React.RefObject<RNView | null>;
-  tooltipHorizontalOffset?: number;
-  tooltipPlacementOverride?: "top" | "bottom";
-  tooltipVerticalOffset?: number;
-  activate?: () => void;
-};
-
-type GuideHighlightBox = LayoutRectangle & {
-  source: "nav" | "target";
-  targetId: string;
-  tooltipTop: number;
-  tooltipLeft: number;
-  tooltipPlacement: "top" | "bottom";
-};
-
 type UserGuideContextValue = {
   active: boolean;
+  /** True until the profile says whether the guide runs. */
+  loading: boolean;
   completedStep: number;
   currentStep: UserGuideStep | null;
   currentSegment: UserGuideSegment | null;
@@ -79,28 +70,25 @@ type GuideSurface = {
   mode: "menu" | "sheet" | "hidden";
 };
 
-type ActiveGuideTooltip = {
-  arrowLeft: number;
-  hasSequence: boolean;
-  isLastSequence: boolean;
+type ActiveGuideTarget = {
+  ref: RegisteredGuideTarget["ref"];
+  key: string;
+  hint: GuideHintContent;
+  placement: NonNullable<ReturnType<typeof placeGuideTooltip>> | null;
+  onHintLayout: (event: LayoutChangeEvent) => void;
   left: number;
-  onNext: () => void;
-  pending: boolean;
-  placement: "top" | "bottom";
-  text: string;
 };
 
 type UserGuideTargetRegistrationValue = {
   activeTargetId: string | null;
-  registerTarget: (id: string, target: RegisteredTarget) => () => void;
-  /** Frame-coalesced. Safe to call from high-frequency events such as `onScroll`. */
+  registerTarget: (id: string, target: RegisteredGuideTarget) => () => void;
   requestMeasure: () => void;
-  /** Measures immediately after the active target changes layout. */
-  requestInstantMeasure: () => void;
+  requestLayoutMeasure: () => void;
 };
 
 const UserGuideContext = React.createContext<UserGuideContextValue>({
   active: false,
+  loading: false,
   completedStep: 0,
   currentStep: null,
   currentSegment: null,
@@ -114,45 +102,13 @@ const UserGuideTargetRegistrationContext = React.createContext<UserGuideTargetRe
   activeTargetId: null,
   registerTarget: () => () => {},
   requestMeasure: () => {},
-  requestInstantMeasure: () => {},
+  requestLayoutMeasure: () => {},
 });
-const UserGuideActiveTooltipContext = React.createContext<ActiveGuideTooltip | null>(null);
-
-// Order must match the tab bar: wishlists, secret santa, create, friends, profile.
-const NAV_TARGETS = [
-  "nav-wishlists",
-  "nav-secret-santa",
-  "nav-create",
-  "nav-friends",
-  "nav-profile",
-] as const;
-const GUIDE_TOOLTIP_WIDTH = 230;
-const GUIDE_TOOLTIP_HEIGHT = 78;
-const GUIDE_TOOLTIP_COMPACT_HEIGHT = 44;
+const UserGuideActiveTargetContext = React.createContext<ActiveGuideTarget | null>(null);
 
 function normalizeCompletedStep(step: number | null | undefined): number {
   if (!Number.isFinite(step)) return 0;
   return Math.max(0, Math.min(USER_GUIDE_COMPLETE_STEP, Number(step)));
-}
-
-function boxesEqual(a: GuideHighlightBox | null, b: GuideHighlightBox | null): boolean {
-  if (a === b) return true;
-  if (!a || !b) return false;
-  return (
-    Math.round(a.x) === Math.round(b.x) &&
-    Math.round(a.y) === Math.round(b.y) &&
-    Math.round(a.width) === Math.round(b.width) &&
-    Math.round(a.height) === Math.round(b.height) &&
-    Math.round(a.tooltipTop) === Math.round(b.tooltipTop) &&
-    Math.round(a.tooltipLeft) === Math.round(b.tooltipLeft) &&
-    a.source === b.source &&
-    a.targetId === b.targetId &&
-    a.tooltipPlacement === b.tooltipPlacement
-  );
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(value, max));
 }
 
 /**
@@ -186,15 +142,11 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
   const profileQuery = useProfile();
   const updateGuideStep = useUpdateUserGuideStep();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const createButton = useCreateButtonCenter();
-  const targetsRef = React.useRef(new Map<string, RegisteredTarget>());
-  const measureFrameRef = React.useRef<number | null>(null);
-  const measureGenerationRef = React.useRef(0);
-  const lastScrollMeasureRef = React.useRef(0);
-  const [highlightBox, setHighlightBox] = React.useState<GuideHighlightBox | null>(null);
+  const { top: insetTop, bottom: insetBottom, left: insetLeft, right: insetRight } = insets;
+  const { width, height, fontScale } = useWindowDimensions();
   const [confirmCloseOpen, setConfirmCloseOpen] = React.useState(false);
-  const [sequenceIndex, setSequenceIndex] = React.useState(0);
+  const [hintLayout, setHintLayout] = React.useState<{ key: string; height: number } | null>(null);
+  const [sequence, setSequence] = React.useState({ stepId: 0, index: 0 });
   const [guideSurface, setGuideSurfaceState] = React.useState<GuideSurface | null>(null);
   const setGuideSurface = React.useCallback((surface: GuideSurface | null) => {
     setGuideSurfaceState((current) =>
@@ -210,6 +162,7 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
 
   const completedStep = normalizeCompletedStep(profileQuery.data?.userGuideStep);
   const active = Boolean(user?.id && profileQuery.data) && completedStep < USER_GUIDE_COMPLETE_STEP;
+  const loading = Boolean(user?.id) && profileQuery.isPending;
   const currentStep = active ? (getNextUserGuideStep(guideSteps, completedStep) ?? null) : null;
   const currentSegment = currentStep
     ? (getUserGuideSegmentForStep(guideSegments, currentStep.id) ?? null)
@@ -217,6 +170,7 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
   const routeMatchesCurrentSegment = Boolean(
     currentSegment && matchesUserGuideRoute(pathname, currentSegment.route),
   );
+  const sequenceIndex = sequence.stepId === currentStep?.id ? sequence.index : 0;
   const activeSequenceTarget = currentStep?.sequenceTargets?.[sequenceIndex] ?? null;
   const currentSurface = guideSurface?.stepId === currentStep?.id ? guideSurface : null;
   const activeTargetId =
@@ -228,16 +182,47 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
         null);
   const hasSequence =
     Boolean(currentStep?.sequenceTargets) && !activeSequenceTarget?.actionRequired;
-  // There is nothing to follow once the guide is done, which is the state almost every
-  // session is in. Measuring is driven by onScroll/onLayout across the app, so without
-  // this the whole tree keeps paying for a guide that will never show.
-  const trackingHighlight = Boolean(
-    active &&
-    currentStep &&
-    routeMatchesCurrentSegment &&
-    activeTargetId &&
-    currentSurface?.mode !== "menu",
+  const shouldRenderGuide = Boolean(
+    active && currentStep && currentSegment && routeMatchesCurrentSegment,
   );
+  const overlayShown =
+    shouldRenderGuide && currentSurface?.mode !== "menu" && currentSurface?.mode !== "hidden";
+  const presentationKey = `${pathname}:${currentStep?.id}:${sequenceIndex}:${activeTargetId}`;
+  const bounds = React.useMemo(
+    () => ({
+      left: insetLeft + 12,
+      right: width - insetRight - 12,
+      top: insetTop + 8,
+      bottom: height - insetBottom - 8,
+    }),
+    [height, insetBottom, insetLeft, insetRight, insetTop, width],
+  );
+  // The identity changes on a new step, route, or viewport, even if a target id repeats.
+  // UIKit chooses the tab bar posture and item positions. Its triggers expose no view refs.
+  const nativeTab = process.env.EXPO_OS === "ios" && activeTargetId?.startsWith("nav-");
+  const scope = React.useMemo(
+    () =>
+      overlayShown && activeTargetId && !nativeTab ? { targetId: activeTargetId, bounds } : null,
+    [activeTargetId, bounds, overlayShown, presentationKey, fontScale, nativeTab],
+  );
+  const {
+    measurement,
+    awaitingMeasurement,
+    getTarget,
+    registerTarget,
+    requestMeasure,
+    requestLayoutMeasure,
+  } = useGuideTargetMeasurement(scope);
+
+  React.useEffect(() => {
+    if (currentSurface?.mode !== "sheet") return;
+    const show = Keyboard.addListener("keyboardDidShow", requestLayoutMeasure);
+    const hide = Keyboard.addListener("keyboardDidHide", requestLayoutMeasure);
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [currentSurface?.mode, requestLayoutMeasure]);
 
   // Mirror completion on-device so the next launch can skip this provider entirely.
   const userId = user?.id;
@@ -266,184 +251,6 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
       percent: Math.max(0, Math.min(100, (localStep / total) * 100)),
     };
   }, [currentSegment, currentStep, sequenceIndex, t]);
-
-  React.useEffect(() => {
-    setSequenceIndex(0);
-  }, [currentStep?.id]);
-
-  const getNavBox = React.useCallback(
-    (targetId: string): LayoutRectangle | null => {
-      if (process.env.EXPO_OS === "android") return null;
-      const index = NAV_TARGETS.indexOf(targetId as (typeof NAV_TARGETS)[number]);
-      if (index < 0) return null;
-
-      if (targetId === "nav-create") {
-        return {
-          x: createButton.x - createButton.radius,
-          y: createButton.y - createButton.radius,
-          width: createButton.radius * 2,
-          height: createButton.radius * 2,
-        };
-      }
-
-      const tabWidth = width / NAV_TARGETS.length;
-      const tabHeight = NAV_TAB_BAR_HEIGHT;
-      const pillWidth = Math.min(72, tabWidth - 16);
-      const bottom = Math.max(insets.bottom, 8);
-      return {
-        x: Math.round(tabWidth * index + (tabWidth - pillWidth) / 2),
-        y: Math.round(height - bottom - tabHeight - 2),
-        width: Math.round(pillWidth),
-        height: Math.round(tabHeight),
-      };
-    },
-    [createButton.x, createButton.y, createButton.radius, height, insets.bottom, width],
-  );
-
-  const getBoxWithTooltip = React.useCallback(
-    (
-      rect: LayoutRectangle,
-      source: GuideHighlightBox["source"],
-      targetId: string,
-    ): GuideHighlightBox | null => {
-      if (rect.width <= 0 || rect.height <= 0) return null;
-
-      const gap = 8;
-      const tooltipWidth = Math.min(GUIDE_TOOLTIP_WIDTH, width - 32);
-      const tooltipHeight = hasSequence ? GUIDE_TOOLTIP_HEIGHT : GUIDE_TOOLTIP_COMPACT_HEIGHT;
-      const safeTop = Math.max(insets.top + 8, 8);
-      const safeBottom = height - Math.max(insets.bottom + 8, 8);
-      const x = rect.x;
-      const y = rect.y;
-      const boxWidth = rect.width;
-      const boxHeight = rect.height;
-      const canPlaceTop = y >= safeTop + tooltipHeight + gap;
-      const tooltipPlacement = canPlaceTop ? "top" : "bottom";
-      const rawTooltipTop = canPlaceTop ? y - tooltipHeight - gap : y + boxHeight + gap;
-      const tooltipTop = clamp(
-        rawTooltipTop,
-        safeTop,
-        Math.max(safeTop, safeBottom - tooltipHeight),
-      );
-      const tooltipLeft = clamp(x + boxWidth / 2 - tooltipWidth / 2, 12, width - tooltipWidth - 12);
-
-      return {
-        x,
-        y,
-        width: boxWidth,
-        height: boxHeight,
-        source,
-        targetId,
-        tooltipTop,
-        tooltipLeft,
-        tooltipPlacement,
-      };
-    },
-    [hasSequence, height, insets.bottom, insets.top, width],
-  );
-
-  const updateHighlightNow = React.useCallback(() => {
-    const generation = ++measureGenerationRef.current;
-    if (!trackingHighlight || !activeTargetId) {
-      setHighlightBox((current) => (current === null ? current : null));
-      return;
-    }
-
-    const target = targetsRef.current.get(activeTargetId);
-    if (target?.ref.current) {
-      target.ref.current.measureInWindow((x, y, targetWidth, targetHeight) => {
-        if (generation !== measureGenerationRef.current) return;
-        const isVisible =
-          targetWidth > 0 &&
-          targetHeight > 0 &&
-          y + targetHeight > insets.top &&
-          y < height - insets.bottom;
-        const nextBox = isVisible
-          ? getBoxWithTooltip(
-              { x, y, width: targetWidth, height: targetHeight },
-              "target",
-              activeTargetId,
-            )
-          : null;
-        setHighlightBox((current) => (boxesEqual(current, nextBox) ? current : nextBox));
-      });
-      return;
-    }
-
-    const navBox = getNavBox(activeTargetId);
-    if (!navBox) {
-      setHighlightBox((current) => (current === null ? current : null));
-      return;
-    }
-
-    const nextBox = getBoxWithTooltip(navBox, "nav", activeTargetId);
-    setHighlightBox((current) => (boxesEqual(current, nextBox) ? current : nextBox));
-  }, [
-    activeTargetId,
-    getBoxWithTooltip,
-    getNavBox,
-    height,
-    insets.bottom,
-    insets.top,
-    trackingHighlight,
-  ]);
-
-  const scheduleMeasure = React.useCallback(() => {
-    if (!trackingHighlight) return;
-    if (measureFrameRef.current !== null) return;
-    measureFrameRef.current = requestAnimationFrame(() => {
-      measureFrameRef.current = null;
-      updateHighlightNow();
-    });
-  }, [trackingHighlight, updateHighlightNow]);
-
-  const requestMeasure = React.useCallback(() => {
-    if (!trackingHighlight) return;
-    const now = Date.now();
-    if (now - lastScrollMeasureRef.current < 50) return;
-    lastScrollMeasureRef.current = now;
-    scheduleMeasure();
-  }, [scheduleMeasure, trackingHighlight]);
-
-  const requestInstantMeasure = React.useCallback(() => {
-    if (!trackingHighlight) return;
-    if (measureFrameRef.current !== null) {
-      cancelAnimationFrame(measureFrameRef.current);
-      measureFrameRef.current = null;
-    }
-    updateHighlightNow();
-  }, [trackingHighlight, updateHighlightNow]);
-
-  // Drop the previous step's box as soon as tracking stops.
-  React.useEffect(() => {
-    if (trackingHighlight) return;
-    setHighlightBox((current) => (current === null ? current : null));
-  }, [trackingHighlight]);
-
-  React.useEffect(() => {
-    scheduleMeasure();
-    return () => {
-      if (measureFrameRef.current !== null) {
-        cancelAnimationFrame(measureFrameRef.current);
-        measureFrameRef.current = null;
-      }
-    };
-  }, [scheduleMeasure, width, height, pathname, activeTargetId, sequenceIndex]);
-
-  const registerTarget = React.useCallback(
-    (id: string, target: RegisteredTarget) => {
-      targetsRef.current.set(id, target);
-      if (id === activeTargetId) scheduleMeasure();
-      return () => {
-        const current = targetsRef.current.get(id);
-        if (current === target) {
-          targetsRef.current.delete(id);
-          if (id === activeTargetId) scheduleMeasure();
-        }
-      };
-    },
-    [activeTargetId, scheduleMeasure],
-  );
 
   const completeStep = React.useCallback(
     (step: number) => {
@@ -485,11 +292,11 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
     const nextSequenceTarget = currentStep.sequenceTargets[nextIndex];
 
     if (nextSequenceTarget?.activateOnNext) {
-      targetsRef.current.get(nextSequenceTarget.targetId)?.activate?.();
+      getTarget(nextSequenceTarget.targetId)?.activate?.();
     }
 
-    setSequenceIndex(nextIndex);
-  }, [completeStep, currentStep, sequenceIndex]);
+    setSequence({ stepId: currentStep.id, index: nextIndex });
+  }, [completeStep, currentStep, getTarget, sequenceIndex]);
 
   const handleTabPress = React.useCallback(
     (name: string) => {
@@ -522,6 +329,7 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
   const contextValue = React.useMemo<UserGuideContextValue>(
     () => ({
       active,
+      loading,
       completedStep,
       currentStep,
       currentSegment,
@@ -532,6 +340,7 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       active,
+      loading,
       completedStep,
       completeCurrentStep,
       completeStep,
@@ -542,127 +351,149 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
     ],
   );
 
-  const shouldRenderGuide = active && currentStep && currentSegment && routeMatchesCurrentSegment;
-  const visibleBox = highlightBox?.targetId === activeTargetId ? highlightBox : null;
+  // Android Back on a tab root would leave the app mid-guide. While the overlay shows,
+  // Back steps back through a sequence, then asks to finish the guide. Screens that can
+  // go back still do, and sheets, menus and dialogs handle Back before this runs.
+  const handleHardwareBack = React.useEffectEvent(() => {
+    const previous = currentStep?.sequenceTargets?.[sequenceIndex - 1];
+    if (currentStep && previous) {
+      if (previous.activateOnNext) getTarget(previous.targetId)?.activate?.();
+      setSequence({ stepId: currentStep.id, index: sequenceIndex - 1 });
+      return true;
+    }
+    if (router.canGoBack()) return false;
+    setConfirmCloseOpen(true);
+    return true;
+  });
+  React.useEffect(() => {
+    if (process.env.EXPO_OS !== "android" || !overlayShown) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () =>
+      handleHardwareBack(),
+    );
+    return () => subscription.remove();
+  }, [overlayShown]);
+  const visibleBox = measurement?.rect;
+  const target = measurement?.target;
+  const placement =
+    visibleBox && target
+      ? placeGuideTooltip({
+          target: visibleBox,
+          bounds,
+          footer: target.footer,
+          preferredSide: target.preferredSide,
+          horizontalOffset: target.horizontalOffset,
+          verticalOffset: target.verticalOffset,
+          minHeight: hasSequence ? 72 : 32,
+        })
+      : null;
   const tooltipText =
     !currentSurface && currentStep?.id === USER_GUIDE_STEP_IDS.createWishlist
       ? t("Tap + and choose New Wishlist.")
       : !currentSurface && currentStep?.id === USER_GUIDE_STEP_IDS.createItem
         ? t("Tap + and choose New Wish.")
         : (activeSequenceTarget?.tooltip ?? currentStep?.tooltip ?? "");
-  const activeTargetTooltip = React.useMemo(() => {
-    if (!shouldRenderGuide || !visibleBox || visibleBox.source !== "target") return null;
-    const target = activeTargetId ? targetsRef.current.get(activeTargetId) : null;
-    if (target?.attachedTooltip === false) return null;
-
-    return {
-      arrowLeft: clamp(
-        visibleBox.x + visibleBox.width / 2 - visibleBox.tooltipLeft - 6,
-        18,
-        GUIDE_TOOLTIP_WIDTH - 30,
-      ),
-      hasSequence,
-      isLastSequence:
-        Boolean(currentStep.sequenceTargets) &&
-        sequenceIndex >= (currentStep.sequenceTargets?.length ?? 1) - 1,
-      left: visibleBox.tooltipLeft - visibleBox.x,
-      onNext: advanceSequence,
-      pending: updateGuideStep.isPending,
-      placement:
-        target?.tooltipPlacementOverride ??
-        (target?.portalTooltipAnchor === "footer" ? "top" : visibleBox.tooltipPlacement),
-      text: tooltipText,
-    };
-  }, [
-    advanceSequence,
-    activeTargetId,
-    currentStep,
-    hasSequence,
-    visibleBox,
-    sequenceIndex,
-    shouldRenderGuide,
-    tooltipText,
-    updateGuideStep.isPending,
-  ]);
+  const hint: GuideHintContent = {
+    text: tooltipText,
+    next: hasSequence
+      ? {
+          onPress: advanceSequence,
+          pending: updateGuideStep.isPending,
+          last: sequenceIndex >= (currentStep?.sequenceTargets?.length ?? 0) - 1,
+        }
+      : null,
+  };
+  const hintKey = `${presentationKey}:${fontScale}:${placement?.width}:${tooltipText}`;
+  const handleHintLayout = React.useCallback(
+    (event: LayoutChangeEvent) => {
+      const height = Math.round(event.nativeEvent.layout.height);
+      setHintLayout((current) =>
+        current?.key === hintKey && current.height === height ? current : { key: hintKey, height },
+      );
+    },
+    [hintKey],
+  );
+  const activeGuideTarget: ActiveGuideTarget | null =
+    target && visibleBox
+      ? {
+          ref: target.ref,
+          key: presentationKey,
+          hint,
+          placement: target.attachedTooltip ? placement : null,
+          onHintLayout: handleHintLayout,
+          left: placement ? placement.left - visibleBox.x : 0,
+        }
+      : null;
+  const hintHeight = Math.min(
+    placement?.maxHeight ?? 0,
+    hintLayout?.key === hintKey ? hintLayout.height : hasSequence ? 78 : 44,
+  );
+  const cardAvoid: VerticalSpan | null = visibleBox
+    ? {
+        top: visibleBox.y - (placement?.side === "top" ? placement.gap + hintHeight : 0),
+        bottom:
+          visibleBox.y +
+          visibleBox.height +
+          (placement?.side === "bottom" ? placement.gap + hintHeight : 0),
+      }
+    : null;
   const registrationValue = React.useMemo<UserGuideTargetRegistrationValue>(
     () => ({
       activeTargetId: shouldRenderGuide ? activeTargetId : null,
       registerTarget,
       requestMeasure,
-      requestInstantMeasure,
+      requestLayoutMeasure,
     }),
-    [activeTargetId, registerTarget, requestInstantMeasure, requestMeasure, shouldRenderGuide],
+    [activeTargetId, registerTarget, requestLayoutMeasure, requestMeasure, shouldRenderGuide],
   );
 
   return (
     <UserGuideContext.Provider value={contextValue}>
       <UserGuideTargetRegistrationContext.Provider value={registrationValue}>
-        <UserGuideActiveTooltipContext.Provider value={activeTargetTooltip}>
+        <UserGuideActiveTargetContext.Provider value={activeGuideTarget}>
           {children}
-        </UserGuideActiveTooltipContext.Provider>
-        {shouldRenderGuide ? (
+        </UserGuideActiveTargetContext.Provider>
+        {overlayShown && currentStep && currentSegment && currentSurface?.mode !== "sheet" ? (
           <Portal name="user-guide-overlay">
-            {currentSurface?.mode !== "menu" && currentSurface?.mode !== "hidden" ? (
-              <Pressable
-                className="absolute inset-0"
-                pointerEvents="box-none"
-                style={{ zIndex: 9999 }}
-              >
-                {visibleBox ? (
-                  <>
-                    {visibleBox.source === "nav" ||
-                    targetsRef.current.get(activeTargetId ?? "")?.portalHighlight ? (
-                      <GuideHighlight box={visibleBox} />
-                    ) : null}
-                    {visibleBox.source === "nav" ||
-                    targetsRef.current.get(activeTargetId ?? "")?.attachedTooltip === false ? (
-                      <GuideTooltip
-                        box={visibleBox}
-                        text={tooltipText}
-                        hasSequence={hasSequence}
-                        footerAnchor={
-                          targetsRef.current.get(activeTargetId ?? "")?.portalTooltipAnchor ===
-                          "footer"
-                        }
-                        placementOverride={
-                          targetsRef.current.get(activeTargetId ?? "")?.tooltipPlacementOverride
-                        }
-                        horizontalOffset={
-                          targetsRef.current.get(activeTargetId ?? "")?.tooltipHorizontalOffset
-                        }
-                        verticalOffset={
-                          targetsRef.current.get(activeTargetId ?? "")?.tooltipVerticalOffset
-                        }
-                        isLastSequence={
-                          Boolean(currentStep.sequenceTargets) &&
-                          sequenceIndex >= (currentStep.sequenceTargets?.length ?? 1) - 1
-                        }
-                        pending={updateGuideStep.isPending}
-                        onNext={advanceSequence}
-                      />
-                    ) : null}
-                  </>
-                ) : null}
-                {currentSurface?.mode !== "sheet" ? (
-                  <GuideCard
-                    bottomRight={
-                      !activeTargetId?.startsWith("nav-") &&
-                      (pathname === "/friends" || pathname.startsWith("/wishlists/"))
-                    }
-                    lowerCenter={
-                      pathname === "/wishlists" || Boolean(activeTargetId?.startsWith("nav-"))
-                    }
-                    segmentTitle={currentSegment.title}
-                    stepTitle={currentStep.title}
-                    progressLabel={progress.label}
-                    progressPercent={progress.percent}
-                    pending={updateGuideStep.isPending}
-                    onClose={() => setConfirmCloseOpen(true)}
-                    onSkip={skipCurrentStep}
-                  />
-                ) : null}
-              </Pressable>
-            ) : null}
+            <View className="absolute inset-0" pointerEvents="box-none" style={{ zIndex: 9999 }}>
+              {visibleBox && target?.portalHighlight ? <GuideHighlight box={visibleBox} /> : null}
+              {visibleBox && placement && target?.attachedTooltip === false ? (
+                <GuideHint
+                  key={presentationKey}
+                  hint={hint}
+                  style={{
+                    ...physicalLeft(placement.left),
+                    ...(placement.side === "top"
+                      ? { bottom: height - visibleBox.y + placement.gap }
+                      : { top: visibleBox.y + visibleBox.height + placement.gap }),
+                    width: placement.width,
+                    maxHeight: placement.maxHeight,
+                    zIndex: 80,
+                  }}
+                  arrowLeft={placement.arrowLeft}
+                  side={placement.side}
+                  onLayout={handleHintLayout}
+                />
+              ) : null}
+              <GuideCard
+                avoid={cardAvoid}
+                bottomRight={
+                  !activeTargetId?.startsWith("nav-") &&
+                  (pathname === "/friends" || pathname.startsWith("/wishlists/"))
+                }
+                lowerCenter={
+                  pathname === "/wishlists" || Boolean(activeTargetId?.startsWith("nav-"))
+                }
+                segmentTitle={currentSegment.title}
+                stepTitle={currentStep.title}
+                progressLabel={progress.label}
+                progressPercent={progress.percent}
+                presentationKey={presentationKey}
+                fallbackHint={placement || awaitingMeasurement ? null : hint}
+                pending={updateGuideStep.isPending}
+                onClose={() => setConfirmCloseOpen(true)}
+                onSkip={skipCurrentStep}
+              />
+            </View>
           </Portal>
         ) : null}
         <AlertDialog open={confirmCloseOpen} onOpenChange={setConfirmCloseOpen}>
@@ -688,14 +519,14 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-function GuideHighlight({ box }: { box: GuideHighlightBox }) {
+function GuideHighlight({ box }: { box: LayoutRectangle }) {
   return (
     <View
       pointerEvents="none"
       className="absolute"
       style={{
         height: box.height,
-        left: box.x,
+        ...physicalLeft(box.x),
         top: box.y,
         width: box.width,
       }}
@@ -705,162 +536,135 @@ function GuideHighlight({ box }: { box: GuideHighlightBox }) {
   );
 }
 
-function GuideTooltip({
-  box,
-  footerAnchor = false,
-  hasSequence,
-  horizontalOffset = 0,
-  isLastSequence,
-  onNext,
-  pending,
-  placementOverride,
-  text,
-  verticalOffset = 0,
-}: {
-  box: GuideHighlightBox;
-  footerAnchor?: boolean;
-  hasSequence: boolean;
-  horizontalOffset?: number;
-  isLastSequence: boolean;
-  onNext: () => void;
-  pending: boolean;
-  placementOverride?: "top" | "bottom";
-  text: string;
-  verticalOffset?: number;
-}) {
-  const t = useGT();
-  const insets = useSafeAreaInsets();
-  const { height, width } = useWindowDimensions();
-  const placement = footerAnchor ? "top" : (placementOverride ?? box.tooltipPlacement);
-  const tooltipHeight = hasSequence ? GUIDE_TOOLTIP_HEIGHT : GUIDE_TOOLTIP_COMPACT_HEIGHT;
-  const tooltipLeft = clamp(
-    box.tooltipLeft + horizontalOffset,
-    12,
-    width - GUIDE_TOOLTIP_WIDTH - 12,
-  );
-  const safeTop = Math.max(insets.top + 8, 8);
-  const safeBottom = height - Math.max(insets.bottom + 8, 8);
-  const tooltipTop = placementOverride
-    ? clamp(
-        (placement === "bottom" ? box.y + box.height + 6 : box.y - tooltipHeight - 6) +
-          verticalOffset,
-        safeTop,
-        Math.max(safeTop, safeBottom - tooltipHeight),
-      )
-    : box.tooltipTop;
-  const arrowLeft = clamp(box.x + box.width / 2 - tooltipLeft - 6, 18, GUIDE_TOOLTIP_WIDTH - 30);
-  const arrowClassName =
-    placement === "top"
-      ? "absolute -bottom-1.25 size-3 rotate-45 border-b border-e border-border bg-card-bg"
-      : "absolute -top-1.25 size-3 rotate-45 border-s border-t border-border bg-card-bg";
-  const footerTooltipBottom = Math.max(insets.bottom + 88, 96);
-
-  return (
-    <Pressable
-      className="absolute w-57.5 gap-2 rounded-lg border border-border bg-card-bg px-3 py-2"
-      style={
-        footerAnchor
-          ? { bottom: footerTooltipBottom, left: tooltipLeft, zIndex: 10000 }
-          : { left: tooltipLeft, top: tooltipTop, zIndex: 10000 }
-      }
-    >
-      <View pointerEvents="none" className={arrowClassName} style={{ left: arrowLeft }} />
-      <Text className="text-xs font-bold leading-4 text-text">{text}</Text>
-      {hasSequence ? (
-        <Button
-          size="sm"
-          disabled={pending}
-          onPress={onNext}
-          hitSlop={8}
-          className="h-8 self-end rounded-md px-3"
-        >
-          <Text>{isLastSequence ? t("Done") : t("Next")}</Text>
-        </Button>
-      ) : null}
-    </Pressable>
-  );
-}
-
 function GuideCard({
+  avoid,
   bottomRight,
+  fallbackHint,
   lowerCenter,
   onClose,
   onSkip,
   pending,
   progressLabel,
   progressPercent,
+  presentationKey,
   segmentTitle,
   stepTitle,
 }: {
+  avoid: VerticalSpan | null;
   bottomRight: boolean;
+  fallbackHint: GuideHintContent | null;
   lowerCenter: boolean;
   onClose: () => void;
   onSkip: () => void;
   pending: boolean;
   progressLabel: string;
   progressPercent: number;
+  presentationKey: string;
   segmentTitle: string;
   stepTitle: string;
 }) {
   const t = useGT();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const cardWidth = Math.min(width - 48, bottomRight ? 280 : 300);
-  const positionStyle = bottomRight
-    ? {
-        bottom: Math.max(insets.bottom + 86, 96),
-        right: 12,
-      }
+  const safeWidth = width - insets.left - insets.right;
+  const [cardHeight, setCardHeight] = React.useState<number | null>(null);
+  const cardWidth = Math.max(0, Math.min(safeWidth - 24, bottomRight ? 280 : 300));
+  // The lowest the card goes: just above the tab bar.
+  const lowestBottom = Math.min(
+    Math.max(insets.bottom + 86, 96),
+    insets.bottom + (height - insets.top - insets.bottom) / 3,
+  );
+  const minTop = insets.top + 8;
+  const maxBottom = height - lowestBottom;
+  const defaultBottom = bottomRight
+    ? lowestBottom
     : lowerCenter
-      ? {
-          bottom: Math.max(insets.bottom + 180, 190),
-          right: 12,
-        }
-      : {
-          left: (width - cardWidth) / 2,
-          top: Math.max(insets.top + 72, height * 0.5 - 88),
-        };
+      ? Math.max(insets.bottom + 180, 190)
+      : null;
+  const top =
+    cardHeight === null
+      ? 0
+      : placeGuideCard({
+          avoid,
+          cardHeight,
+          defaultTop:
+            defaultBottom === null
+              ? Math.max(insets.top + 72, height * 0.5 - 88)
+              : height - defaultBottom - cardHeight,
+          maxBottom,
+          minTop,
+        });
 
   return (
-    <Pressable
-      className="absolute gap-3 rounded-lg border border-border bg-card-bg p-3 shadow-xl"
+    <View
+      className="absolute rounded-lg border border-border bg-card-bg shadow-xl"
+      pointerEvents={cardHeight === null ? "none" : "auto"}
+      accessibilityElementsHidden={cardHeight === null}
+      importantForAccessibility={cardHeight === null ? "no-hide-descendants" : "auto"}
+      onLayout={(event) => {
+        const next = Math.round(event.nativeEvent.layout.height);
+        setCardHeight((current) => (current === next ? current : next));
+      }}
       style={{
         elevation: 60,
-        ...positionStyle,
+        ...physicalLeft(
+          bottomRight || lowerCenter
+            ? width - insets.right - 12 - cardWidth
+            : insets.left + (safeWidth - cardWidth) / 2,
+        ),
+        maxHeight: Math.max(0, maxBottom - minTop),
+        // Hidden for the first layout pass, until its height is known.
+        opacity: cardHeight === null ? 0 : 1,
+        top,
         width: cardWidth,
         zIndex: 60,
       }}
     >
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="min-w-0 flex-1 gap-1">
-          <Text className="text-xs font-extrabold text-text">{segmentTitle}</Text>
-          <Text accessibilityLiveRegion="polite" className="text-xs font-semibold text-text-muted">
-            {progressLabel}
-          </Text>
+      <ScrollView
+        nestedScrollEnabled
+        showsVerticalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+        contentContainerClassName="gap-3 p-3"
+      >
+        <View className="flex-row items-start justify-between gap-3">
+          <View className="min-w-0 flex-1 gap-1">
+            <Text className="text-xs font-extrabold text-text">{segmentTitle}</Text>
+            <Text
+              accessibilityLiveRegion="polite"
+              className="text-xs font-semibold text-text-muted"
+            >
+              {progressLabel}
+            </Text>
+          </View>
+          <Button
+            variant="outline"
+            size="icon"
+            accessibilityLabel={t("Close user guide")}
+            onPress={onClose}
+            hitSlop={8}
+            className="size-8 rounded-md"
+          >
+            <Icon as={X} className="size-4 text-text" />
+          </Button>
         </View>
-        <Button
-          variant="outline"
-          size="icon"
-          accessibilityLabel={t("Close user guide")}
-          onPress={onClose}
-          hitSlop={8}
-          className="size-8 rounded-md"
-        >
-          <Icon as={X} className="size-4 text-text" />
-        </Button>
-      </View>
-      <View className="h-1 overflow-hidden rounded-full bg-border-light">
-        <View className="h-full rounded-full bg-brand" style={{ width: `${progressPercent}%` }} />
-      </View>
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="min-w-0 flex-1 text-sm font-bold text-text" numberOfLines={2}>
-          {stepTitle}
-        </Text>
-        <Button variant="secondary" size="sm" disabled={pending} onPress={onSkip}>
-          <Text>{t("Skip")}</Text>
-        </Button>
-      </View>
-    </Pressable>
+        <View className="h-1 overflow-hidden rounded-full bg-border-light">
+          <View className="h-full rounded-full bg-brand" style={{ width: `${progressPercent}%` }} />
+        </View>
+        <View className="flex-row items-center justify-between gap-3">
+          <Animated.View key={presentationKey} entering={guideEntering} className="min-w-0 flex-1">
+            <Text className="text-sm font-bold text-text">{stepTitle}</Text>
+          </Animated.View>
+          <Button variant="secondary" size="sm" disabled={pending} onPress={onSkip}>
+            <Text>{t("Skip")}</Text>
+          </Button>
+        </View>
+        {fallbackHint ? (
+          <Animated.View key={`hint:${presentationKey}`} entering={guideEntering} className="gap-2">
+            <GuideHintBody {...fallbackHint} />
+          </Animated.View>
+        ) : null}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -877,6 +681,6 @@ export function useUserGuideTargetRegistration() {
   return React.useContext(UserGuideTargetRegistrationContext);
 }
 
-export function useUserGuideActiveTooltip() {
-  return React.useContext(UserGuideActiveTooltipContext);
+export function useUserGuideActiveTarget() {
+  return React.useContext(UserGuideActiveTargetContext);
 }

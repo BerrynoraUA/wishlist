@@ -45,6 +45,7 @@ type Props = {
   item: Item;
   isOwner?: boolean;
   showOwnerReservation?: boolean;
+  hideOthersReservation?: boolean;
   onToggleReserve?: (id: string) => void;
   onToggleBought?: (id: string) => void;
   reservedByName?: string | null;
@@ -58,6 +59,7 @@ export function WishlistItemDetailModal({
   item,
   isOwner = false,
   showOwnerReservation = false,
+  hideOthersReservation = false,
   onToggleReserve,
   onToggleBought,
   reservedByName,
@@ -89,6 +91,7 @@ export function WishlistItemDetailModal({
   const showStatusStamp =
     hasReservationStatus && (!isOwner || showOwnerReservation || reservationState.reservedByMe);
   const canRevealReserver = showOwnerReservation && showStatusStamp && Boolean(reservedByName);
+  const showGiftActions = !hideOthersReservation || reservationState.reservedByMe;
 
   const handleReserveClick = () => {
     if (!reservationState.canToggleReservation || !onToggleReserve) return;
@@ -204,7 +207,7 @@ export function WishlistItemDetailModal({
                 </div>
               )}
 
-              {isOwner && (
+              {isOwner && showGiftActions && (
                 <div className={styles.imageMenu}>
                   <DropdownMenu
                     trigger={({ toggle }) => (
