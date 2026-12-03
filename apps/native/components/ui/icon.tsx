@@ -16,7 +16,7 @@ import {
   MoveLeft,
   MoveRight,
 } from "lucide-react-native";
-import { I18nManager } from "react-native";
+import { I18nManager, View } from "react-native";
 import { withUniwind } from "uniwind";
 
 type IconProps = LucideProps & {
@@ -45,11 +45,16 @@ const RTL_MIRRORED_ICONS: ReadonlySet<LucideIcon> = new Set([
   CornerDownRight,
 ]);
 
+/**
+ * Mirrors on a wrapping view: react-native-svg applies a transform on the svg itself
+ * around its top-left corner, which flips the glyph out of its own box.
+ */
 const RTL_MIRROR_STYLE = { transform: [{ scaleX: -1 }] } as const;
 
-function IconImpl({ as: IconComponent, style, ...props }: IconProps) {
-  const mirrored = I18nManager.isRTL && RTL_MIRRORED_ICONS.has(IconComponent);
-  return <IconComponent {...props} style={mirrored ? [style, RTL_MIRROR_STYLE] : style} />;
+function IconImpl({ as: IconComponent, ...props }: IconProps) {
+  const icon = <IconComponent {...props} />;
+  if (!I18nManager.isRTL || !RTL_MIRRORED_ICONS.has(IconComponent)) return icon;
+  return <View style={RTL_MIRROR_STYLE}>{icon}</View>;
 }
 
 const StyledIcon = withUniwind(IconImpl, {
