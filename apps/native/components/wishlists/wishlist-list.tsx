@@ -273,6 +273,7 @@ export function WishlistList({
 }
 
 const STATS_EXPANDED_GAP = 12;
+const STATS_MIN_WIDE_CARD_WIDTH = 170;
 const STATS_COMPACT_GAP = 8;
 const STATS_COMPACT_HEIGHT = 56;
 const STATS_EXPANDED_HEIGHT_FALLBACK = 84;
@@ -292,18 +293,23 @@ type StatEntry = {
   icon: LucideIcon;
 };
 
-export function WishlistListStatsRow() {
-  const { width } = useWindowDimensions();
+export function WishlistListStatsRow({ contentWidth }: { contentWidth: number }) {
+  const { fontScale } = useWindowDimensions();
   const { data, isError, isLoading } = useMyStatistics();
   const t = useGT();
   const reducedMotion = useReducedMotion();
   const progress = useSharedValue(0);
   const [compact, setCompact] = React.useState(false);
   const [expandedHeight, setExpandedHeight] = React.useState(STATS_EXPANDED_HEIGHT_FALLBACK);
-  const contentWidth = Math.min(width - 32, 1200);
-  const expandedWidth = (contentWidth - STATS_EXPANDED_GAP) / 2;
+  const wideCardWidth = (contentWidth - STATS_EXPANDED_GAP * 3) / 4;
+  const expandedColumns =
+    wideCardWidth >= STATS_MIN_WIDE_CARD_WIDTH * Math.max(1, fontScale) ? 4 : 2;
+  const expandedWidth =
+    (contentWidth - STATS_EXPANDED_GAP * (expandedColumns - 1)) / expandedColumns;
   const compactWidth = (contentWidth - STATS_COMPACT_GAP * 3) / 4;
-  const expandedGridHeight = expandedHeight * 2 + STATS_EXPANDED_GAP;
+  const expandedRows = 4 / expandedColumns;
+  const expandedGridHeight =
+    expandedHeight * expandedRows + STATS_EXPANDED_GAP * (expandedRows - 1);
   const stats: StatEntry[] = [
     {
       key: "wishlists",
@@ -392,6 +398,7 @@ export function WishlistListStatsRow() {
           index={index}
           compact={compact}
           progress={progress}
+          expandedColumns={expandedColumns}
           expandedWidth={expandedWidth}
           expandedHeight={expandedHeight}
           compactWidth={compactWidth}
@@ -413,6 +420,7 @@ function StatCard({
   index,
   compact,
   progress,
+  expandedColumns,
   expandedWidth,
   expandedHeight,
   compactWidth,
@@ -422,14 +430,16 @@ function StatCard({
   index: number;
   compact: boolean;
   progress: SharedValue<number>;
+  expandedColumns: number;
   expandedWidth: number;
   expandedHeight: number;
   compactWidth: number;
   onExpandedHeight?: (height: number) => void;
 }) {
-  const expandedX = index % 2 === 0 ? 0 : expandedWidth + STATS_EXPANDED_GAP;
-  const expandedY = index < 2 ? 0 : expandedHeight + STATS_EXPANDED_GAP;
-  const compactX = STATS_COMPACT_SLOTS[index] * (compactWidth + STATS_COMPACT_GAP);
+  const expandedX = (index % expandedColumns) * (expandedWidth + STATS_EXPANDED_GAP);
+  const expandedY = Math.floor(index / expandedColumns) * (expandedHeight + STATS_EXPANDED_GAP);
+  const compactSlot = expandedColumns === 4 ? index : STATS_COMPACT_SLOTS[index];
+  const compactX = compactSlot * (compactWidth + STATS_COMPACT_GAP);
   const travelX = (compactX - expandedX) * (I18nManager.isRTL ? -1 : 1);
 
   const boxStyle = useAnimatedStyle(() => {
