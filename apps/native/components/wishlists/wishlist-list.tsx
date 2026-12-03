@@ -27,7 +27,7 @@ import {
 import { USER_GUIDE_STEP_IDS } from "@/components/user-guide/user-guide-config";
 import { useMyStatistics } from "@/hooks/use-wishlists";
 import { AnimatedListCard, useListCardRemoval } from "@/lib/card-motion";
-import { chunkRows, useTabBarContentPadding } from "@/lib/layout";
+import { FEED_GRID_GAPS, chunkRows, useContentLayout, useTabBarContentPadding } from "@/lib/layout";
 import { motionDuration, useReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import {
@@ -88,10 +88,6 @@ export function WishlistList({
   query,
   wishlists,
   filtersActive,
-  cardWidth,
-  contentWidth,
-  columns,
-  gridGap,
   FilterHeaderComponent,
   FilterPanelComponent,
   filterPanel,
@@ -107,10 +103,6 @@ export function WishlistList({
   };
   wishlists: Wishlist[];
   filtersActive: boolean;
-  cardWidth: number;
-  contentWidth: number;
-  columns: number;
-  gridGap: number;
   FilterHeaderComponent: React.ReactElement;
   /** A `SlideOutFilterPanel` shown under the filter row inside the pinned header. */
   FilterPanelComponent?: React.ReactElement;
@@ -128,6 +120,12 @@ export function WishlistList({
   const { activeTargetId, requestMeasure } = useUserGuideTargetRegistration();
   const { paddingTop, onHeaderLayout } = usePinnedListHeaderPadding();
   const paddingBottom = useTabBarContentPadding();
+  const { contentWidth, contentStyle, gridGap, columns, cardWidth } = useContentLayout({
+    maxWidth: 1200,
+    minCardWidth: 320,
+    maxColumns: 3,
+    gaps: FEED_GRID_GAPS,
+  });
   const listRef = React.useRef<FlashListRef<WishlistListRow>>(null);
   const visibleIds = React.useMemo(() => wishlists.map((wishlist) => wishlist.id), [wishlists]);
   const { exitingIds, removedIds } = useListCardRemoval(
@@ -148,8 +146,8 @@ export function WishlistList({
     [query.isLoading, rows],
   );
   const listExtraData = React.useMemo(
-    () => ({ cardWidth, contentWidth, exitingIds, gridGap }),
-    [cardWidth, contentWidth, exitingIds, gridGap],
+    () => ({ cardWidth, contentStyle, exitingIds, gridGap }),
+    [cardWidth, contentStyle, exitingIds, gridGap],
   );
   const contentContainerStyle = React.useMemo(
     () => ({ paddingTop, paddingBottom }),
@@ -157,14 +155,7 @@ export function WishlistList({
   );
   const renderRow = React.useCallback(
     ({ item, index }: { item: WishlistListRow; index: number }) => (
-      <View
-        className="flex-row"
-        style={{
-          alignSelf: "center",
-          gap: gridGap,
-          width: contentWidth,
-        }}
-      >
+      <View className="flex-row" style={[contentStyle, { gap: gridGap }]}>
         {item.map((entry, entryIndex) => {
           const isFirstWishlistCard = index === 0 && entryIndex === 0;
           const card = (
@@ -200,7 +191,7 @@ export function WishlistList({
         })}
       </View>
     ),
-    [cardWidth, contentWidth, exitingIds, gridGap, onOpenSheet, completeOpenDetailStep],
+    [cardWidth, contentStyle, exitingIds, gridGap, onOpenSheet, completeOpenDetailStep],
   );
 
   return (
@@ -209,13 +200,13 @@ export function WishlistList({
         onLayout={onHeaderLayout}
         panel={
           FilterPanelComponent ? (
-            <View className="max-w-300 self-center" style={{ width: contentWidth }}>
+            <View className="max-w-300" style={{ alignSelf: "center", width: contentWidth }}>
               {FilterPanelComponent}
             </View>
           ) : undefined
         }
       >
-        <View className="max-w-300 self-center" style={{ width: contentWidth }}>
+        <View className="max-w-300" style={{ alignSelf: "center", width: contentWidth }}>
           {FilterHeaderComponent}
         </View>
       </PinnedListHeader>
@@ -238,13 +229,13 @@ export function WishlistList({
             {filterPanel ? (
               <SlideOutSpacer progress={filterPanel.progress} height={filterPanel.height} />
             ) : null}
-            <View className="max-w-300 self-center pb-4" style={{ width: contentWidth }}>
+            <View className="max-w-300 pb-4" style={contentStyle}>
               {ListHeaderComponent}
             </View>
           </>
         }
         ListFooterComponent={
-          <View className="gap-5" style={{ alignSelf: "center", width: contentWidth }}>
+          <View className="gap-5" style={contentStyle}>
             {query.isLoading ? <CardGridSkeleton cardWidth={cardWidth} gridGap={gridGap} /> : null}
             {query.isError ? (
               <InlineState width={contentWidth} message={t("Failed to load wishlists.")} />
@@ -293,8 +284,9 @@ type StatEntry = {
   icon: LucideIcon;
 };
 
-export function WishlistListStatsRow({ contentWidth }: { contentWidth: number }) {
+export function WishlistListStatsRow() {
   const { fontScale } = useWindowDimensions();
+  const { contentWidth } = useContentLayout({ maxWidth: 1200 });
   const { data, isError, isLoading } = useMyStatistics();
   const t = useGT();
   const reducedMotion = useReducedMotion();

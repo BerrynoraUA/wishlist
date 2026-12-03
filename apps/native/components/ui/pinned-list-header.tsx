@@ -44,7 +44,8 @@ export function usePinnedListHeaderPadding(estimatedRows = 1) {
  * Bar pinned above a scrolling list, Telegram-style top tabs. It overlays the list
  * (which scrolls underneath). Where liquid glass is supported there is no bar: the
  * controls float on their own glass and the list fades out under them, like the
- * iOS 26 scroll edge effect. Elsewhere it gets a solid themed background.
+ * iOS 26 scroll edge effect. Elsewhere it gets a solid themed background. The
+ * background runs edge to edge; the content stays inside the horizontal safe area.
  */
 export function PinnedListHeader({
   contentWidth,
@@ -66,7 +67,10 @@ export function PinnedListHeader({
   const insets = useSafeAreaInsets();
 
   return (
-    <View className="absolute inset-x-0 top-0 z-10">
+    <View
+      className="absolute inset-x-0 top-0 z-10"
+      style={{ paddingLeft: insets.left, paddingRight: insets.right }}
+    >
       {/* Both run past the header by the list's top gap, so they clear content at rest. */}
       {HAS_LIQUID_GLASS ? (
         <View

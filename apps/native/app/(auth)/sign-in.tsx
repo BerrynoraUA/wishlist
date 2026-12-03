@@ -60,7 +60,7 @@ export default function SignInScreen() {
       <HeroStatusBar />
       <AuthGiftWrapBackground variant="sign-in" />
       <View
-        className="flex-1 justify-center px-7"
+        className="flex-1 justify-center px-safe-offset-7"
         style={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}
       >
         <View className="w-full max-w-105 self-center">

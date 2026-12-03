@@ -53,7 +53,7 @@ import {
   updateItemIfSelected,
 } from "@/lib/items";
 import { isNotFoundError } from "@/lib/errors";
-import { chunkRows, useFloatingBackButtonContentPadding } from "@/lib/layout";
+import { chunkRows, useContentLayout, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import { AnimatedListCard, useListCardRemoval } from "@/lib/card-motion";
 import type { Item } from "@wishlist/backend/types/item";
 import type { FlashListRef } from "@shopify/flash-list";
@@ -61,7 +61,7 @@ import { WishlistVisibility, type Wishlist } from "@wishlist/backend/types/wishl
 import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { CardGridSkeleton, DetailSkeleton } from "@/components/ui/list-skeletons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -93,7 +93,6 @@ export default function WishlistDetailScreen() {
   const { isGated, openPaywall } = useProGate();
   const insets = useSafeAreaInsets();
   const paddingBottom = useFloatingBackButtonContentPadding();
-  const { width } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const rawId = Array.isArray(id) ? (id[0] ?? "") : (id ?? "");
   const wishlistId = rawId === "index" ? "" : rawId;
@@ -185,10 +184,11 @@ export default function WishlistDetailScreen() {
   } = useScrollChrome(heroHeight - insets.top);
   const filtersActive = wishlistItemFilterBarHasActiveFilters(filters);
   const hasAnyItems = (wishlist?.items_count ?? 0) > 0;
-  const contentWidth = Math.min(width - 32, 1200);
-  const gridGap = width >= 768 ? 18 : 14;
-  const columns = width >= 820 ? 2 : 1;
-  const cardWidth = columns === 2 ? (contentWidth - gridGap) / 2 : contentWidth;
+  const { contentWidth, contentStyle, gridGap, columns, cardWidth } = useContentLayout({
+    maxWidth: 1200,
+    minCardWidth: 250,
+    maxColumns: 4,
+  });
   const showDiscountBadge = !canEditWishlist && Boolean(friendshipQuery.data);
   const listRef = React.useRef<FlashListRef<WishlistItemListRow>>(null);
   const visibleItemIds = React.useMemo(() => items.map((item) => item.id), [items]);
@@ -210,8 +210,8 @@ export default function WishlistDetailScreen() {
     [itemRows, itemsQuery.isLoading],
   );
   const listExtraData = React.useMemo(
-    () => ({ cardWidth, contentWidth, exitingIds, gridGap }),
-    [cardWidth, contentWidth, exitingIds, gridGap],
+    () => ({ cardWidth, contentStyle, exitingIds, gridGap }),
+    [cardWidth, contentStyle, exitingIds, gridGap],
   );
   const contentContainerStyle = React.useMemo(() => ({ paddingBottom }), [paddingBottom]);
 
@@ -328,11 +328,10 @@ export default function WishlistDetailScreen() {
               : undefined
           }
           manageAccessLocked={isGated}
-          topInset={insets.top}
         />
       </View>
       <View className="z-2 bg-bg pb-4 pt-4">
-        <View className="max-w-300 self-center" style={{ width: contentWidth }}>
+        <View className="max-w-300" style={contentStyle}>
           <WishlistItemFilterBar
             filters={filters}
             itemsCount={wishlist.items_count ?? 0}
@@ -349,14 +348,7 @@ export default function WishlistDetailScreen() {
 
   const renderItemRow = React.useCallback(
     ({ item }: { item: WishlistItemListRow }) => (
-      <View
-        className="flex-row"
-        style={{
-          alignSelf: "center",
-          gap: gridGap,
-          width: contentWidth,
-        }}
-      >
+      <View className="flex-row" style={[contentStyle, { gap: gridGap }]}>
         {item.map((entry) => (
           <AnimatedListCard
             kind="item"
@@ -397,7 +389,7 @@ export default function WishlistDetailScreen() {
     [
       canEditWishlist,
       cardWidth,
-      contentWidth,
+      contentStyle,
       currentUser.data,
       exitingIds,
       gridGap,
@@ -428,8 +420,10 @@ export default function WishlistDetailScreen() {
       <Stack.Screen options={{ title: wishlist?.title ?? t("Wishlist") }} />
       <View ref={screenRef} collapsable={false} className="flex-1 bg-bg">
         {wishlistQuery.isLoading ? (
-          <View className="flex-1 px-4" style={{ paddingTop: insets.top + 24 }}>
-            <DetailSkeleton width={contentWidth} />
+          <View className="flex-1" style={{ paddingTop: insets.top + 24 }}>
+            <View style={contentStyle}>
+              <DetailSkeleton width={contentWidth} />
+            </View>
           </View>
         ) : wishlistQuery.isError || !wishlist ? (
           <View className="flex-1 justify-center px-4">
@@ -473,10 +467,7 @@ export default function WishlistDetailScreen() {
             isLoadingMore={itemsQuery.isFetchingNextPage}
             ListHeaderComponent={listHeader}
             ListFooterComponent={
-              <View
-                className="gap-5"
-                style={{ alignSelf: "center", maxWidth: 1200, width: contentWidth }}
-              >
+              <View className="gap-5" style={contentStyle}>
                 {itemsQuery.isLoading ? (
                   <CardGridSkeleton cardWidth={cardWidth} gridGap={gridGap} />
                 ) : null}

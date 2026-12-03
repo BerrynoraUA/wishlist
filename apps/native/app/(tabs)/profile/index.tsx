@@ -167,7 +167,8 @@ export default function ProfileScreen() {
           <ScrollView
             className="flex-1"
             contentContainerStyle={{
-              paddingHorizontal: 16,
+              paddingLeft: insets.left + 16,
+              paddingRight: insets.right + 16,
               paddingTop: insets.top + 24,
               paddingBottom: contentBottomPadding,
             }}

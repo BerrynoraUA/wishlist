@@ -403,7 +403,7 @@ export default function EmailAuthScreen() {
           scrollEventThrottle={16}
         >
           <View ref={scrollContentRef} collapsable={false} className="relative min-h-full flex-1">
-            <View className="min-h-full flex-1 px-5 py-safe-offset-5">
+            <View className="min-h-full flex-1 px-safe-offset-5 py-safe-offset-5">
               <View
                 className="flex-1 justify-center"
                 style={{ paddingBottom: keyboardVisible ? 16 : backButtonClearance }}

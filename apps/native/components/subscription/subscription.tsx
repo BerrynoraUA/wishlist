@@ -210,7 +210,11 @@ export function Subscription({
         <View className="absolute inset-0 bg-black/10" />
         <View
           className="flex-1 justify-between"
-          style={{ paddingBottom: Math.max(insets.bottom, 24) }}
+          style={{
+            paddingBottom: Math.max(insets.bottom, 24),
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          }}
         >
           <View
             className="flex-row items-center justify-between px-6"

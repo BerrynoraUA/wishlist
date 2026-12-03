@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/slide-out-filter-panel";
 import { StyledFlashList } from "@/components/ui/styled-flash-list";
 import { useUserGuideTargetRegistration } from "@/components/user-guide/user-guide-provider";
-import { useFloatingBackButtonContentPadding } from "@/lib/layout";
+import { chunkRows, useContentLayout, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import { useDiscoverFeed } from "@/hooks/use-discover-feed";
 import { useToggleItemBought, useToggleItemReservation } from "@/hooks/use-items";
 import {
@@ -36,14 +36,14 @@ import type { Item } from "@wishlist/backend/types/item";
 import { Stack } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { type TextInput, View, useWindowDimensions } from "react-native";
+import { type TextInput, View } from "react-native";
 import { resetFilters } from "@/lib/reset-filters";
 import { CardGridSkeleton } from "@/components/ui/list-skeletons";
 
 type DiscoverRow =
   | DiscoverSectionType
   | { id: "discover-intro"; type: "discover-intro" }
-  | { id: string; type: "reserved-item"; source: ReservedItem };
+  | { id: string; type: "reserved-row"; sources: ReservedItem[] };
 
 const DISCOVER_INTRO_ROW = { id: "discover-intro", type: "discover-intro" } as const;
 
@@ -63,7 +63,6 @@ type SelectedDiscoverItem = {
 export default function DiscoverScreen() {
   const t = useGT();
   const { user } = useAuth();
-  const { width } = useWindowDimensions();
   const feed = useDiscoverFeed();
   const searchInputRef = React.useRef<TextInput>(null);
   const priceMinInputRef = React.useRef<TextInput>(null);
@@ -82,12 +81,14 @@ export default function DiscoverScreen() {
   const paddingBottom = useFloatingBackButtonContentPadding();
   const { backButtonHidden, onScroll: onChromeScroll } = useScrollChrome();
 
-  const contentWidth = Math.min(width - 32, 900);
-  const gridGap = width >= 768 ? 18 : 14;
+  // Reserved / purchased items scroll down in a grid: one card per row on phones.
+  const { contentWidth, contentStyle, gridGap, columns, cardWidth } = useContentLayout({
+    maxWidth: 900,
+    minCardWidth: 250,
+    maxColumns: 3,
+  });
   // Sections scroll horizontally, so cards are sized to show ~1.5 per screen as a scroll hint.
   const sectionCardWidth = Math.min(300, Math.max(200, contentWidth * 0.62));
-  // Reserved / purchased are a single column: one full-width card per row, scrolling down.
-  const reservedCardWidth = contentWidth;
 
   function handleToggleSelectedReservation(itemId: string) {
     if (!selection || selection.item.id !== itemId || !user?.id) return;
@@ -152,14 +153,14 @@ export default function DiscoverScreen() {
   const rows = React.useMemo<DiscoverRow[]>(() => {
     const contentRows: DiscoverRow[] = feed.sectionTab
       ? feed.activeSections
-      : feed.activeItems.map((source) => ({
-          id: source.item_id,
-          type: "reserved-item",
-          source,
+      : chunkRows(feed.activeItems, columns).map((sources) => ({
+          id: sources.map((source) => source.item_id).join(":"),
+          type: "reserved-row",
+          sources,
         }));
 
     return [DISCOVER_INTRO_ROW, ...contentRows];
-  }, [feed.activeItems, feed.activeSections, feed.sectionTab]);
+  }, [columns, feed.activeItems, feed.activeSections, feed.sectionTab]);
 
   const upcomingEvents = feed.upcomingQuery.data;
   const upcomingLoading = feed.upcomingQuery.isLoading;
@@ -168,10 +169,11 @@ export default function DiscoverScreen() {
   const currentUserId = user?.id;
   const listExtraData = React.useMemo(
     () => ({
-      contentWidth,
+      cardWidth,
+      columns,
+      contentStyle,
       gridGap,
       sectionCardWidth,
-      reservedCardWidth,
       upcomingEvents,
       upcomingLoading,
       upcomingError,
@@ -179,10 +181,11 @@ export default function DiscoverScreen() {
       currentUserId,
     }),
     [
-      contentWidth,
+      cardWidth,
+      columns,
+      contentStyle,
       gridGap,
       sectionCardWidth,
-      reservedCardWidth,
       upcomingEvents,
       upcomingLoading,
       upcomingError,
@@ -199,7 +202,7 @@ export default function DiscoverScreen() {
     ({ item }: { item: DiscoverRow }) => {
       if ("type" in item && item.type === "discover-intro") {
         return (
-          <View className="pb-4" style={{ alignSelf: "center", width: contentWidth }}>
+          <View className="pb-4" style={contentStyle}>
             <UpcomingEventsCard
               events={upcomingEvents ?? []}
               isLoading={upcomingLoading}
@@ -209,13 +212,13 @@ export default function DiscoverScreen() {
         );
       }
 
-      if ("type" in item && item.type === "reserved-item") {
+      if ("type" in item && item.type === "reserved-row") {
         return (
-          <View style={{ alignSelf: "center", width: contentWidth }}>
+          <View style={contentStyle}>
             <ReservedItemsGrid
-              items={[item.source]}
-              columns={1}
-              cardWidth={reservedCardWidth}
+              items={item.sources}
+              columns={columns}
+              cardWidth={cardWidth}
               gridGap={gridGap}
               currentUserId={currentUserId}
               purchased={purchased}
@@ -226,7 +229,7 @@ export default function DiscoverScreen() {
       }
 
       return (
-        <View style={{ alignSelf: "center", width: contentWidth }}>
+        <View style={contentStyle}>
           <DiscoverSection
             section={item}
             cardWidth={sectionCardWidth}
@@ -240,12 +243,13 @@ export default function DiscoverScreen() {
       );
     },
     [
-      contentWidth,
+      cardWidth,
+      columns,
+      contentStyle,
       currentUserId,
       gridGap,
       openItem,
       purchased,
-      reservedCardWidth,
       sectionCardWidth,
       upcomingError,
       upcomingEvents,
@@ -325,7 +329,7 @@ export default function DiscoverScreen() {
         getItemType={getRowType}
         ListHeaderComponent={<SlideOutSpacer progress={filtersProgress} height={filtersHeight} />}
         ListFooterComponent={
-          <View className="gap-4 self-center" style={{ width: contentWidth }}>
+          <View className="gap-4" style={contentStyle}>
             {feed.activeQuery.isLoading ? (
               <CardGridSkeleton cardWidth={sectionCardWidth} gridGap={gridGap} />
             ) : null}

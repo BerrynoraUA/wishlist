@@ -25,6 +25,15 @@ vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ t
 vi.mock("gt-react-native", () => ({ useGT: () => (text: string) => text }));
 vi.mock("@/lib/layout", () => ({
   useFloatingBackButtonContentPadding: () => 0,
+  useContentLayout: () => ({
+    insetLeft: 0,
+    insetRight: 0,
+    contentWidth: 368,
+    contentStyle: { alignSelf: "center", width: 368 },
+    gridGap: 14,
+    columns: 1,
+    cardWidth: 368,
+  }),
   chunkRows: () => [],
 }));
 vi.mock("@/api/share", () => ({}));
