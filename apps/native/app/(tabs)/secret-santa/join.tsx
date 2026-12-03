@@ -2,6 +2,7 @@ import { InlineState } from "@/components/shared/inline-state";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { useJoinSecretSantaEvent } from "@/hooks/use-secret-santa";
+import { useHorizontalSafeArea } from "@/lib/layout";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
@@ -10,6 +11,7 @@ import { ActivityIndicator, View } from "react-native";
 export default function SecretSantaJoinScreen() {
   const t = useGT();
   const router = useRouter();
+  const horizontal = useHorizontalSafeArea();
   const params = useLocalSearchParams<{ event?: string }>();
   const eventId = String(params.event ?? "");
   const join = useJoinSecretSantaEvent();
@@ -31,7 +33,10 @@ export default function SecretSantaJoinScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("Secret Santa") }} />
-      <View className="flex-1 items-center justify-center gap-4 bg-bg p-6">
+      <View
+        className="flex-1 items-center justify-center gap-4 bg-bg py-6"
+        style={{ paddingLeft: horizontal.left + 24, paddingRight: horizontal.right + 24 }}
+      >
         {eventId && join.isError ? (
           <>
             <InlineState message={t("Could not join this event.")} />

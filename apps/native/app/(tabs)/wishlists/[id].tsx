@@ -184,11 +184,12 @@ export default function WishlistDetailScreen() {
   } = useScrollChrome(heroHeight - insets.top);
   const filtersActive = wishlistItemFilterBarHasActiveFilters(filters);
   const hasAnyItems = (wishlist?.items_count ?? 0) > 0;
-  const { contentWidth, contentStyle, gridGap, columns, cardWidth } = useContentLayout({
-    maxWidth: 1200,
-    minCardWidth: 250,
-    maxColumns: 4,
-  });
+  const { contentWidth, contentStyle, gridGap, columns, cardWidth, insetLeft, insetRight } =
+    useContentLayout({
+      maxWidth: 1200,
+      minCardWidth: 250,
+      maxColumns: 4,
+    });
   const showDiscountBadge = !canEditWishlist && Boolean(friendshipQuery.data);
   const listRef = React.useRef<FlashListRef<WishlistItemListRow>>(null);
   const visibleItemIds = React.useMemo(() => items.map((item) => item.id), [items]);
@@ -426,7 +427,10 @@ export default function WishlistDetailScreen() {
             </View>
           </View>
         ) : wishlistQuery.isError || !wishlist ? (
-          <View className="flex-1 justify-center px-4">
+          <View
+            className="flex-1 justify-center"
+            style={{ paddingLeft: insetLeft + 16, paddingRight: insetRight + 16 }}
+          >
             {wishlistQuery.isError && !isNotFoundError(wishlistQuery.error) ? (
               <InlineState
                 message={t("Couldn't load this wishlist. Check your connection.")}
