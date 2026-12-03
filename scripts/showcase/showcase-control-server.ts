@@ -6,12 +6,12 @@ import * as NodeURL from "node:url";
 import sharp from "sharp";
 
 import {
-  isShowcaseAppScene,
+  isShowcasePage,
   SHOWCASE_CONTROL_PORT,
   SHOWCASE_ITEM_LINK_URL,
   SHOWCASE_SCRAPED_PRODUCT,
   SHOWCASE_SHOP_PAGE_PATH,
-  type ShowcaseAppScene,
+  type ShowcasePage,
 } from "../../packages/backend/supabase/showcase/constants.ts";
 
 const ASSETS_ROOT = NodePath.resolve(
@@ -34,9 +34,9 @@ export interface ShowcaseControlServer {
    */
   beginDevice(): void;
   /** Ask the app to navigate to a scene and forget any previous readiness. */
-  requestScene(scene: ShowcaseAppScene): void;
+  requestScene(scene: ShowcasePage): void;
   /** Resolves once the app reports that scene is rendered and idle. */
-  waitForScene(scene: ShowcaseAppScene, timeoutMs?: number): Promise<void>;
+  waitForScene(scene: ShowcasePage, timeoutMs?: number): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -217,8 +217,8 @@ export function buildShowcaseShopPage(): string {
 export async function startShowcaseControlServer(
   port = SHOWCASE_CONTROL_PORT,
 ): Promise<ShowcaseControlServer> {
-  let requestedScene: ShowcaseAppScene | null = null;
-  let readyScene: ShowcaseAppScene | null = null;
+  let requestedScene: ShowcasePage | null = null;
+  let readyScene: ShowcasePage | null = null;
   let activeClient: string | null = null;
   const seenClients = new Set<string>();
 
@@ -251,7 +251,7 @@ export async function startShowcaseControlServer(
           const client = typeof payload.client === "string" ? payload.client : null;
           noteClient(client);
           // Only the app this capture launched may answer for it.
-          if (client !== null && client === activeClient && isShowcaseAppScene(payload.scene)) {
+          if (client !== null && client === activeClient && isShowcasePage(payload.scene)) {
             readyScene = payload.scene;
           }
         } catch {

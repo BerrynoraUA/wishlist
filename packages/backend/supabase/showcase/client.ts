@@ -102,7 +102,7 @@ function recordCreatedItem(payload: Row): Row {
 }
 
 /**
- * Only the RPCs the four capture scenes reach are answered by name. Anything else
+ * Only the RPCs the capture pages reach are answered by name. Anything else
  * resolves empty, which keeps an unrelated screen from erroring mid-run.
  */
 const RPC_HANDLERS: Record<string, (params: Params) => unknown> = {
@@ -126,6 +126,9 @@ const RPC_HANDLERS: Record<string, (params: Params) => unknown> = {
   // switch from erroring rather than rendering an empty state.
   get_reserved_items_by_me: () => [],
   get_my_bought_items: () => [],
+  // A friend's profile in the layout-review pages. The fixtures own no wishlists for a
+  // friend, so it lists the owner's rather than rendering an empty profile.
+  get_friend_wishlists: (params) => page(SHOWCASE_WISHLISTS, params),
   get_friends: (params) => page(SHOWCASE_FRIENDS, params),
   get_incoming_friend_requests_with_details: (params) => page(SHOWCASE_INCOMING_REQUESTS, params),
   get_outgoing_friend_requests_with_details: () => [],

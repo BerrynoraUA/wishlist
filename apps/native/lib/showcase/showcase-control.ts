@@ -1,7 +1,7 @@
 import {
-  isShowcaseAppScene,
+  isShowcasePage,
   SHOWCASE_CONTROL_ORIGIN,
-  type ShowcaseAppScene,
+  type ShowcasePage,
   type ShowcaseOverlay,
 } from "@wishlist/backend/supabase/showcase/constants";
 
@@ -47,17 +47,17 @@ export function readShowcaseOverlay(): ShowcaseOverlay | null {
  * no native code and reaches the iOS Simulator and the Android emulator identically
  * through `adb reverse` / the simulator's shared loopback.
  */
-export async function readRequestedShowcaseScene(): Promise<ShowcaseAppScene | null> {
+export async function readRequestedShowcaseScene(): Promise<ShowcasePage | null> {
   const response = await fetch(
     `${SHOWCASE_CONTROL_ORIGIN}/scene?client=${encodeURIComponent(SHOWCASE_CLIENT_ID)}`,
   );
   if (!response.ok) return null;
   const payload: unknown = await response.json();
   const scene = (payload as { scene?: unknown } | null)?.scene;
-  return isShowcaseAppScene(scene) ? scene : null;
+  return isShowcasePage(scene) ? scene : null;
 }
 
-export async function markShowcaseSceneReady(scene: ShowcaseAppScene): Promise<boolean> {
+export async function markShowcaseSceneReady(scene: ShowcasePage): Promise<boolean> {
   const response = await fetch(`${SHOWCASE_CONTROL_ORIGIN}/ready`, {
     method: "POST",
     headers: { "content-type": "application/json" },
