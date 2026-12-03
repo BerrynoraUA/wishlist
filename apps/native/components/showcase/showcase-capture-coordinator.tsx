@@ -52,7 +52,9 @@ function ActiveShowcaseCaptureCoordinator() {
 
     const poll = async () => {
       const next = await readShowcaseRequest().catch(() => null);
-      if (!cancelled && next) setRequest((current) => (current?.id === next.id ? current : next));
+      // Polls overlap, so a slow response can carry an older request. Ids only grow.
+      if (!cancelled && next)
+        setRequest((current) => (current && current.id >= next.id ? current : next));
     };
 
     void poll();

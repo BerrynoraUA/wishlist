@@ -941,15 +941,16 @@ async function captureAndroidShare(
 }
 
 async function androidScreencap(serial: string): Promise<Buffer> {
-  return await new Promise<Buffer>((resolve, reject) => {
+  const output = await new Promise<Buffer>((resolve, reject) => {
     NodeChildProcess.execFile(
       androidSdkTool("platform-tools/adb"),
       ["-s", serial, "exec-out", "screencap", "-p"],
       { cwd: REPO_ROOT, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
-      (error, stdout) =>
-        error ? reject(error) : resolve(pngFromScreencap(stdout as unknown as Buffer)),
+      (error, stdout) => (error ? reject(error) : resolve(stdout as unknown as Buffer)),
     );
   });
+  // Parsed outside the callback so a bad capture rejects into the runner's cleanup.
+  return pngFromScreencap(output);
 }
 
 async function runningAndroidAvds(): Promise<ReadonlyMap<string, string>> {
