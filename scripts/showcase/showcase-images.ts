@@ -10,9 +10,21 @@ export interface PngMetadata {
   readonly hasAlpha: boolean;
 }
 
+const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+/**
+ * `adb exec-out screencap -p` on a multi-display emulator (a foldable) prints a text
+ * warning to stdout ahead of the image. The first display it then picks is the one the
+ * current fold pose shows, so the image itself is right once the text is dropped.
+ */
+export function pngFromScreencap(output: Buffer): Buffer {
+  const start = output.indexOf(PNG_SIGNATURE);
+  if (start < 0) throw new Error(`screencap returned no PNG: ${output.subarray(0, 200)}`);
+  return output.subarray(start);
+}
+
 export function readPngMetadata(bytes: Uint8Array): PngMetadata {
-  const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
-  if (bytes.byteLength < 26 || !pngSignature.every((value, index) => bytes[index] === value)) {
+  if (bytes.byteLength < 26 || !PNG_SIGNATURE.every((value, index) => bytes[index] === value)) {
     throw new Error("Captured file is not a valid PNG.");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

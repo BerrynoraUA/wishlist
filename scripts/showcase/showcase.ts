@@ -22,6 +22,7 @@ import { renderFeatureGraphic, validateFeatureGraphic } from "./showcase-feature
 import { renderFramedScreenshot } from "./showcase-frames.ts";
 import {
   normalizeStorePng,
+  pngFromScreencap,
   validateStoreAsset,
   validateStoreAssetCount,
 } from "./showcase-images.ts";
@@ -945,7 +946,8 @@ async function androidScreencap(serial: string): Promise<Buffer> {
       androidSdkTool("platform-tools/adb"),
       ["-s", serial, "exec-out", "screencap", "-p"],
       { cwd: REPO_ROOT, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
-      (error, stdout) => (error ? reject(error) : resolve(stdout as unknown as Buffer)),
+      (error, stdout) =>
+        error ? reject(error) : resolve(pngFromScreencap(stdout as unknown as Buffer)),
     );
   });
 }

@@ -81,6 +81,19 @@ export function isShowcasePage(value: unknown): value is ShowcasePage {
 }
 
 /**
+ * One request from the capture runner. The id is new on every request, also across
+ * runner restarts, so asking again for the page already on screen still gets a fresh
+ * readiness report.
+ */
+export type ShowcaseRequest = { scene: ShowcasePage; id: number };
+
+export function parseShowcaseRequest(value: unknown): ShowcaseRequest | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { scene, id } = value as { scene?: unknown; id?: unknown };
+  return isShowcasePage(scene) && typeof id === "number" ? { scene, id } : null;
+}
+
+/**
  * The runner reverses this port onto both the simulator and the emulator, so the app
  * always reaches the control channel at 127.0.0.1 regardless of platform.
  */

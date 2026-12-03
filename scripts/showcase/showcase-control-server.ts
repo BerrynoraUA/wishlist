@@ -6,12 +6,13 @@ import * as NodeURL from "node:url";
 import sharp from "sharp";
 
 import {
-  isShowcasePage,
+  parseShowcaseRequest,
   SHOWCASE_CONTROL_PORT,
   SHOWCASE_ITEM_LINK_URL,
   SHOWCASE_SCRAPED_PRODUCT,
   SHOWCASE_SHOP_PAGE_PATH,
   type ShowcasePage,
+  type ShowcaseRequest,
 } from "../../packages/backend/supabase/showcase/constants.ts";
 
 const ASSETS_ROOT = NodePath.resolve(
@@ -217,8 +218,10 @@ export function buildShowcaseShopPage(): string {
 export async function startShowcaseControlServer(
   port = SHOWCASE_CONTROL_PORT,
 ): Promise<ShowcaseControlServer> {
-  let requestedScene: ShowcasePage | null = null;
-  let readyScene: ShowcasePage | null = null;
+  // Seeded from the clock so a restarted runner never repeats an id the app still holds.
+  let nextRequestId = Date.now();
+  let requested: ShowcaseRequest | null = null;
+  let readyId: number | null = null;
   let activeClient: string | null = null;
   const seenClients = new Set<string>();
 
@@ -239,7 +242,7 @@ export async function startShowcaseControlServer(
     if (request.method === "GET" && url.pathname === "/scene") {
       noteClient(url.searchParams.get("client"));
       response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify({ scene: requestedScene }));
+      response.end(JSON.stringify(requested));
       return;
     }
     if (request.method === "POST" && url.pathname === "/ready") {
@@ -247,12 +250,14 @@ export async function startShowcaseControlServer(
       request.on("data", (chunk) => (body += String(chunk)));
       request.on("end", () => {
         try {
-          const payload = JSON.parse(body) as { scene?: unknown; client?: unknown };
-          const client = typeof payload.client === "string" ? payload.client : null;
+          const payload: unknown = JSON.parse(body);
+          const rawClient = (payload as { client?: unknown } | null)?.client;
+          const client = typeof rawClient === "string" ? rawClient : null;
           noteClient(client);
-          // Only the app this capture launched may answer for it.
-          if (client !== null && client === activeClient && isShowcasePage(payload.scene)) {
-            readyScene = payload.scene;
+          const report = parseShowcaseRequest(payload);
+          // Only the app this capture launched may answer, and only for the current request.
+          if (report && client !== null && client === activeClient && report.id === requested?.id) {
+            readyId = report.id;
           }
         } catch {
           // A malformed report just leaves the scene un-ready until the app retries.
@@ -310,16 +315,16 @@ export async function startShowcaseControlServer(
   return {
     beginDevice() {
       activeClient = null;
-      readyScene = null;
+      readyId = null;
     },
     requestScene(scene) {
-      requestedScene = scene;
-      readyScene = null;
+      requested = { scene, id: nextRequestId++ };
+      readyId = null;
     },
     async waitForScene(scene, timeoutMs = 180_000) {
       const deadline = Date.now() + timeoutMs;
       while (Date.now() < deadline) {
-        if (readyScene === scene) return;
+        if (requested?.scene === scene && readyId === requested.id) return;
         await new Promise((resolve) => setTimeout(resolve, 250));
       }
       throw new Error(

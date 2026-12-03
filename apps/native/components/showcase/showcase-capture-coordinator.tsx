@@ -1,7 +1,7 @@
 import { useAppReady } from "@/components/splash/animated-splash";
 import {
-  markShowcaseSceneReady,
-  readRequestedShowcaseScene,
+  markShowcaseRequestReady,
+  readShowcaseRequest,
   requestShowcaseOverlay,
   SHOWCASE_ENABLED,
 } from "@/lib/showcase/showcase-control";
@@ -14,6 +14,7 @@ import {
   showcaseSceneOverlay,
   showcaseSceneRoute,
   type ShowcasePage,
+  type ShowcaseRequest,
 } from "@wishlist/backend/supabase/showcase/constants";
 import { useIsFetching } from "@tanstack/react-query";
 import { usePathname, useRouter } from "expo-router";
@@ -43,15 +44,15 @@ function ActiveShowcaseCaptureCoordinator() {
   const { session, signOut } = useAuth();
   const appReady = useAppReady();
   const fetchingCount = useIsFetching();
-  const [requestedScene, setRequestedScene] = React.useState<ShowcasePage | null>(null);
+  const [request, setRequest] = React.useState<ShowcaseRequest | null>(null);
   const [readyScene, setReadyScene] = React.useState<ShowcasePage | null>(null);
 
   React.useEffect(() => {
     let cancelled = false;
 
     const poll = async () => {
-      const scene = await readRequestedShowcaseScene().catch(() => null);
-      if (!cancelled && scene) setRequestedScene(scene);
+      const next = await readShowcaseRequest().catch(() => null);
+      if (!cancelled && next) setRequest((current) => (current?.id === next.id ? current : next));
     };
 
     void poll();
@@ -62,6 +63,7 @@ function ActiveShowcaseCaptureCoordinator() {
     };
   }, []);
 
+  const requestedScene = request?.scene ?? null;
   const onRequestedRoute = requestedScene
     ? showcaseSceneMatchesPathname(requestedScene, pathname)
     : false;
@@ -93,7 +95,7 @@ function ActiveShowcaseCaptureCoordinator() {
   const settled = sessionMatches && appReady && onRequestedRoute && fetchingCount === 0;
 
   React.useEffect(() => {
-    if (!requestedScene || !settled) {
+    if (!request || !settled) {
       setReadyScene(null);
       return;
     }
@@ -107,10 +109,10 @@ function ActiveShowcaseCaptureCoordinator() {
     const settleTimer = setTimeout(() => {
       renderFrame = requestAnimationFrame(() => {
         readyFrame = requestAnimationFrame(() => {
-          void retryShowcaseOperation(() => markShowcaseSceneReady(requestedScene), {
+          void retryShowcaseOperation(() => markShowcaseRequestReady(request), {
             isCancelled: () => cancelled,
           });
-          if (!cancelled) setReadyScene(requestedScene);
+          if (!cancelled) setReadyScene(request.scene);
         });
       });
     }, SETTLE_DELAY_MS);
@@ -121,7 +123,7 @@ function ActiveShowcaseCaptureCoordinator() {
       if (renderFrame !== null) cancelAnimationFrame(renderFrame);
       if (readyFrame !== null) cancelAnimationFrame(readyFrame);
     };
-  }, [requestedScene, settled]);
+  }, [request, settled]);
 
   if (!readyScene) return null;
 
