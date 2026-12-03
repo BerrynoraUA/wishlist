@@ -53,15 +53,27 @@ describe("hasInvalidOptionalPrice", () => {
 describe("owner reservation spoilers", () => {
   const owner = "owner";
   const hidden = (status: number, reservedBy: string | null) =>
-    getItemReservationState({ status, reservedBy, currentUserId: owner, hideOthersReservation: true });
+    getItemReservationState({
+      status,
+      reservedBy,
+      currentUserId: owner,
+      hideOthersReservation: true,
+    });
 
   it("looks the same to the owner whether or not a friend reserved or bought it", () => {
     const free = hidden(0, null);
+    expect(free).toMatchObject({ canToggleReservation: false, canToggleBought: false });
     expect(hidden(1, "friend")).toEqual(free);
     expect(hidden(2, "friend")).toEqual(free);
+    expect(hidden(2, null)).toEqual(free);
   });
 
   it("still shows the owner their own reservation", () => {
-    expect(hidden(1, owner)).toMatchObject({ isReserved: true, reservedByMe: true });
+    expect(hidden(1, owner)).toMatchObject({
+      isReserved: true,
+      reservedByMe: true,
+      canToggleReservation: true,
+      canToggleBought: true,
+    });
   });
 });

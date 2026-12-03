@@ -67,6 +67,7 @@ export function WishlistItemDetailSheet({
   currentUserId,
   isOwner,
   showOwnerReservation = false,
+  hideOthersReservation,
   reservedByName,
   reservePending,
   boughtPending,
@@ -81,6 +82,7 @@ export function WishlistItemDetailSheet({
   currentUserId: string;
   isOwner: boolean;
   showOwnerReservation?: boolean;
+  hideOthersReservation: boolean;
   reservedByName?: string | null;
   reservePending?: boolean;
   boughtPending?: boolean;
@@ -109,7 +111,7 @@ export function WishlistItemDetailSheet({
     status: selectedItem.status,
     reservedBy: selectedItem.reserved_by,
     currentUserId,
-    hideOthersReservation: isOwner && !showOwnerReservation,
+    hideOthersReservation,
   });
   const reservationLabel = buildReservationLabel(
     {
@@ -119,8 +121,8 @@ export function WishlistItemDetailSheet({
     t,
     { revealName: reserverRevealed },
   );
-  // Owners without the spoiler opt-in never get a label for someone else's reservation.
-  const showStatusStamp = Boolean(reservationLabel);
+  const showStatusStamp =
+    Boolean(reservationLabel) && (!isOwner || showOwnerReservation || reservation.reservedByMe);
   const canRevealReserver = showOwnerReservation && showStatusStamp && Boolean(reservedByName);
   const priorityLabel = getTranslatedItemPriorityLabel(t, selectedItem.priority_id);
   const priority = getItemPriority(selectedItem.priority_id);
@@ -201,7 +203,8 @@ export function WishlistItemDetailSheet({
   // A purchased gift is reserved too, so both buttons report the state they are locked in.
   const showAsReserved = reservation.isReserved || reservation.isPurchased;
   const ownerActions = isOwner ? Boolean(onEdit) || Boolean(onDelete) : false;
-  const hasGiftActions = Boolean(onToggleReserve) || Boolean(onToggleBought);
+  const showGiftActions = !hideOthersReservation || reservation.reservedByMe;
+  const hasGiftActions = showGiftActions && (Boolean(onToggleReserve) || Boolean(onToggleBought));
   // Reserve and buy are what a guest came for, so they sit in the footer. For the owner
   // they read as secondary to edit and delete and stay in the overflow menu instead.
   const guestGiftActions = !isOwner && hasGiftActions;
@@ -264,7 +267,7 @@ export function WishlistItemDetailSheet({
             <Text className="text-sm text-destructive">{t("Report this item")}</Text>
           </Pressable>
         ) : null}
-        {isOwner && onToggleReserve ? (
+        {isOwner && showGiftActions && onToggleReserve ? (
           <Pressable
             accessibilityRole="menuitem"
             disabled={!canReserve || reservePending}
@@ -290,7 +293,7 @@ export function WishlistItemDetailSheet({
             </Text>
           </Pressable>
         ) : null}
-        {isOwner && onToggleBought ? (
+        {isOwner && showGiftActions && onToggleBought ? (
           <Pressable
             accessibilityRole="menuitem"
             disabled={!canBuy || boughtPending}

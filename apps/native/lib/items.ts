@@ -242,29 +242,20 @@ export function getItemReservationState({
   status?: number | null;
   reservedBy?: string | null;
   currentUserId?: string | null;
-  /**
-   * For an owner who has not opted into spoilers: someone else's reservation reads as a free
-   * item, so nothing on the card changes when a friend reserves or buys it.
-   */
   hideOthersReservation?: boolean;
 }) {
-  if (hideOthersReservation && reservedBy && reservedBy !== currentUserId) {
-    return getItemReservationState({ status: 0, reservedBy: null, currentUserId });
-  }
-
-  const isPurchased = status === 2;
-  const isReserved = status === 1 || Boolean(reservedBy && !isPurchased);
-  const reservedByMe = Boolean(currentUserId && reservedBy && reservedBy === currentUserId);
+  const reservedByMe = Boolean(currentUserId && reservedBy === currentUserId);
+  const hideReservation = hideOthersReservation && !reservedByMe;
+  const isPurchased = !hideReservation && status === 2;
+  const isReserved = !hideReservation && (status === 1 || Boolean(reservedBy && !isPurchased));
 
   return {
     isPurchased,
     isReserved,
     reservedByMe,
-    // Owners included: marking your own gift reserved or bought is allowed, so the only
-    // thing that blocks either toggle is the item already being in someone else's hands.
-    canToggleReservation: !isPurchased && (!isReserved || reservedByMe),
-    canToggleBought:
-      (isPurchased && reservedByMe) || (!isPurchased && (!isReserved || reservedByMe)),
+    // A failed toggle would reveal that someone else has already taken the item.
+    canToggleReservation: !hideReservation && !isPurchased && (!isReserved || reservedByMe),
+    canToggleBought: !hideReservation && (reservedByMe || (!isPurchased && !isReserved)),
   };
 }
 

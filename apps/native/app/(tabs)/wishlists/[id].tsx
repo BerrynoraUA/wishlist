@@ -151,8 +151,9 @@ export default function WishlistDetailScreen() {
   const completeShareStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.shareWishlist);
   const { activeTargetId, requestMeasure } = useUserGuideTargetRegistration();
   const canSeeOwnReservations = useShowOwnReservations();
-  // Owner only, not editors: the preference is about your own wishlists.
-  const showOwnerReservation = Boolean(wishlist?.is_owner) && canSeeOwnReservations;
+  const isOwner = Boolean(wishlist?.is_owner);
+  const showOwnerReservation = isOwner && canSeeOwnReservations;
+  const hideOthersReservation = isOwner && !canSeeOwnReservations;
   // Editors and owners without the opt-in never see who reserved, so don't fetch them.
   const showReservers = !canEditWishlist || showOwnerReservation;
   const reservedByIds = React.useMemo(
@@ -372,6 +373,7 @@ export default function WishlistDetailScreen() {
               isOwner={canEditWishlist}
               showDiscountBadge={showDiscountBadge}
               showOwnerReservation={showOwnerReservation}
+              hideOthersReservation={hideOthersReservation}
               reservedByName={
                 entry.reserved_by ? profileNamesById.get(entry.reserved_by) : undefined
               }
@@ -403,6 +405,7 @@ export default function WishlistDetailScreen() {
       profileNamesById,
       showDiscountBadge,
       showOwnerReservation,
+      hideOthersReservation,
       mutateVote,
       mutateReservation,
       mutateBought,
@@ -575,6 +578,7 @@ export default function WishlistDetailScreen() {
             currentUserId={currentUser.data}
             isOwner={canEditWishlist}
             showOwnerReservation={showOwnerReservation}
+            hideOthersReservation={hideOthersReservation}
             reservedByName={
               sheet?.type === "detail" && sheet.item.reserved_by
                 ? profileNamesById.get(sheet.item.reserved_by)
