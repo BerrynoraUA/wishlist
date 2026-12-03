@@ -7,14 +7,14 @@
 /**
  * Every screen the coordinator can put on display, in tab order. The store scenes below
  * are a subset; the rest exist so a layout review (a new form factor, say) can photograph
- * the whole app against the same fixtures.
+ * the whole app against the same fixtures. The signed-out pages sit near the end, so a
+ * full run signs out once rather than once per page. The create sheet is last of all:
+ * withdrawing the overlay does not dismiss a presented sheet, so it would linger over
+ * every page captured after it, sign-out included.
  */
 export const SHOWCASE_PAGES = [
-  "sign-in",
-  "email-auth",
   "wishlists",
   "wishlist",
-  "item-link",
   "discover",
   "friends",
   "friend",
@@ -26,6 +26,9 @@ export const SHOWCASE_PAGES = [
   "profile-ideas",
   "profile-bugs",
   "subscription",
+  "sign-in",
+  "email-auth",
+  "item-link",
 ] as const;
 
 export type ShowcasePage = (typeof SHOWCASE_PAGES)[number];
@@ -158,6 +161,11 @@ const SHOWCASE_PAGE_ROUTES: Readonly<Record<ShowcasePage, string>> = {
   "profile-bugs": "/(tabs)/profile/bugs",
   subscription: "/subscription",
 };
+
+/** The auth screens redirect a signed-in visitor, so the coordinator signs out for them. */
+export function showcasePageIsSignedOut(page: ShowcasePage): boolean {
+  return page === "sign-in" || page === "email-auth";
+}
 
 export function showcaseSceneRoute(page: ShowcasePage): string {
   return SHOWCASE_PAGE_ROUTES[page];
