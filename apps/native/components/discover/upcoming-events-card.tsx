@@ -5,7 +5,7 @@ import { Text } from "@/components/ui/text";
 import { formatDiscoverDate, getDaysUntil } from "@/lib/discover";
 import type { FriendUpcomingWishlist } from "@wishlist/backend/types/discover";
 import { CalendarDays, ChevronRight } from "lucide-react-native";
-import { useGT } from "gt-react-native";
+import { useGT, useLocale } from "gt-react-native";
 import * as React from "react";
 import { View } from "react-native";
 
@@ -19,6 +19,7 @@ export function UpcomingEventsCard({
   isError: boolean;
 }) {
   const t = useGT();
+  const locale = useLocale();
   const [open, setOpen] = React.useState(false);
   const sortedEvents = React.useMemo(
     () =>
@@ -78,7 +79,7 @@ export function UpcomingEventsCard({
                       {eventSummary}
                     </Text>
                     <Text className="shrink-0 text-xs font-bold text-brand">
-                      {formatDiscoverDate(event.event_date)}
+                      {formatDiscoverDate(event.event_date, locale)}
                     </Text>
                   </View>
                 );

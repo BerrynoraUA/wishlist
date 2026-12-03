@@ -292,7 +292,7 @@ export function EventsCalendarSheet({
                     {event.wishlist_title}
                   </Text>
                   <Text numberOfLines={1} className="text-sm text-text-muted">
-                    {event.friend_name} · {formatDiscoverDate(event.event_date)}
+                    {event.friend_name} · {formatDiscoverDate(event.event_date, locale ?? "en")}
                   </Text>
                 </View>
                 <Icon as={ChevronRight} className="size-4 text-text-muted" />

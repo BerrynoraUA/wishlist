@@ -7,7 +7,7 @@ import type { DiscoverSection as DiscoverSectionType } from "@wishlist/backend/t
 import type { Item } from "@wishlist/backend/types/item";
 import { useReducedMotion } from "@/lib/motion";
 import { CalendarDays, Gift } from "lucide-react-native";
-import { useGT } from "gt-react-native";
+import { useGT, useLocale } from "gt-react-native";
 import * as React from "react";
 import { useWindowDimensions, View } from "react-native";
 import Animated, {
@@ -75,6 +75,7 @@ export function DiscoverSection({
   onOpenItem: (item: Item, reservedByName?: string | null) => void;
 }) {
   const t = useGT();
+  const locale = useLocale();
   const { width: windowWidth } = useWindowDimensions();
   // Matches the screen's centered content column, capped at 900.
   const edgeBleed = (windowWidth - Math.min(windowWidth - 32, 900)) / 2;
@@ -86,7 +87,7 @@ export function DiscoverSection({
       })),
     [section.items],
   );
-  const visibleDate = formatDiscoverDate(section.date);
+  const visibleDate = formatDiscoverDate(section.date, locale);
   const reduceMotion = useReducedMotion();
   const snapInterval = cardWidth + gridGap;
   const scrollX = useSharedValue(0);
