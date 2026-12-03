@@ -25,8 +25,6 @@ export interface UpdateItemParams {
   priority_id?: string | null;
   image_url?: string | null;
   url?: string | null;
-  status?: number;
-  reserved_by?: string | null;
   image?: File | null;
   removeImage?: boolean;
   discount_price?: string | null;

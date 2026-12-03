@@ -56,11 +56,14 @@ export function itemTools(tools: Tools, ctx: McpContext) {
     readOnly: true,
     view: true,
     run: async (input) => {
+      const lists: { id: string; title: string }[] =
+        (await checked(db.from("wishlist").select("id,title").eq("user_id", ctx.userId))) ?? [];
+      const titles = new Map(lists.map((list) => [list.id, list.title]));
       const rows = await checked(
         db
-          .from("item")
-          .select("*, wishlist!inner(title,user_id)")
-          .eq("wishlist.user_id", ctx.userId)
+          .from("item_details")
+          .select("*")
+          .in("wishlist_id", [...titles.keys()])
           .ilike("name", `%${input.query.replace(/[\\%_]/g, "\\$&")}%`)
           .order("created_at", { ascending: false })
           .range(input.offset, input.offset + input.limit),
@@ -68,9 +71,9 @@ export function itemTools(tools: Tools, ctx: McpContext) {
       const { rows: items, page } = paged(rows, input);
       return {
         kind: "items",
-        items: items.map(({ wishlist, ...row }: Record<string, unknown>) =>
+        items: items.map((row: Record<string, unknown>) =>
           safeItem(
-            { ...row, wishlist_title: (wishlist as { title: string }).title },
+            { ...row, wishlist_title: titles.get(String(row.wishlist_id)) },
             ctx.userId,
             ctx.userId,
           ),
@@ -90,11 +93,21 @@ export function itemTools(tools: Tools, ctx: McpContext) {
     view: true,
     run: async ({ wishlist_id, items }) => {
       const wishlist = await requireWishlist(ctx, wishlist_id, "edit");
+      const inserted: { id: string }[] =
+        (await checked(
+          db
+            .from("item")
+            .insert(items.map((item) => ({ ...wishRow(item), wishlist_id })))
+            .select("id"),
+        )) ?? [];
       const created = await checked(
         db
-          .from("item")
-          .insert(items.map((item) => ({ ...wishRow(item), wishlist_id })))
-          .select(),
+          .from("item_details")
+          .select("*")
+          .in(
+            "id",
+            inserted.map((row) => row.id),
+          ),
       );
       return {
         kind: "items",
@@ -125,9 +138,10 @@ export function itemTools(tools: Tools, ctx: McpContext) {
       const wishlist = moving
         ? await requireWishlist(ctx, changes.wishlist_id!, "edit")
         : current.wishlist;
-      const item = await checked(
-        db.from("item").update(wishRow(changes)).eq("id", item_id).select().single(),
+      await checked(
+        db.from("item").update(wishRow(changes)).eq("id", item_id).select("id").single(),
       );
+      const item = await checked(db.from("item_details").select("*").eq("id", item_id).single());
       return { kind: "items", wishlist, items: [safeItem(item, ctx.userId, wishlist.user_id)] };
     },
   });

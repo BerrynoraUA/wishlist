@@ -10,7 +10,7 @@ export async function getItems(
   const to = skip + take - 1;
 
   let query = supabaseBrowser
-    .from("item")
+    .from("item_details")
     .select("*")
     .order("created_at", { ascending: false })
     .range(from, to);

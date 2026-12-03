@@ -11,6 +11,22 @@ import { isStarPriorityId, STAR_PRIORITY_ID } from "@wishlist/backend/lib";
 
 const MAX_STAR_ITEMS_PER_WISHLIST = 3;
 
+/**
+ * Reads an item through `item_details`, which hides gift status from the wishlist owner. The
+ * item table itself no longer hands out `status` or `reserved_by`.
+ */
+async function getItem(id: string): Promise<Item | null> {
+  const { data, error } = await supabase.from("item_details").select().eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function getSavedItem(id: string): Promise<Item> {
+  const item = await getItem(id);
+  if (!item) throw new Error("Could not load the saved wish.");
+  return item;
+}
+
 async function ensureStarPriorityLimit(wishlistId: string, excludeItemId?: string) {
   let query = supabase
     .from("item")
@@ -88,9 +104,8 @@ export async function createItem(
   id?: string,
 ): Promise<Item> {
   if (id) {
-    const { data, error } = await supabase.from("item").select().eq("id", id).maybeSingle();
-    if (error) throw error;
-    if (data) return data as Item;
+    const existing = await getItem(id);
+    if (existing) return existing;
   }
   if (isStarPriorityId(priority_id)) {
     await ensureStarPriorityLimit(wishlist_id);
@@ -115,12 +130,12 @@ export async function createItem(
       additional_links: additional_links ?? [],
       color_index: color_index ?? null,
     })
-    .select()
+    .select("id")
     .single();
 
   if (error) throw error;
 
-  return data as Item;
+  return getSavedItem(data.id);
 }
 
 export async function updateItem(itemId: string, updates: UpdateItemParams): Promise<Item> {
@@ -147,7 +162,6 @@ export async function updateItem(itemId: string, updates: UpdateItemParams): Pro
   if (updates.priority_id !== undefined) payload.priority_id = updates.priority_id;
   if (updates.image_url !== undefined) payload.image_url = updates.image_url;
   if (updates.url !== undefined) payload.url = updates.url;
-  if (updates.status !== undefined) payload.status = updates.status;
   if (updates.discount_price !== undefined) payload.discount_price = updates.discount_price;
   if (updates.has_discount !== undefined) payload.has_discount = updates.has_discount;
   if (updates.discount_end_date !== undefined) {
@@ -159,16 +173,16 @@ export async function updateItem(itemId: string, updates: UpdateItemParams): Pro
     payload.additional_links = updates.additional_links ?? [];
   }
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("item")
     .update(payload)
     .eq("id", itemId)
-    .select()
+    .select("id")
     .single();
 
   if (error) throw error;
 
-  return data as Item;
+  return getSavedItem(itemId);
 }
 
 /**

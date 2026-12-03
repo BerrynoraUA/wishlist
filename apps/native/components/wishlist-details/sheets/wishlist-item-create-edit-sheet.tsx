@@ -52,7 +52,7 @@ import { resolveSupportedCurrency } from "@wishlist/backend/lib/currencies";
 import { getItemColor } from "@wishlist/backend/lib/item-colors";
 import type { Item, ItemFormValues } from "@wishlist/backend/types/item";
 import type { Wishlist } from "@wishlist/backend/types/wishlist";
-import { FREE_LIMITS } from "@wishlist/backend/types/subscription";
+import { FREE_LIMITS, isPlanLimitError } from "@wishlist/backend/types/subscription";
 import * as Clipboard from "expo-clipboard";
 import { ClipboardPaste, Lock, Plus } from "lucide-react-native";
 import { useGT } from "gt-react-native";
@@ -524,9 +524,10 @@ export function WishlistItemCreateEditSheet({
           completeCreateItemStep();
           handleClose();
         },
-        onError: () => {
+        onError: (error) => {
           hapticError();
           void imageUpload.discardPendingUpload();
+          if (isPlanLimitError(error)) openPaywall();
         },
       },
     );

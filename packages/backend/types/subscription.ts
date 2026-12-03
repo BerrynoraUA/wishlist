@@ -32,11 +32,19 @@ export interface PricingFeature {
   highlight?: boolean;
 }
 
+// The database enforces the same numbers (migration 20261203120000); change both together.
 export const FREE_LIMITS = {
   maxWishlists: 5,
   maxItemsPerWishlist: 10,
   maxSecretSantaEvents: 1,
 } as const;
+
+/** Whether the database refused a write because it would pass a free plan limit. */
+export function isPlanLimitError(error: unknown) {
+  return (
+    typeof error === "object" && error !== null && "hint" in error && error.hint === "plan_limit"
+  );
+}
 
 export const PRICING = {
   monthly: 3.99,

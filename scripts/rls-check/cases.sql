@@ -11,6 +11,9 @@ insert into auth.users (id, email, raw_user_meta_data)
 select ('00000000-0000-0000-0000-0000000000' || u)::uuid, u || '@x', jsonb_build_object('nickname', u || u || u)
 from unnest(array['a1', 'b1', 'c1', 'd1', 'e1', 'f1']) u
 on conflict do nothing;
+-- A is on Pro: A already owns two Secret Santa events, past the free plan's limit.
+update public.user_subscriptions set plan = 'pro', is_active = true
+where user_id = '00000000-0000-0000-0000-0000000000a1';
 
 create temp table ids (k text primary key, v uuid);
 insert into ids values
@@ -555,6 +558,131 @@ select pg_temp.run('flow', 'C20 a new member cannot join after the draw', 'D',
   array['select public.join_secret_santa_event({SS_DONE})',
         'select true::text'],
   'select to_regprocedure(''public.join_secret_santa_event(uuid)'') is not null and nullif({result}, '''') is null and not exists (select 1 from public.secret_santa_participants where event_id = {SS_DONE} and user_id = {D})');
+
+-- C21: free plan limits and the owner's gift surprise were enforced only by the apps.
+-- G is free with five wishlists, a full GL1 (ten wishes, one reserved by B) and a nearly empty
+-- GL2; P is Pro with five wishlists and a full PL1; H is free and owns one Secret Santa event.
+-- Inserted as postgres, with no signed-in user, as trusted server code would: no limits apply.
+insert into auth.users (id, email) values
+  ('77777777-0000-0000-0000-000000000001', 'g@x'), ('77777777-0000-0000-0000-000000000002', 'p@x'),
+  ('77777777-0000-0000-0000-000000000003', 'h@x');
+update public.user_subscriptions set plan = 'pro', is_active = true
+where user_id = '77777777-0000-0000-0000-000000000002';
+insert into ids values
+  ('G', '77777777-0000-0000-0000-000000000001'), ('P', '77777777-0000-0000-0000-000000000002'),
+  ('H', '77777777-0000-0000-0000-000000000003'),
+  ('GL1', '88888888-0000-0000-0000-000000000001'), ('GL2', '88888888-0000-0000-0000-000000000002'),
+  ('GL3', '88888888-0000-0000-0000-000000000003'), ('PL1', '88888888-0000-0000-0000-000000000011'),
+  ('GI_RES', '99999999-0000-0000-0000-000000000001');
+insert into public.wishlist (id, user_id, title, visibility_type)
+select ('88888888-0000-0000-0000-0000000000' || o || n)::uuid, u, 'L' || n, 0
+from (values ('0', '77777777-0000-0000-0000-000000000001'::uuid),
+             ('1', '77777777-0000-0000-0000-000000000002'::uuid)) owner(o, u),
+     generate_series(1, 5) n;
+insert into public.item (wishlist_id, name, external_id)
+select w, 'wish ' || n, 'src:' || n
+from unnest(array['88888888-0000-0000-0000-000000000001', '88888888-0000-0000-0000-000000000011']::uuid[]) w,
+     generate_series(1, 9) n;
+insert into public.item (id, wishlist_id, name, status, reserved_by) values
+  ('99999999-0000-0000-0000-000000000001', '88888888-0000-0000-0000-000000000001', 'Reserved', 1, '00000000-0000-0000-0000-0000000000b1'),
+  (gen_random_uuid(), '88888888-0000-0000-0000-000000000011', 'wish 10', 0, null),
+  (gen_random_uuid(), '88888888-0000-0000-0000-000000000002', 'Movable', 0, null);
+insert into public.secret_santa (name, event_date, budget, owner_id)
+values ('H''s', '2026-12-24', 20, '77777777-0000-0000-0000-000000000003');
+
+select pg_temp.run('exploit', 'C21 free user creates a sixth wishlist', 'G',
+  array['insert into public.wishlist (user_id, title) values ({G}, ''Sixth'')'],
+  'select count(*) = 6 from public.wishlist where user_id = {G}');
+select pg_temp.run('exploit', 'C21 free user adds an eleventh wish', 'G',
+  array['insert into public.item (wishlist_id, name) values ({GL1}, ''Eleventh'')'],
+  'select count(*) = 11 from public.item where wishlist_id = {GL1}');
+select pg_temp.run('exploit', 'C21 free user adds eleven wishes in one insert', 'G',
+  array['insert into public.item (wishlist_id, name) select {GL3}, ''w'' || n from generate_series(1, 11) n'],
+  'select count(*) = 11 from public.item where wishlist_id = {GL3}');
+select pg_temp.run('exploit', 'C21 free user moves a wish into a full wishlist', 'G',
+  array['update public.item set wishlist_id = {GL1} where wishlist_id = {GL2}'],
+  'select count(*) = 11 from public.item where wishlist_id = {GL1}');
+select pg_temp.run('exploit', 'C21 free user creates a second Secret Santa event', 'H',
+  array['select (public.create_secret_santa_event(''Again'', now(), 10, null, ''[]''::jsonb, ''EUR'')).id'],
+  'select count(*) = 2 from public.secret_santa where owner_id = {H}');
+select pg_temp.run('flow', 'C21 Pro user creates a sixth wishlist', 'P',
+  array['insert into public.wishlist (user_id, title) values ({P}, ''Sixth'')'],
+  'select count(*) = 6 from public.wishlist where user_id = {P}');
+select pg_temp.run('flow', 'C21 Pro user adds an eleventh wish', 'P',
+  array['insert into public.item (wishlist_id, name) values ({PL1}, ''Eleventh'')'],
+  'select count(*) = 11 from public.item where wishlist_id = {PL1}');
+select pg_temp.run('flow', 'C21 free user adds a wish under the limit', 'G',
+  array['insert into public.item (wishlist_id, name) values ({GL2}, ''Second'')'],
+  'select count(*) = 2 from public.item where wishlist_id = {GL2}');
+select pg_temp.run('flow', 'C21 import retry skips a wish already on a full wishlist', 'G',
+  array['insert into public.item (wishlist_id, name, external_id) values ({GL1}, ''again'', ''src:1'') on conflict (wishlist_id, external_id) do nothing'],
+  'select {result} = ''0''');
+select pg_temp.run('flow', 'C21 free user creates a first Secret Santa event', 'D',
+  array['select (public.create_secret_santa_event(''Mine'', now(), 10, null, ''[]''::jsonb, ''EUR'')).id'],
+  'select exists (select 1 from public.secret_santa where owner_id = {D})');
+
+-- A has Pro but keeps the surprise (show_own_reservations off). B bought IBOUGHT on WL.
+select pg_temp.run('exploit', 'C21 owner reads reserved_by from the item table', 'A',
+  array['select reserved_by from public.item where id = {IBOUGHT}'],
+  'select {result} = {B}::text');
+select pg_temp.run('exploit', 'C21 owner filters the item table by status', 'A',
+  array['select count(*) from public.item where wishlist_id = {WL} and status = 2'],
+  'select {result}::int > 0');
+select pg_temp.run('exploit', 'C21 owner reads reserved_by through get_wishlist_items', 'A',
+  array['select reserved_by from public.get_wishlist_items({WL}) where id = {IBOUGHT}'],
+  'select {result} = {B}::text');
+select pg_temp.run('exploit', 'C21 owner filters get_wishlist_items by status', 'A',
+  array['select count(*) from public.get_wishlist_items({WL}, p_statuses => array[2])'],
+  'select {result}::int > 0');
+select pg_temp.run('exploit', 'C21 owner counts bought gifts in statistics', 'A',
+  array['select purchased_items_count from public.get_user_statistics()'],
+  'select {result}::int > 0');
+select pg_temp.run('exploit', 'C21 owner reads gift status through own share link', 'A',
+  array['select count(*) from public.get_wishlist_items_by_share_token({TOKEN}) where status = 2'],
+  'select {result}::int > 0');
+select pg_temp.run('exploit', 'C21 owner probes a hidden gift by marking it bought', 'A',
+  array['select public.toggle_item_bought({I1})'],
+  'select status = 2 from public.item where id = {I1}');
+select pg_temp.run('exploit', 'C21 owner probes a hidden gift through the assistant', 'A',
+  array['select public.mcp_set_gift_status({I1}, 1)'],
+  'select status = 1 from public.item where id = {I1}');
+select pg_temp.run('exploit', 'C21 owner opts in without Pro and reads reserved_by', 'G',
+  array['update public.user_settings set show_own_reservations = true where user_id = {G}',
+        'select reserved_by from public.get_wishlist_items({GL1}) where id = {GI_RES}'],
+  'select {result} = {B}::text');
+select pg_temp.run('flow', 'C21 owner sees a hidden gift as available', 'A',
+  array['select status from public.get_wishlist_items({WL}) where id = {IBOUGHT}'],
+  'select {result} = ''0''');
+select pg_temp.run('flow', 'C21 opted-in Pro owner sees who bought a gift', 'A',
+  array['update public.user_settings set show_own_reservations = true where user_id = {A}',
+        'select reserved_by from public.get_wishlist_items({WL}) where id = {IBOUGHT}'],
+  'select {result} = {B}::text');
+select pg_temp.run('flow', 'C21 opted-in Pro owner reads item_details and statistics', 'A',
+  array['update public.user_settings set show_own_reservations = true where user_id = {A}',
+        'select (select reserved_by::text from public.item_details where id = {IBOUGHT}) || '' '' || (select purchased_items_count from public.get_user_statistics())'],
+  'select {result} = {B}::text || '' 1''');
+select pg_temp.run('flow', 'C21 opted-in Pro owner marks own gift bought', 'A',
+  array['update public.user_settings set show_own_reservations = true where user_id = {A}',
+        'select public.toggle_item_bought({I1})'],
+  'select status = 2 and reserved_by = {A} from public.item where id = {I1}');
+select pg_temp.run('flow', 'C21 friend sees who bought a gift', 'D',
+  array['select status || '' '' || reserved_by from public.item_details where id = {IBOUGHT}'],
+  'select {result} = ''2 '' || {B}::text');
+select pg_temp.run('flow', 'C21 editor sees gift status', 'C',
+  array['select status from public.get_wishlist_items({WL}) where id = {IBOUGHT}'],
+  'select {result} = ''2''');
+select pg_temp.run('flow', 'C21 buyer sees own reservation', 'B',
+  array['select reserved_by from public.item_details where id = {IBOUGHT}'],
+  'select {result} = {B}::text');
+select pg_temp.run('exploit', 'C21 stranger reads item_details of a list they cannot see', 'E',
+  array['select count(*) from public.item_details where wishlist_id = {WL}'],
+  'select {result}::int > 0');
+select pg_temp.run('flow', 'C21 owner inserts a wish and reads back its id', 'A',
+  array['with x as (insert into public.item (wishlist_id, name, status) values ({WL}, ''n'', 0) returning id) select count(*) from x'],
+  'select {result}::int = 1');
+
+delete from public.secret_santa where owner_id::text like '77777777-%';
+delete from auth.users where id::text like '77777777-%';
 
 \o
 select n, case
