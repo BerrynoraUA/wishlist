@@ -24,7 +24,8 @@ export async function requireItem(
   itemId: string,
   access: "view" | "edit" = "view",
 ) {
-  const item = await checked(ctx.db.from("item").select("*").eq("id", itemId).single());
+  // item_details masks gift status for the owner; the item table no longer returns it.
+  const item = await checked(ctx.db.from("item_details").select("*").eq("id", itemId).single());
   const wishlist = await requireWishlist(ctx, item.wishlist_id, access);
   return { item, wishlist };
 }
@@ -35,7 +36,7 @@ export async function requireItems(
   itemIds: string[],
   access: "view" | "edit" = "view",
 ) {
-  const items = (await checked(ctx.db.from("item").select("*").in("id", itemIds))) ?? [];
+  const items = (await checked(ctx.db.from("item_details").select("*").in("id", itemIds))) ?? [];
   if (items.length !== itemIds.length)
     throw new ToolError("Some of these wishes are no longer available. Refresh and try again.");
   const wishlistIds = [...new Set(items.map((item) => item.wishlist_id))];

@@ -95,14 +95,15 @@ async function saveWishImage(ctx: McpContext, itemId: string, load: () => Promis
     const path = `${ctx.userId}/mcp-${randomUUID()}.webp`;
     await checked(bucket.upload(path, image, { contentType: "image/webp" }));
     uploadedPath = path;
-    const item = await checked(
+    await checked(
       ctx.db
         .from("item")
         .update({ image_url: bucket.getPublicUrl(path).data.publicUrl })
         .eq("id", itemId)
-        .select()
+        .select("id")
         .single(),
     );
+    const item = await checked(ctx.db.from("item_details").select("*").eq("id", itemId).single());
     return { kind: "items", wishlist, items: [safeItem(item, ctx.userId, wishlist.user_id)] };
   } catch {
     if (uploadedPath) await bucket.remove([uploadedPath]);

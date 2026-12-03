@@ -30,7 +30,7 @@ import type {
   SecretSantaDetails,
   SecretSantaImageInput,
 } from "@wishlist/backend/types/secret-santa";
-import { FREE_LIMITS } from "@wishlist/backend/types/subscription";
+import { FREE_LIMITS, isPlanLimitError } from "@wishlist/backend/types/subscription";
 import { CalendarDays, X } from "lucide-react-native";
 import { router } from "expo-router";
 import { useGT } from "gt-react-native";
@@ -196,7 +196,10 @@ export function SecretSantaCreateEditSheet({
           closeSheet();
           router.push(`/secret-santa/${event.id}` as never);
         },
-        onError: (mutationError) => setError(mutationError.message),
+        onError: (mutationError) => {
+          if (isPlanLimitError(mutationError)) openPaywall();
+          else setError(mutationError.message);
+        },
       },
     );
   }

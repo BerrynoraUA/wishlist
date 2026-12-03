@@ -200,11 +200,16 @@ async function importWishlists(session, source, scraped) {
     // Chunked so a large list doesn't hit request size limits.
     for (let i = 0; i < rows.length; i += 50) {
       const chunk = rows.slice(i, i + 50);
-      const inserted = await sbFetch(session, "item?on_conflict=wishlist_id,external_id", {
-        method: "POST",
-        headers: { Prefer: "return=representation,resolution=ignore-duplicates" },
-        body: JSON.stringify(chunk),
-      });
+      // Only ids come back: the item table no longer returns gift status.
+      const inserted = await sbFetch(
+        session,
+        "item?on_conflict=wishlist_id,external_id&select=id",
+        {
+          method: "POST",
+          headers: { Prefer: "return=representation,resolution=ignore-duplicates" },
+          body: JSON.stringify(chunk),
+        },
+      );
       itemsAdded += inserted.length;
       itemsSkipped += chunk.length - inserted.length;
     }
@@ -415,7 +420,7 @@ async function handleMessage(msg) {
         discount_end_date,
       } = msg.payload;
 
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/item`, {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/item?select=id`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

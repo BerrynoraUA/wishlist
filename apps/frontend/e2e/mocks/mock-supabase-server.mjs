@@ -439,6 +439,7 @@ function handleTableQuery(tableName, url, method, body) {
         },
       ];
     case "item":
+    case "item_details":
       if (method === "GET") return MOCK_ITEMS;
       if (method === "POST") return MOCK_ITEMS[0];
       if (method === "PATCH") return MOCK_ITEMS[0];
