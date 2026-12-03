@@ -96,8 +96,8 @@ function ActiveTargetTooltip() {
   if (!tooltip) return null;
   const tooltipPosition =
     tooltip.placement === "top"
-      ? { bottom: "100%" as const, marginBottom: 2 }
-      : { marginTop: 2, top: "100%" as const };
+      ? { bottom: "100%" as const, marginBottom: 2 - tooltip.verticalOffset }
+      : { marginTop: 2 + tooltip.verticalOffset, top: "100%" as const };
   const arrowClassName =
     tooltip.placement === "top"
       ? "absolute -bottom-1.25 size-3 rotate-45 border-b border-e border-border bg-card-bg"
@@ -106,6 +106,7 @@ function ActiveTargetTooltip() {
   return (
     <View
       className="absolute z-50 w-57.5 gap-2 rounded-lg border border-border bg-card-bg px-3 py-2"
+      onLayout={tooltip.onLayout}
       style={[
         tooltipPosition,
         {
