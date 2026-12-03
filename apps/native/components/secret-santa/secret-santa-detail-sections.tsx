@@ -81,6 +81,7 @@ export function SecretSantaDetailHero({
   onCopyLink,
   onEdit,
   onDelete,
+  onLeave,
   topInset = 0,
 }: {
   event: SecretSantaDetails;
@@ -89,13 +90,14 @@ export function SecretSantaDetailHero({
   onCopyLink: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onLeave?: () => void;
   topInset?: number;
 }) {
   const t = useGT();
   const locale = useLocale();
   const { formatPrice } = useCurrencyFormatter();
   const reduceMotion = useReducedMotion();
-  const hasActionsMenu = isOwner;
+  const hasActionsMenu = isOwner || Boolean(onLeave);
   const headerActionsCount = Number(hasActionsMenu);
   const headerActionsRightPadding = headerActionsCount === 1 ? "pe-12" : "";
   const eventDateLabel = formatSecretSantaDateCompact(event.event_date, locale ?? "en");
@@ -139,23 +141,35 @@ export function SecretSantaDetailHero({
                   </AnimatedPressable>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="min-w-44">
-                  <DropdownMenuItem onPress={onEdit}>
-                    <Icon as={Pencil} className="size-4 text-popover-foreground" />
-                    <Text>{t("Edit")}</Text>
-                  </DropdownMenuItem>
-                  {!event.is_started ? (
-                    <DropdownMenuItem onPress={onCopyLink}>
-                      <Icon as={Copy} className="size-4 text-popover-foreground" />
-                      <Text>{t("Copy invite link")}</Text>
+                  {isOwner ? (
+                    <>
+                      <DropdownMenuItem onPress={onEdit}>
+                        <Icon as={Pencil} className="size-4 text-popover-foreground" />
+                        <Text>{t("Edit")}</Text>
+                      </DropdownMenuItem>
+                      {!event.is_started ? (
+                        <DropdownMenuItem onPress={onCopyLink}>
+                          <Icon as={Copy} className="size-4 text-popover-foreground" />
+                          <Text>{t("Copy invite link")}</Text>
+                        </DropdownMenuItem>
+                      ) : null}
+                      <DropdownMenuItem
+                        onPress={onDelete}
+                        className="active:bg-danger-bg dark:active:bg-danger-bg/90"
+                      >
+                        <Icon as={Trash2} className="size-4 text-destructive" />
+                        <Text className="text-destructive">{t("Delete")}</Text>
+                      </DropdownMenuItem>
+                    </>
+                  ) : (
+                    <DropdownMenuItem
+                      onPress={onLeave}
+                      className="active:bg-danger-bg dark:active:bg-danger-bg/90"
+                    >
+                      <Icon as={UserMinus} className="size-4 text-destructive" />
+                      <Text className="text-destructive">{t("Leave event")}</Text>
                     </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuItem
-                    onPress={onDelete}
-                    className="active:bg-danger-bg dark:active:bg-danger-bg/90"
-                  >
-                    <Icon as={Trash2} className="size-4 text-destructive" />
-                    <Text className="text-destructive">{t("Delete")}</Text>
-                  </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}

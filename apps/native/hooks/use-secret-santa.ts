@@ -240,6 +240,22 @@ export function useJoinSecretSantaEvent() {
   });
 }
 
+export function useLeaveSecretSantaEvent() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  return useMutation({
+    mutationFn: (eventId: string) => removeSecretSantaParticipant(eventId, user?.id ?? ""),
+    onSuccess: () => {
+      hapticSuccess();
+      // Not awaited: the left event no longer loads, so its refetch would retry before the
+      // screen can navigate away.
+      void queryClient.invalidateQueries({ queryKey: secretSantaKeys.all });
+    },
+    onError: hapticError,
+  });
+}
+
 export function useRemoveSecretSantaParticipant() {
   const queryClient = useQueryClient();
 
