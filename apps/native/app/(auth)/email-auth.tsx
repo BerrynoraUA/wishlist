@@ -9,7 +9,7 @@ import { AnimatedGlassView, HAS_LIQUID_GLASS } from "@/components/ui/liquid-glas
 import { MORPH_EASING, MorphText, morphLayoutTransition } from "@/components/ui/morph-text";
 import { Text } from "@/components/ui/text";
 import { hapticSelection } from "@/lib/haptics";
-import { useFloatingBackButtonContentPadding } from "@/lib/layout";
+import { useFloatingBackButtonContentPadding, useHorizontalSafeArea } from "@/lib/layout";
 import { MIN_PASSWORD_LENGTH, useEmailAuthForm } from "@/hooks/use-email-auth-form";
 import { motionDuration } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -65,6 +65,7 @@ export default function EmailAuthScreen() {
   const router = useRouter();
   const backButtonClearance = useFloatingBackButtonContentPadding(false);
   const { session } = useAuth();
+  const horizontal = useHorizontalSafeArea();
   const [mode, setMode] = React.useState<AuthMode>("login");
   const [showPassword, setShowPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
@@ -403,7 +404,10 @@ export default function EmailAuthScreen() {
           scrollEventThrottle={16}
         >
           <View ref={scrollContentRef} collapsable={false} className="relative min-h-full flex-1">
-            <View className="min-h-full flex-1 px-safe-offset-5 py-safe-offset-5">
+            <View
+              className="min-h-full flex-1 py-safe-offset-5"
+              style={{ paddingLeft: horizontal.left + 20, paddingRight: horizontal.right + 20 }}
+            >
               <View
                 className="flex-1 justify-center"
                 style={{ paddingBottom: keyboardVisible ? 16 : backButtonClearance }}

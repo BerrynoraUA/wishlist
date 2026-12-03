@@ -149,7 +149,7 @@ export function useContentLayout({
   gaps,
 }: ContentLayoutOptions = {}) {
   const { width } = useWindowDimensions();
-  const { left, right } = useSafeAreaInsets();
+  const { left, right } = useHorizontalSafeArea();
 
   return React.useMemo(
     () =>

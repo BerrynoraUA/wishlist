@@ -3,6 +3,7 @@ import { isLiquidGlassAvailable } from "expo-glass-effect";
 import * as React from "react";
 import { Platform, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useHorizontalSafeArea } from "@/lib/layout";
 
 const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
 const IS_IOS = Platform.OS === "ios";
@@ -65,11 +66,12 @@ export function PinnedListHeader({
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const horizontal = useHorizontalSafeArea();
 
   return (
     <View
       className="absolute inset-x-0 top-0 z-10"
-      style={{ paddingLeft: insets.left, paddingRight: insets.right }}
+      style={{ paddingLeft: horizontal.left, paddingRight: horizontal.right }}
     >
       {/* Both run past the header by the list's top gap, so they clear content at rest. */}
       {HAS_LIQUID_GLASS ? (

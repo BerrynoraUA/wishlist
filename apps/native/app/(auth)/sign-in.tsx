@@ -11,6 +11,7 @@ import { MailIcon } from "lucide-react-native";
 import * as React from "react";
 import { ActivityIndicator, Pressable, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useHorizontalSafeArea } from "@/lib/layout";
 import { HeroStatusBar } from "@/components/ui/hero-status-bar";
 import Svg, { Path } from "react-native-svg";
 import { useGT } from "gt-react-native";
@@ -26,6 +27,7 @@ export default function SignInScreen() {
   const showAppleSignIn = process.env.EXPO_OS === "ios";
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const horizontal = useHorizontalSafeArea();
   const availableHeight = height - insets.top - insets.bottom;
   const compact = availableHeight < 650;
   const mascotSize = Math.min(
@@ -60,8 +62,13 @@ export default function SignInScreen() {
       <HeroStatusBar />
       <AuthGiftWrapBackground variant="sign-in" />
       <View
-        className="flex-1 justify-center px-safe-offset-7"
-        style={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}
+        className="flex-1 justify-center"
+        style={{
+          paddingTop: insets.top + 12,
+          paddingBottom: insets.bottom + 12,
+          paddingLeft: horizontal.left + 28,
+          paddingRight: horizontal.right + 28,
+        }}
       >
         <View className="w-full max-w-105 self-center">
           <View className={cn("items-center", compact ? "mb-5" : "mb-9")}>

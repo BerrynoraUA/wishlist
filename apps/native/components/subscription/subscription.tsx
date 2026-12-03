@@ -11,6 +11,7 @@ import React from "react";
 import { ActivityIndicator, ImageBackground, Pressable, View } from "react-native";
 import { PACKAGE_TYPE, type PurchasesPackage } from "react-native-purchases";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useHorizontalSafeArea } from "@/lib/layout";
 import type { TranslateFn } from "@/lib/translate-fn";
 import { getDateTimeFormat } from "@/lib/intl";
 
@@ -144,6 +145,7 @@ export function Subscription({
 }) {
   const t = useGT();
   const insets = useSafeAreaInsets();
+  const horizontal = useHorizontalSafeArea();
   // Every bullet must be a feature that actually ships — advertising an absent one is an
   // App Store 2.3.1 rejection. Cross-check against docs/premium-features.md, which derives
   // the Free/Pro matrix from the code rather than from marketing copy.
@@ -212,8 +214,8 @@ export function Subscription({
           className="flex-1 justify-between"
           style={{
             paddingBottom: Math.max(insets.bottom, 24),
-            paddingLeft: insets.left,
-            paddingRight: insets.right,
+            paddingLeft: horizontal.left,
+            paddingRight: horizontal.right,
           }}
         >
           <View
