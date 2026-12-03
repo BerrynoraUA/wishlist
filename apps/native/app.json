@@ -189,8 +189,8 @@
       [
         "react-native-share",
         {
-          "ios": ["instagram", "instagram-stories"],
-          "android": ["com.instagram.android"]
+          "ios": ["instagram", "instagram-stories", "whatsapp", "tg"],
+          "android": ["com.instagram.android", "com.whatsapp", "org.telegram.messenger"]
         }
       ],
       "expo-font",
