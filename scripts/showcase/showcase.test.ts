@@ -1,9 +1,11 @@
 import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
 
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
 
 import {
+  SHOWCASE_PAGES,
   SHOWCASE_SCENES,
   SHOWCASE_WISHLIST_ID,
   showcaseAssetUrl,
@@ -291,6 +293,34 @@ describe("scene routing", () => {
     expect(showcaseSceneMatchesPathname("profile-ideas", "/profile/ideas")).toBe(true);
     expect(showcaseSceneMatchesPathname("profile", "/profile/ideas")).toBe(false);
     expect(showcaseSceneMatchesPathname("subscription", "/subscription")).toBe(true);
+  });
+});
+
+describe("page routes", () => {
+  // A route that matches no screen only surfaces as a capture timeout, so resolve each
+  // one against the expo-router file tree the way the router would.
+  function resolvesToScreen(route: string): boolean {
+    let directory = NodePath.join(import.meta.dirname, "../../apps/native/app");
+    const segments = route.split("/").filter(Boolean);
+    for (const [index, segment] of segments.entries()) {
+      const entries = NodeFS.readdirSync(directory);
+      const last = index === segments.length - 1;
+      const literal = last
+        ? entries.find((entry) => entry === `${segment}.tsx` || entry === segment)
+        : entries.find((entry) => entry === segment);
+      const match = literal ?? entries.find((entry) => /^\[[^\]]+\](\.tsx)?$/u.test(entry));
+      if (!match) return false;
+      if (match.endsWith(".tsx")) return last;
+      directory = NodePath.join(directory, match);
+      if (last) return NodeFS.existsSync(NodePath.join(directory, "index.tsx"));
+    }
+    return false;
+  }
+
+  it("points every page at a screen that exists", () => {
+    for (const page of SHOWCASE_PAGES) {
+      expect(resolvesToScreen(showcaseSceneRoute(page)), page).toBe(true);
+    }
   });
 });
 

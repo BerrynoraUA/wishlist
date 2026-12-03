@@ -161,6 +161,22 @@ set below its store minimum. The harness is the source of truth for upload
 dimensions — do not resize its output. If store rules change, update the target's
 `storeAsset` specification.
 
+## Every page, for layout reviews
+
+`SHOWCASE_PAGES` in [constants.ts](../packages/backend/supabase/showcase/constants.ts)
+lists every screen, of which the store scenes are a subset. To photograph all of them on
+a new form factor (a foldable, say), leave a showcase build running and point the pages
+script at it:
+
+    pnpm screenshots --device pixel --keep-running
+    pnpm screenshots:pages --platform android --out apps/native/artifacts/pages/fold
+    pnpm screenshots:pages --platform ios --device <udid> --out apps/native/artifacts/pages/duo
+
+It writes plain device-resolution PNGs and validates nothing against store rules. The
+coordinator signs out for the two auth pages, which redirect any signed-in visitor, and
+signs back in for the rest. The create sheet is captured last because a presented sheet
+survives the overlay being withdrawn.
+
 ## Windows and iOS
 
 iOS capture needs macOS and Xcode; running `--platform ios` anywhere else fails with a

@@ -24,6 +24,7 @@
     "screenshots:android": "node scripts/showcase/showcase.ts --platform android",
     "screenshots:validate": "node scripts/showcase/showcase.ts --validate-only",
     "screenshots:frames": "node scripts/showcase/showcase.ts --frames-only",
+    "screenshots:pages": "node scripts/showcase/showcase-pages.ts",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix --fix-suggestions --fix-dangerously",
     "format": "oxfmt --check",
