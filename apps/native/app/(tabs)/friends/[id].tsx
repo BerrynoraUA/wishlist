@@ -1,3 +1,4 @@
+import { InlineState } from "@/components/shared/inline-state";
 import { AnimatedPressable } from "@/components/ui/animated-pressable";
 import { FloatingBackButton } from "@/components/ui/floating-back-button";
 import { Icon } from "@/components/ui/icon";
@@ -10,6 +11,7 @@ import { useProfilesByIds } from "@/hooks/use-friends";
 import { useInfiniteListData } from "@/hooks/use-infinite-page";
 import { useScrollChrome } from "@/hooks/use-scroll-chrome";
 import { useInfiniteFriendWishlists } from "@/hooks/use-wishlists";
+import { isNotFoundError } from "@/lib/errors";
 import { chunkRows, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import {
   WISHLIST_PAGE_SIZE,
@@ -47,6 +49,10 @@ export default function FriendWishlistsScreen() {
   const profileQuery = useProfilesByIds(friendId ? [friendId] : []);
   const profile = profileQuery.data?.[0];
   const friendName = profile?.display_name || profile?.nickname;
+  const friendMissing =
+    !friendId || (profileQuery.isSuccess && !profile) || isNotFoundError(profileQuery.error);
+  const isLoading = profileQuery.isLoading || wishlistsQuery.isLoading;
+  const hasError = profileQuery.isError || wishlistsQuery.isError;
   const { items: wishlists, loadMore: loadMoreWishlists } = useInfiniteListData(wishlistsQuery);
   const contentWidth = Math.min(width - 32, 900);
   const gridGap = width >= 768 ? 18 : 14;
@@ -61,6 +67,7 @@ export default function FriendWishlistsScreen() {
     () => ({ paddingTop: insets.top + 24, paddingBottom }),
     [insets.top, paddingBottom],
   );
+  const refresh = () => Promise.all([profileQuery.refetch(), wishlistsQuery.refetch()]);
   const renderRow = React.useCallback(
     ({ item }: { item: Wishlist[] }) => (
       <View className="flex-row" style={{ alignSelf: "center", gap: gridGap, width: contentWidth }}>
@@ -79,9 +86,9 @@ export default function FriendWishlistsScreen() {
       <Stack.Screen options={{ title: friendName || t("Friend's Wishlists") }} />
       <View className="flex-1 bg-bg">
         <StyledFlashList
-          onRefresh={() => wishlistsQuery.refetch()}
+          onRefresh={refresh}
           progressViewOffset={insets.top + 24}
-          data={wishlistsQuery.isLoading || wishlistsQuery.isError ? [] : rows}
+          data={isLoading || hasError || friendMissing ? [] : rows}
           renderItem={renderRow}
           keyExtractor={getWishlistRowKey}
           className="flex-1"
@@ -92,36 +99,32 @@ export default function FriendWishlistsScreen() {
           onEndReached={loadMoreWishlists}
           isLoadingMore={wishlistsQuery.isFetchingNextPage}
           ListHeaderComponent={
-            <View className="gap-5 self-center pb-5" style={{ width: contentWidth }}>
-              <View className="flex-row items-center justify-between gap-3">
-                <View className="min-w-0 flex-1">
-                  <Text className="text-2xl font-extrabold text-text" numberOfLines={1}>
-                    {/* A blank line while loading holds the row's height without flashing the fallback. */}
-                    {friendName || (profileQuery.isLoading ? " " : t("Friend's Wishlists"))}
-                  </Text>
-                </View>
-                <Text className="shrink-0 text-sm font-semibold text-text-muted">
-                  {wishlists.length === 1
-                    ? t("{count} wishlist", { count: wishlists.length })
-                    : t("{count} wishlists", { count: wishlists.length })}
-                </Text>
-              </View>
+            <View className="self-center pb-5" style={{ width: contentWidth }}>
+              <Text className="text-2xl font-extrabold text-text" numberOfLines={1}>
+                {friendName || (profileQuery.isLoading ? " " : t("Friend's Wishlists"))}
+              </Text>
             </View>
           }
           ListFooterComponent={
             <View className="self-center" style={{ width: contentWidth }}>
-              {wishlistsQuery.isLoading ? (
+              {friendMissing ? (
+                <InlineState
+                  mascot="magnifying-glass"
+                  message={t("We couldn't find this person.")}
+                />
+              ) : hasError ? (
+                <InlineState
+                  mascot="sad-alone"
+                  message={t("Couldn't load these wishlists. Check your connection.")}
+                  onRetry={refresh}
+                />
+              ) : isLoading ? (
                 <CardGridSkeleton cardWidth={cardWidth} gridGap={gridGap} />
-              ) : null}
-              {wishlistsQuery.isError ? (
-                <Text className="text-center text-sm font-semibold text-destructive">
-                  {t("Failed to load wishlists.")}
-                </Text>
-              ) : null}
-              {!wishlistsQuery.isLoading && !wishlistsQuery.isError && wishlists.length === 0 ? (
-                <Text className="text-center text-sm font-semibold text-text-muted">
-                  {t("This friend has no visible wishlists.")}
-                </Text>
+              ) : wishlists.length === 0 ? (
+                <InlineState
+                  mascot="sleeping-bell"
+                  message={t("This friend has no visible wishlists.")}
+                />
               ) : null}
             </View>
           }

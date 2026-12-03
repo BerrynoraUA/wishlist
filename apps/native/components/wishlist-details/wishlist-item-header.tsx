@@ -240,7 +240,7 @@ export function WishlistItemHeader({
       </DropdownMenuTrigger>
       <DropdownMenuContent className="min-w-48">
         {isOwner && onManageAccess ? (
-          <DropdownMenuItem onPress={onManageAccess}>
+          <DropdownMenuItem textValue={t("Manage access")} onPress={onManageAccess}>
             <Icon
               as={manageAccessLocked ? Lock : KeyRound}
               className="size-4 text-popover-foreground"
@@ -252,13 +252,14 @@ export function WishlistItemHeader({
           </DropdownMenuItem>
         ) : null}
         {onEdit ? (
-          <DropdownMenuItem onPress={onEdit}>
+          <DropdownMenuItem textValue={t("Edit")} onPress={onEdit}>
             <Icon as={Pencil} className="size-4 text-popover-foreground" />
             <Text>{t("Edit")}</Text>
           </DropdownMenuItem>
         ) : null}
         {onDelete ? (
           <DropdownMenuItem
+            textValue={t("Delete")}
             onPress={onDelete}
             className="active:bg-danger-bg dark:active:bg-danger-bg/90"
           >
@@ -358,6 +359,7 @@ export function WishlistItemHeader({
                           {visibilityOptions.map((option) => (
                             <DropdownMenuItem
                               key={option.value}
+                              textValue={option.label}
                               onPress={() => updateVisibility(option.visibility)}
                             >
                               <Icon as={option.icon} className="size-4 text-popover-foreground" />

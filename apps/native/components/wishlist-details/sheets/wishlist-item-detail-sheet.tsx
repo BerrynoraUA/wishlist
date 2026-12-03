@@ -321,8 +321,7 @@ export function WishlistItemDetailSheet({
       {itemUrl ? (
         <View className="flex-row gap-2">
           <Button
-            variant="ghost"
-            size="lg"
+            variant="outline"
             onPress={() => openLink(itemUrl)}
             className="min-w-0 flex-1 justify-start"
           >
@@ -331,7 +330,7 @@ export function WishlistItemDetailSheet({
           </Button>
           <Button
             variant="outline"
-            size="icon"
+            size="icon-lg"
             accessibilityLabel={t("Copy link")}
             onPress={() => void copyLink(itemUrl)}
           >

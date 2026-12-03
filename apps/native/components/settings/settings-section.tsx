@@ -81,17 +81,21 @@ export function SettingsSection({
       className="rounded-xl border border-border-subtle bg-card-bg px-5 shadow-sm"
     >
       <AccordionItem value={id} className="border-b-0">
-        <AccordionTrigger className="py-5">
-          <View className="relative flex-1 justify-center">
-            <View className="flex-row items-center gap-2">
+        <View className="relative">
+          <AccordionTrigger className="py-5">
+            <View className="flex-1 flex-row items-center gap-2">
               {icon ? <Icon as={icon} className="size-5 text-brand" /> : null}
               <Text className="text-title font-bold text-text">{title}</Text>
             </View>
-            {headerAction ? (
-              <View className="absolute end-0 top-1/2 -translate-y-1/2">{headerAction}</View>
-            ) : null}
-          </View>
-        </AccordionTrigger>
+          </AccordionTrigger>
+          {/* A sibling of the trigger, not a child, so screen readers reach it on its own.
+              `end-8` clears the trigger's chevron and gap. */}
+          {headerAction ? (
+            <View pointerEvents="box-none" className="absolute inset-y-0 end-8 justify-center">
+              {headerAction}
+            </View>
+          ) : null}
+        </View>
         <AccordionContent className="pb-5">
           <View className="gap-4">{children}</View>
         </AccordionContent>

@@ -13,7 +13,14 @@ import {
 import { cn } from "@/lib/utils";
 import type { GlassViewProps } from "expo-glass-effect";
 import * as React from "react";
-import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import {
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+} from "react-native";
 import Animated, {
   Easing,
   type SharedValue,
@@ -39,6 +46,8 @@ const TRACK_INSET = 4;
 const TRACK_BORDER_WIDTH = HAS_LIQUID_GLASS ? 0 : 1;
 /** Hidden width below which the last tab still reads as fully visible. */
 const TAB_FADE_THRESHOLD = 16;
+/** Below this window width the tabs tighten their padding so more of the row fits. */
+const COMPACT_WINDOW_WIDTH = 420;
 
 /**
  * Vertical gap between the safe-area top inset and the top tabs. Shared by screens
@@ -75,6 +84,7 @@ export function ScrollableTabs<T>({
   const viewportWidthRef = React.useRef(0);
   const viewportScrollTimeout = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const reduceMotion = useReducedMotion();
+  const compact = useWindowDimensions().width < COMPACT_WINDOW_WIDTH;
   const { activeTargetId, requestMeasure } = useUserGuideTargetRegistration();
   const trackingTab = tabs.some((tab) => tab.guideTargetId === activeTargetId);
 
@@ -203,11 +213,11 @@ export function ScrollableTabs<T>({
       onContentSizeChange={(width) => {
         contentWidthRef.current = width;
         if (IS_IOS) setTabsWidth(width);
-        else updateOverflow(0);
+        updateOverflow(0);
       }}
       onScroll={(event) => {
         if (trackingTab) requestMeasure();
-        if (IS_ANDROID) updateOverflow(event.nativeEvent.contentOffset.x);
+        updateOverflow(event.nativeEvent.contentOffset.x);
       }}
       scrollEventThrottle={16}
       showsHorizontalScrollIndicator={false}
@@ -242,7 +252,7 @@ export function ScrollableTabs<T>({
             }}
             className={cn(
               "relative h-11 min-w-20 flex-row items-center justify-center gap-1.5",
-              IS_IOS ? "px-5" : "px-4",
+              IS_IOS ? (compact ? "px-3.5" : "px-5") : compact ? "px-3" : "px-4",
               IS_ANDROID && "h-12 overflow-hidden rounded-full",
             )}
           >
@@ -331,6 +341,16 @@ export function ScrollableTabs<T>({
             />
           ) : null}
           {scrollView}
+          {overflowsEnd ? (
+            // Fades the clipped tab into the track, so the row reads as one that scrolls.
+            <View
+              pointerEvents="none"
+              className={cn(
+                "absolute inset-y-0 end-0 w-8 bg-linear-to-l",
+                HAS_LIQUID_GLASS ? "from-bg/80 to-bg/0" : "from-card-bg to-card-bg/0",
+              )}
+            />
+          ) : null}
         </View>
       ) : (
         scrollView

@@ -15,7 +15,7 @@ export function FeatureIdeasTabs({
     () => [
       { value: "all", label: t("All") },
       { value: "approved", label: t("Approved") },
-      { value: "in_development", label: t("In Development") },
+      { value: "in_development", label: t("In Progress") },
       { value: "done", label: t("Done") },
     ],
     [t],

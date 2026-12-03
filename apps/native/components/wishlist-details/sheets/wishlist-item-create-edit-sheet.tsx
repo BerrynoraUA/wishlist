@@ -375,7 +375,7 @@ export function WishlistItemCreateEditSheet({
         )}
       />
       {productLinkInvalid ? (
-        <Text className="text-sm font-semibold text-destructive">{t("Enter valid Url")}</Text>
+        <Text className="text-sm font-semibold text-destructive">{t("Enter a valid URL")}</Text>
       ) : scrapeError ? (
         <Text className="text-sm font-semibold text-destructive">{scrapeError}</Text>
       ) : null}
@@ -385,7 +385,7 @@ export function WishlistItemCreateEditSheet({
   async function handleScrape(url: string) {
     if (!url) return;
     if (!isValidHttpUrl(url)) {
-      setScrapeError(t("Enter valid Url"));
+      setScrapeError(t("Enter a valid URL"));
       return;
     }
 
@@ -631,7 +631,7 @@ export function WishlistItemCreateEditSheet({
             />
           </AutofillField>
           {imageUrlInvalid ? (
-            <Text className="text-xs font-semibold text-destructive">{t("Enter valid Url")}</Text>
+            <Text className="text-xs font-semibold text-destructive">{t("Enter a valid URL")}</Text>
           ) : null}
           {imageUpload.error ? (
             <Text className="text-xs font-semibold text-destructive">{imageUpload.error}</Text>
@@ -765,7 +765,7 @@ export function WishlistItemCreateEditSheet({
                   />
                   {invalidAdditionalLinkIndexes.has(index) ? (
                     <Text className="text-xs font-semibold text-destructive">
-                      {t("Enter valid Url")}
+                      {t("Enter a valid URL")}
                     </Text>
                   ) : null}
                 </View>
