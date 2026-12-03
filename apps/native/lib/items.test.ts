@@ -38,16 +38,26 @@ describe("item domain helpers", () => {
 });
 
 describe("hasInvalidOptionalPrice", () => {
-  it.each(["", "  ", "0", "199", "19.99", "19,99", " 1200 "])("accepts %j", (value) => {
+  it.each([
+    "",
+    "  ",
+    "0",
+    "199",
+    "19.99",
+    "19,99",
+    " 1200 ",
+    "1,299.00",
+    "1000000000",
+    "19.",
+    ".5",
+    "1.12345",
+  ])("accepts %j", (value) => {
     expect(hasInvalidOptionalPrice(value)).toBe(false);
   });
 
-  it.each(["-50", "abc", "12abc", "1e5", "1,299.00", "1000000000", "19.", "Infinity"])(
-    "rejects %j",
-    (value) => {
-      expect(hasInvalidOptionalPrice(value)).toBe(true);
-    },
-  );
+  it.each(["-50", "abc", "12abc", "1e5", "1,29.00", ".", "Infinity"])("rejects %j", (value) => {
+    expect(hasInvalidOptionalPrice(value)).toBe(true);
+  });
 });
 
 describe("owner reservation spoilers", () => {

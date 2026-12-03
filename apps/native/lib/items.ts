@@ -158,13 +158,13 @@ export function parseOptionalNumber(value: string) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-/**
- * Prices are stored as text and read back with `parsePrice`, so the form only accepts a plain
- * non-negative amount ("199", "19.99", "19,99") below a billion. Empty means no price.
- */
 export function hasInvalidOptionalPrice(value: string) {
   const trimmed = value.trim();
-  return trimmed !== "" && !/^\d{1,9}(?:[.,]\d{1,4})?$/.test(trimmed);
+  if (!trimmed) return false;
+
+  const isDecimal = /^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(trimmed);
+  const isGroupedDecimal = /^\d{1,3}(?:,\d{3})+\.\d+$/.test(trimmed);
+  return (!isDecimal && !isGroupedDecimal) || parsePrice(trimmed) === null;
 }
 
 export function toItemFormValues(item?: Item): ItemFormValues {

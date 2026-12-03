@@ -199,7 +199,9 @@ export function WishlistItemCreateEditSheet({
     [values.additionalLinks],
   );
   const hasInvalidAdditionalLinks = invalidAdditionalLinkIndexes.size > 0;
-  const priceInvalid = hasInvalidOptionalPrice(values.price);
+  const originalPrice = mode === "edit" && item ? (item.price?.trim() ?? "") : "";
+  const priceInvalid =
+    values.price.trim() !== originalPrice && hasInvalidOptionalPrice(values.price);
   const canSubmit =
     !isPending &&
     !imageUpload.isUploading &&
@@ -473,7 +475,9 @@ export function WishlistItemCreateEditSheet({
     const payload = {
       name,
       description: form.showsDescription ? formValues.description.trim() || null : null,
-      price: formValues.price.trim() || null,
+      ...(mode === "edit" && formValues.price.trim() === originalPrice
+        ? {}
+        : { price: formValues.price.trim() || null }),
       priority_id: mode === "create" && isGated ? null : formValues.priority_id,
       image_url: imageUrl,
       url: formValues.url.trim() || null,
