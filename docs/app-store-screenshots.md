@@ -168,11 +168,13 @@ lists every screen, of which the store scenes are a subset. To photograph all of
 a new form factor (a foldable, say), leave a showcase build running and point the pages
 script at it:
 
-    pnpm screenshots --device pixel --keep-running
+    WISHLANE_SHOWCASE_AVD=<foldable AVD> pnpm screenshots --device pixel --keep-running
     pnpm screenshots:pages --platform android --out apps/native/artifacts/pages/fold
     pnpm screenshots:pages --platform ios --device <udid> --out apps/native/artifacts/pages/duo
 
-It writes plain device-resolution PNGs and validates nothing against store rules. The
+It writes plain device-resolution PNGs and validates nothing against store rules. On
+Android it first resets the phone viewport the store run applies, so a foldable is
+photographed at its own size. Pages are always captured in list order. The
 coordinator signs out for the two auth pages, which redirect any signed-in visitor, and
 signs back in for the rest. The create sheet is captured last because a presented sheet
 survives the overlay being withdrawn.

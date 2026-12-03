@@ -21,6 +21,7 @@ import {
   type ShowcasePage,
 } from "../../packages/backend/supabase/showcase/constants.ts";
 import { startShowcaseControlServer } from "./showcase-control-server.ts";
+import { pngFromScreencap } from "./showcase-images.ts";
 
 const SETTLE_MS = 1_500;
 
@@ -42,7 +43,10 @@ function parseArgs(args: readonly string[]) {
   }
   if (!platform || !out)
     throw new Error("Usage: --platform ios|android --out <dir> [--device <id>] [page...]");
-  return { platform, device, out, pages: pages.length ? pages : [...SHOWCASE_PAGES] };
+  // Always in list order, whatever the command line says: the create sheet must come last
+  // because a presented sheet can survive into the next capture.
+  const selected = SHOWCASE_PAGES.filter((page) => !pages.length || pages.includes(page));
+  return { platform, device, out, pages: selected };
 }
 
 function screenshot(platform: "ios" | "android", device: string | null, file: string): void {
@@ -57,12 +61,10 @@ function screenshot(platform: "ios" | "android", device: string | null, file: st
     return;
   }
   const serial = device ? ["-s", device] : [];
-  NodeFS.writeFileSync(
-    file,
-    NodeChildProcess.execFileSync("adb", [...serial, "exec-out", "screencap", "-p"], {
-      maxBuffer: 64 * 1024 * 1024,
-    }),
-  );
+  const output = NodeChildProcess.execFileSync("adb", [...serial, "exec-out", "screencap", "-p"], {
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  NodeFS.writeFileSync(file, pngFromScreencap(output));
 }
 
 async function main(): Promise<void> {
@@ -72,6 +74,10 @@ async function main(): Promise<void> {
     const serial = device ? ["-s", device] : [];
     const port = `tcp:${SHOWCASE_CONTROL_PORT}`;
     NodeChildProcess.execFileSync("adb", [...serial, "reverse", port, port]);
+    // `pnpm screenshots --keep-running` leaves the store's phone viewport applied, which
+    // would photograph a foldable as a phone. Layout reviews want the real display.
+    NodeChildProcess.execFileSync("adb", [...serial, "shell", "wm", "size", "reset"]);
+    NodeChildProcess.execFileSync("adb", [...serial, "shell", "wm", "density", "reset"]);
   }
 
   const control = await startShowcaseControlServer();

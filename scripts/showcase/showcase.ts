@@ -15,6 +15,7 @@ import { startShowcaseControlServer } from "./showcase-control-server.ts";
 import { renderFramedScreenshot } from "./showcase-frames.ts";
 import {
   normalizeStorePng,
+  pngFromScreencap,
   validateStoreAsset,
   validateStoreAssetCount,
 } from "./showcase-images.ts";
@@ -895,7 +896,8 @@ async function captureAndroid(
         androidSdkTool("platform-tools/adb"),
         ["-s", serial, "exec-out", "screencap", "-p"],
         { cwd: REPO_ROOT, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
-        (error, stdout) => (error ? reject(error) : resolve(stdout as unknown as Buffer)),
+        (error, stdout) =>
+          error ? reject(error) : resolve(pngFromScreencap(stdout as unknown as Buffer)),
       );
     });
     await NodeFSP.writeFile(destination, png);

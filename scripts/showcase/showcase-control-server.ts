@@ -6,9 +6,10 @@ import * as NodeURL from "node:url";
 import sharp from "sharp";
 
 import {
-  isShowcasePage,
+  parseShowcaseRequest,
   SHOWCASE_CONTROL_PORT,
   type ShowcasePage,
+  type ShowcaseRequest,
 } from "../../packages/backend/supabase/showcase/constants.ts";
 
 const ASSETS_ROOT = NodePath.resolve(
@@ -142,15 +143,17 @@ export async function renderShowcaseAvatar(
 export async function startShowcaseControlServer(
   port = SHOWCASE_CONTROL_PORT,
 ): Promise<ShowcaseControlServer> {
-  let requestedScene: ShowcasePage | null = null;
-  let readyScene: ShowcasePage | null = null;
+  // Seeded from the clock so a restarted runner never repeats an id the app still holds.
+  let nextRequestId = Date.now();
+  let requested: ShowcaseRequest | null = null;
+  let readyId: number | null = null;
 
   const server = NodeHttp.createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
 
     if (request.method === "GET" && url.pathname === "/scene") {
       response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify({ scene: requestedScene }));
+      response.end(JSON.stringify(requested));
       return;
     }
     if (request.method === "POST" && url.pathname === "/ready") {
@@ -158,8 +161,8 @@ export async function startShowcaseControlServer(
       request.on("data", (chunk) => (body += String(chunk)));
       request.on("end", () => {
         try {
-          const scene = (JSON.parse(body) as { scene?: unknown }).scene;
-          if (isShowcasePage(scene)) readyScene = scene;
+          const report = parseShowcaseRequest(JSON.parse(body));
+          if (report && report.id === requested?.id) readyId = report.id;
         } catch {
           // A malformed report just leaves the scene un-ready until the app retries.
         }
@@ -210,13 +213,13 @@ export async function startShowcaseControlServer(
 
   return {
     requestScene(scene) {
-      requestedScene = scene;
-      readyScene = null;
+      requested = { scene, id: nextRequestId++ };
+      readyId = null;
     },
     async waitForScene(scene, timeoutMs = 180_000) {
       const deadline = Date.now() + timeoutMs;
       while (Date.now() < deadline) {
-        if (readyScene === scene) return;
+        if (requested?.scene === scene && readyId === requested.id) return;
         await new Promise((resolve) => setTimeout(resolve, 250));
       }
       throw new Error(`Showcase scene '${scene}' did not report ready within ${timeoutMs}ms.`);

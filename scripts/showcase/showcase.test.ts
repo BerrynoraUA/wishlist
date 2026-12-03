@@ -18,7 +18,11 @@ import {
   SHOWCASE_SECRET_SANTA_LIST,
   SHOWCASE_WISHLISTS,
 } from "../../packages/backend/supabase/showcase/data.ts";
-import { buildShowcaseAvatarSvg, renderShowcaseAvatar } from "./showcase-control-server.ts";
+import {
+  buildShowcaseAvatarSvg,
+  renderShowcaseAvatar,
+  startShowcaseControlServer,
+} from "./showcase-control-server.ts";
 import {
   buildDeviceOverlaySvg,
   buildFrameBackgroundSvg,
@@ -28,6 +32,7 @@ import {
 } from "./showcase-frames.ts";
 import {
   normalizeStorePng,
+  pngFromScreencap,
   readPngMetadata,
   validateStoreAsset,
   validateStoreAssetCount,
@@ -160,6 +165,15 @@ describe("showcaseCaptureDirectory", () => {
 });
 
 describe("store asset validation", () => {
+  it("reads the image past a foldable emulator's multi-display warning", () => {
+    const png = rgbaPng(4, 2);
+    const warning = Buffer.from(
+      "[Warning] Multiple displays were found, but no display id was specified!\n",
+    );
+    expect(readPngMetadata(pngFromScreencap(Buffer.concat([warning, png]))).width).toBe(4);
+    expect(() => pngFromScreencap(warning)).toThrow(/no PNG/u);
+  });
+
   it("accepts a normalized capture at the exact upload size", () => {
     const png = normalizeStorePng(rgbaPng(APPLE_SPEC.width, APPLE_SPEC.height));
     expect(readPngMetadata(png).hasAlpha).toBe(false);
@@ -388,5 +402,32 @@ describe("showcase content assets", () => {
 
   it("excludes showcase content from EAS production archives", () => {
     expect(NodeFS.readFileSync(".easignore", "utf8")).toContain("/scripts/showcase/assets/");
+  });
+});
+
+describe("control server", () => {
+  const PORT = 8398;
+  const origin = `http://127.0.0.1:${PORT}`;
+  const readRequest = async () => (await fetch(`${origin}/scene`)).json() as Promise<unknown>;
+  const reportReady = (request: unknown) =>
+    fetch(`${origin}/ready`, { method: "POST", body: JSON.stringify(request) });
+
+  it("needs a fresh report when the same page is requested again", async () => {
+    const control = await startShowcaseControlServer(PORT);
+    try {
+      control.requestScene("profile");
+      const first = await readRequest();
+      await reportReady(first);
+      await control.waitForScene("profile", 1_000);
+
+      control.requestScene("profile");
+      await reportReady(first);
+      await expect(control.waitForScene("profile", 500)).rejects.toThrow(/did not report ready/u);
+
+      await reportReady(await readRequest());
+      await control.waitForScene("profile", 1_000);
+    } finally {
+      await control.close();
+    }
   });
 });
