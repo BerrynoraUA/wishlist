@@ -215,7 +215,7 @@ export function useImageUploadField(target: ImageUploadTarget) {
     // After resolveImageUrl uploads a file, call exactly one of discard or commit.
     const pendingUploadUrl = pendingUploadUrlRef.current;
     pendingUploadUrlRef.current = null;
-    await removeOwnedStorageImage(bucket, pendingUploadUrl).catch(() => undefined);
+    await removeOwnedStorageImage(bucket, pendingUploadUrl);
   }, [bucket]);
 
   const commitPendingUpload = React.useCallback(
@@ -224,7 +224,7 @@ export function useImageUploadField(target: ImageUploadTarget) {
       const pendingUploadUrl = pendingUploadUrlRef.current;
       pendingUploadUrlRef.current = null;
       if (!pendingUploadUrl || pendingUploadUrl === previousImageUrl) return;
-      await removeOwnedStorageImage(bucket, previousImageUrl).catch(() => undefined);
+      await removeOwnedStorageImage(bucket, previousImageUrl);
     },
     [bucket],
   );
