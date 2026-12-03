@@ -53,7 +53,14 @@ import {
 import { useGT } from "gt-react-native";
 import { useUniwind } from "uniwind";
 import * as React from "react";
-import { BackHandler, Platform, Pressable, View, useWindowDimensions } from "react-native";
+import {
+  BackHandler,
+  I18nManager,
+  Platform,
+  Pressable,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -78,6 +85,8 @@ type CreateMenuAction = CreateAction | "item" | "friend-link";
 
 const MENU_ROW_HEIGHT = 60;
 const MENU_ROW_GAP = 10;
+const MENU_ROW_WIDTH = 240;
+const MENU_RAIL_GAP = 12;
 
 /** Row height (40 icon + 2×10 padding) plus the 10px stack gap. */
 const MENU_ROW_STRIDE = MENU_ROW_HEIGHT + MENU_ROW_GAP;
@@ -91,23 +100,20 @@ const MAIN_MENU_GUIDE_TARGETS: Record<number, string> = {
 };
 /** Approximate center of the trailing "+" action button, from the right edge. */
 const IOS_PLUS_BUTTON_RIGHT_OFFSET = 40;
+const IOS_RAIL_MIN_INSET = 80;
+const IOS_RAIL_PLUS_BOTTOM_OFFSET = 53;
 
 /**
- * On iOS the "+" lives in the tab bar's trailing action slot, so rows spring
- * out of that bottom-right origin instead of fading up from the center.
+ * Springs each row from the estimated native Create button center.
  */
-/** `rowsCenterX` is the physical center of the rows, which sit in the safe area. */
 function iosEnteringFromPlusButton(
-  windowWidth: number,
-  rowsCenterX: number,
+  fromX: number,
+  bottomRowOffsetY: number,
   indexFromBottom: number,
 ) {
   const springConfig = { damping: 18, stiffness: 220, mass: 0.7 };
   const delay = indexFromBottom * 45;
-  const fromX = windowWidth - IOS_PLUS_BUTTON_RIGHT_OFFSET - rowsCenterX;
-  // Rows are centered above the tab bar; the button center is one stride below the
-  // bottom row's center, one stride further per row up the stack.
-  const fromY = indexFromBottom * MENU_ROW_STRIDE + MENU_ROW_STRIDE;
+  const fromY = bottomRowOffsetY + indexFromBottom * MENU_ROW_STRIDE;
 
   return () => {
     "worklet";
@@ -591,9 +597,25 @@ function CreateFloatingMenuContent({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const horizontal = useHorizontalSafeArea();
-  const rowsCenterX = insets.left + (width - insets.left - insets.right) / 2;
-
-  const menuBottom = Math.max(insets.bottom, 8) + NAV_TAB_BAR_HEIGHT + 24;
+  // The Duo reserves a wider physical right inset for the vertical tab rail.
+  const railMenuInset = insets.right + MENU_RAIL_GAP;
+  const besideRail =
+    Platform.OS === "ios" &&
+    insets.right >= IOS_RAIL_MIN_INSET &&
+    insets.right > insets.left &&
+    width - railMenuInset - insets.left >= MENU_ROW_WIDTH;
+  const menuBottom = besideRail
+    ? IOS_RAIL_PLUS_BOTTOM_OFFSET - MENU_ROW_HEIGHT / 2
+    : Math.max(insets.bottom, 8) + NAV_TAB_BAR_HEIGHT + 24;
+  const menuSides = besideRail
+    ? I18nManager.isRTL
+      ? { left: railMenuInset }
+      : { right: railMenuInset }
+    : horizontal;
+  const rowsCenterX = besideRail
+    ? width - railMenuInset - MENU_ROW_WIDTH / 2
+    : insets.left + (width - insets.left - insets.right) / 2;
+  const plusCenterX = width - (besideRail ? insets.right / 2 + 8 : IOS_PLUS_BUTTON_RIGHT_OFFSET);
   const { theme } = useUniwind();
   const bottomSafeAreaPadding = useBottomSafeAreaPadding();
   const fabSize = 52;
@@ -648,15 +670,18 @@ function CreateFloatingMenuContent({
       <View
         className="absolute items-center gap-2.5"
         pointerEvents="box-none"
-        // Centered in the safe area, clear of the iPhone Duo's tab rail.
-        style={{ bottom: menuBottom, left: horizontal.left, right: horizontal.right }}
+        style={{ bottom: menuBottom, ...menuSides }}
       >
         {entries.map((entry, index) => (
           <Animated.View
             key={entry.action}
             entering={
               Platform.OS === "ios"
-                ? iosEnteringFromPlusButton(width, rowsCenterX, entries.length - 1 - index)
+                ? iosEnteringFromPlusButton(
+                    plusCenterX - rowsCenterX,
+                    besideRail ? 0 : MENU_ROW_STRIDE,
+                    entries.length - 1 - index,
+                  )
                 : FadeInDown.springify()
                     .damping(16)
                     .stiffness(240)
@@ -691,7 +716,8 @@ function CreateMenuButton({ entry, onPress }: { entry: CreateMenuEntry; onPress:
       accessibilityRole="button"
       accessibilityLabel={entry.label}
       onPress={onPress}
-      className="w-60 flex-row items-center gap-3 rounded-full border border-border-subtle bg-card-bg dark:bg-bg-muted py-2.5 ps-2.5 pe-5 shadow-[0px_10px_22px_rgba(15,23,42,0.22)]"
+      className="flex-row items-center gap-3 rounded-full border border-border-subtle bg-card-bg dark:bg-bg-muted py-2.5 ps-2.5 pe-5 shadow-[0px_10px_22px_rgba(15,23,42,0.22)]"
+      style={{ width: MENU_ROW_WIDTH }}
     >
       <View className="size-10 items-center justify-center rounded-full bg-brand-lighter">
         <Icon as={entry.icon} className="size-5 text-brand" />
