@@ -444,7 +444,8 @@ async function runImport(source) {
     `${res.wishlistsCreated} new wishlist${res.wishlistsCreated === 1 ? "" : "s"}`,
   ];
   if (res.itemsSkipped) parts.push(`${res.itemsSkipped} already there`);
-  setImportStatus(parts.join(" · "), "done");
+  if (res.limitMessage) parts.push(res.limitMessage);
+  setImportStatus(parts.join(" · "), res.limitMessage ? "failed" : "done");
 
   await loadWishlists();
 }

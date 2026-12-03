@@ -122,6 +122,27 @@ const IMPORT_SOURCES = {
   },
 };
 
+/** Carries PostgREST's `hint` so callers can tell a plan limit from a real failure. */
+class SupabaseError extends Error {
+  constructor(message, hint) {
+    super(message);
+    this.hint = hint;
+  }
+}
+
+const isPlanLimit = (err) => err instanceof SupabaseError && err.hint === "plan_limit";
+
+/** PostgREST errors are JSON; show their message, never the raw body. */
+async function readError(res, fallback) {
+  const text = await res.text().catch(() => "");
+  try {
+    const body = JSON.parse(text);
+    return new SupabaseError(body.message || fallback, body.hint);
+  } catch {
+    return new SupabaseError(fallback);
+  }
+}
+
 async function sbFetch(session, path, options = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     ...options,
@@ -133,10 +154,7 @@ async function sbFetch(session, path, options = {}) {
     },
   });
 
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`Supabase request failed: ${body || res.status}`);
-  }
+  if (!res.ok) throw await readError(res, `Request failed (${res.status})`);
 
   const text = await res.text();
   return text ? JSON.parse(text) : null;
@@ -161,26 +179,42 @@ async function importWishlists(session, source, scraped) {
   let wishlistsCreated = 0;
   let itemsAdded = 0;
   let itemsSkipped = 0;
+  // The free plan caps wishlists and items per list. Import what fits and say why the rest didn't.
+  let limitMessage = null;
+
+  const insertItems = (rows) =>
+    sbFetch(session, "item?on_conflict=wishlist_id,external_id&select=id", {
+      method: "POST",
+      headers: { Prefer: "return=representation,resolution=ignore-duplicates" },
+      body: JSON.stringify(rows),
+    });
 
   for (const [index, list] of scraped.entries()) {
     const externalId = `${source}:${list.id}`;
     let wishlistId = idByExternalId.get(externalId);
 
     if (!wishlistId) {
-      const [created] = await sbFetch(session, "wishlist", {
-        method: "POST",
-        headers: { Prefer: "return=representation" },
-        body: JSON.stringify({
-          user_id: session.user.id,
-          external_id: externalId,
-          title: list.title,
-          description: list.description,
-          image_url: list.image_url,
-          event_date: list.event_date,
-          visibility_type: list.is_public ? 2 : 0,
-          accent_type: index % 5,
-        }),
-      });
+      let created;
+      try {
+        [created] = await sbFetch(session, "wishlist", {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify({
+            user_id: session.user.id,
+            external_id: externalId,
+            title: list.title,
+            description: list.description,
+            image_url: list.image_url,
+            event_date: list.event_date,
+            visibility_type: list.is_public ? 2 : 0,
+            accent_type: index % 5,
+          }),
+        });
+      } catch (err) {
+        if (!isPlanLimit(err)) throw err;
+        limitMessage = err.message;
+        continue;
+      }
       wishlistId = created.id;
       wishlistsCreated++;
     }
@@ -201,21 +235,30 @@ async function importWishlists(session, source, scraped) {
     for (let i = 0; i < rows.length; i += 50) {
       const chunk = rows.slice(i, i + 50);
       // Only ids come back: the item table no longer returns gift status.
-      const inserted = await sbFetch(
-        session,
-        "item?on_conflict=wishlist_id,external_id&select=id",
-        {
-          method: "POST",
-          headers: { Prefer: "return=representation,resolution=ignore-duplicates" },
-          body: JSON.stringify(chunk),
-        },
-      );
-      itemsAdded += inserted.length;
-      itemsSkipped += chunk.length - inserted.length;
+      try {
+        const inserted = await insertItems(chunk);
+        itemsAdded += inserted.length;
+        itemsSkipped += chunk.length - inserted.length;
+      } catch (err) {
+        if (!isPlanLimit(err)) throw err;
+        // A chunk fails as a whole, so add one at a time until the list is full.
+        for (const row of chunk) {
+          try {
+            const inserted = await insertItems([row]);
+            itemsAdded += inserted.length;
+            itemsSkipped += 1 - inserted.length;
+          } catch (rowErr) {
+            if (!isPlanLimit(rowErr)) throw rowErr;
+            limitMessage = rowErr.message;
+            break;
+          }
+        }
+        break;
+      }
     }
   }
 
-  return { success: true, wishlistsCreated, itemsAdded, itemsSkipped };
+  return { success: true, wishlistsCreated, itemsAdded, itemsSkipped, limitMessage };
 }
 
 /* ------------------------------------------------------------------ */
@@ -443,10 +486,7 @@ async function handleMessage(msg) {
         }),
       });
 
-      if (!res.ok) {
-        const body = await res.text().catch(() => "");
-        throw new Error(`Failed to add item: ${body}`);
-      }
+      if (!res.ok) throw await readError(res, "Failed to add item");
 
       return { success: true, item: (await res.json())[0] };
     }
