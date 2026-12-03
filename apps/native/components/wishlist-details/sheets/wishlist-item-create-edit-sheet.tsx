@@ -40,6 +40,7 @@ import {
   EMPTY_ITEM_FORM,
   getItemPriorityOptions,
   cleanAdditionalLinks,
+  hasInvalidOptionalPrice,
   toItemFormValues,
 } from "@/lib/items";
 import { useImageUploadField } from "@/lib/image-upload";
@@ -198,6 +199,9 @@ export function WishlistItemCreateEditSheet({
     [values.additionalLinks],
   );
   const hasInvalidAdditionalLinks = invalidAdditionalLinkIndexes.size > 0;
+  const originalPrice = mode === "edit" && item ? (item.price?.trim() ?? "") : "";
+  const priceInvalid =
+    values.price.trim() !== originalPrice && hasInvalidOptionalPrice(values.price);
   const canSubmit =
     !isPending &&
     !imageUpload.isUploading &&
@@ -205,6 +209,7 @@ export function WishlistItemCreateEditSheet({
     (!form.showsWishlistPicker || targetWishlistId !== "") &&
     !productLinkInvalid &&
     !imageUrlInvalid &&
+    !priceInvalid &&
     !hasInvalidAdditionalLinks;
 
   React.useEffect(() => {
@@ -470,7 +475,9 @@ export function WishlistItemCreateEditSheet({
     const payload = {
       name,
       description: form.showsDescription ? formValues.description.trim() || null : null,
-      price: formValues.price.trim() || null,
+      ...(mode === "edit" && formValues.price.trim() === originalPrice
+        ? {}
+        : { price: formValues.price.trim() || null }),
       priority_id: mode === "create" && isGated ? null : formValues.priority_id,
       image_url: imageUrl,
       url: formValues.url.trim() || null,
@@ -682,10 +689,16 @@ export function WishlistItemCreateEditSheet({
                     onChangeText={onChange}
                     placeholder={t("199")}
                     keyboardType="decimal-pad"
+                    className={cn(priceInvalid && "border-destructive")}
                   />
                 )}
               />
             </AutofillField>
+            {priceInvalid ? (
+              <Text className="text-xs font-semibold text-destructive">
+                {t("Enter a valid price")}
+              </Text>
+            ) : null}
           </Field>
           <Field label={t("Currency")} className="min-w-0 basis-0 flex-1">
             <AutofillField loading={isScraping} fillId={autofillId("currency")} order={4}>

@@ -57,7 +57,7 @@ import { chunkRows, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import { AnimatedListCard, useListCardRemoval } from "@/lib/card-motion";
 import type { Item } from "@wishlist/backend/types/item";
 import type { FlashListRef } from "@shopify/flash-list";
-import type { Wishlist } from "@wishlist/backend/types/wishlist";
+import { WishlistVisibility, type Wishlist } from "@wishlist/backend/types/wishlist";
 import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
@@ -150,11 +150,21 @@ export default function WishlistDetailScreen() {
   const buyingItemId = toggleBought.isPending ? toggleBought.variables?.itemId : undefined;
   const completeShareStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.shareWishlist);
   const { activeTargetId, requestMeasure } = useUserGuideTargetRegistration();
+  const canSeeOwnReservations = useShowOwnReservations();
+  const isOwner = Boolean(wishlist?.is_owner);
+  const showOwnerReservation = isOwner && canSeeOwnReservations;
+  const hideOthersReservation = isOwner && !canSeeOwnReservations;
+  const showReservers = Boolean(wishlist && (!canEditWishlist || showOwnerReservation));
   const reservedByIds = React.useMemo(
-    () => [
-      ...new Set(items.map((item) => item.reserved_by).filter((value): value is string => !!value)),
-    ],
-    [items],
+    () =>
+      showReservers
+        ? [
+            ...new Set(
+              items.map((item) => item.reserved_by).filter((value): value is string => !!value),
+            ),
+          ]
+        : [],
+    [items, showReservers],
   );
   const profilesQuery = useProfilesByIds(reservedByIds);
   const profileNamesById = React.useMemo(() => {
@@ -180,9 +190,6 @@ export default function WishlistDetailScreen() {
   const columns = width >= 820 ? 2 : 1;
   const cardWidth = columns === 2 ? (contentWidth - gridGap) / 2 : contentWidth;
   const showDiscountBadge = !canEditWishlist && Boolean(friendshipQuery.data);
-  const canSeeOwnReservations = useShowOwnReservations();
-  // Owner only, not editors: the preference is about your own wishlists.
-  const showOwnerReservation = Boolean(wishlist?.is_owner) && canSeeOwnReservations;
   const listRef = React.useRef<FlashListRef<WishlistItemListRow>>(null);
   const visibleItemIds = React.useMemo(() => items.map((item) => item.id), [items]);
   const { exitingIds, removedIds } = useListCardRemoval(
@@ -303,7 +310,12 @@ export default function WishlistDetailScreen() {
           onDelete={
             wishlist.is_owner ? () => setSheet({ type: "deleteWishlist", wishlist }) : undefined
           }
-          onShare={handleShareWishlist}
+          // Matches create_wishlist_share_token: anyone may share a public list, only the owner others.
+          onShare={
+            wishlist.is_owner || wishlist.visibility_type === WishlistVisibility.Public
+              ? handleShareWishlist
+              : undefined
+          }
           onManageAccess={
             wishlist.is_owner
               ? () => {
@@ -360,6 +372,7 @@ export default function WishlistDetailScreen() {
               isOwner={canEditWishlist}
               showDiscountBadge={showDiscountBadge}
               showOwnerReservation={showOwnerReservation}
+              hideOthersReservation={hideOthersReservation}
               reservedByName={
                 entry.reserved_by ? profileNamesById.get(entry.reserved_by) : undefined
               }
@@ -391,6 +404,7 @@ export default function WishlistDetailScreen() {
       profileNamesById,
       showDiscountBadge,
       showOwnerReservation,
+      hideOthersReservation,
       mutateVote,
       mutateReservation,
       mutateBought,
@@ -576,6 +590,7 @@ export default function WishlistDetailScreen() {
             currentUserId={currentUser.data}
             isOwner={canEditWishlist}
             showOwnerReservation={showOwnerReservation}
+            hideOthersReservation={hideOthersReservation}
             reservedByName={
               sheet?.type === "detail" && sheet.item.reserved_by
                 ? profileNamesById.get(sheet.item.reserved_by)

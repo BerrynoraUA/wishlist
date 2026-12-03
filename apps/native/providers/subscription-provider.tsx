@@ -186,10 +186,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       const configured = Boolean(await configureRevenueCat(user.id));
       setIsConfigured(configured);
 
-      if (!configured) {
-        setError("RevenueCat is not configured for this build.");
-        return;
-      }
+      if (!configured) return;
 
       const info = await Purchases.getCustomerInfo();
       updateCustomerInfo(info);
