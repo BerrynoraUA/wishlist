@@ -236,11 +236,12 @@ function AuthGate() {
       <AuthenticatedThemeGate key={session.user.id}>
         <AuthRedirector />
         <ProfileBootstrap />
-        <NotificationPushBootstrap />
         <OfflinePrefetchBootstrap />
         {/* Inside the per-account subtree so the guide reads the right account's state,
             and never mounts at all on the auth screens. */}
         <UserGuideProvider>
+          {/* Inside the guide so the permission prompt can wait for the guide to finish. */}
+          <NotificationPushBootstrap />
           <RootStack initialRouteName="(tabs)" />
         </UserGuideProvider>
       </AuthenticatedThemeGate>

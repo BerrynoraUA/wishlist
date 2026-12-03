@@ -64,6 +64,8 @@ type GuideHighlightBox = LayoutRectangle & {
 
 type UserGuideContextValue = {
   active: boolean;
+  /** True until the profile says whether the guide runs. */
+  loading: boolean;
   completedStep: number;
   currentStep: UserGuideStep | null;
   currentSegment: UserGuideSegment | null;
@@ -101,6 +103,7 @@ type UserGuideTargetRegistrationValue = {
 
 const UserGuideContext = React.createContext<UserGuideContextValue>({
   active: false,
+  loading: false,
   completedStep: 0,
   currentStep: null,
   currentSegment: null,
@@ -210,6 +213,7 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
 
   const completedStep = normalizeCompletedStep(profileQuery.data?.userGuideStep);
   const active = Boolean(user?.id && profileQuery.data) && completedStep < USER_GUIDE_COMPLETE_STEP;
+  const loading = Boolean(user?.id) && profileQuery.isPending;
   const currentStep = active ? (getNextUserGuideStep(guideSteps, completedStep) ?? null) : null;
   const currentSegment = currentStep
     ? (getUserGuideSegmentForStep(guideSegments, currentStep.id) ?? null)
@@ -522,6 +526,7 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
   const contextValue = React.useMemo<UserGuideContextValue>(
     () => ({
       active,
+      loading,
       completedStep,
       currentStep,
       currentSegment,
@@ -532,6 +537,7 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       active,
+      loading,
       completedStep,
       completeCurrentStep,
       completeStep,
