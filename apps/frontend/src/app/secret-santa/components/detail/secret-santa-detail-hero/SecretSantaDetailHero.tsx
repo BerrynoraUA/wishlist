@@ -32,6 +32,7 @@ type Props = {
   onCopyLink: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  onLeave?: () => void;
 };
 
 export function SecretSantaDetailHero({
@@ -43,6 +44,7 @@ export function SecretSantaDetailHero({
   onCopyLink,
   onEdit,
   onDelete,
+  onLeave,
 }: Props) {
   const t = useGT();
   const locale = useLocale();
@@ -54,7 +56,7 @@ export function SecretSantaDetailHero({
   const [imageObjectUrl, setImageObjectUrl] = useState<string | null>(null);
   const [isDragActive, setIsDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const showMenu = Boolean(onEdit || onDelete);
+  const showMenu = Boolean(onEdit || onDelete || onLeave);
   const updateEvent = useUpdateSecretSantaEvent();
   const { formatPrice } = useCurrencyFormatter();
 
@@ -210,39 +212,41 @@ export function SecretSantaDetailHero({
 
   return (
     <section className={styles.hero}>
-      {isOwner && (
+      {(isOwner || onLeave) && (
         <div className={styles.heroActions}>
-          <Button
-            variant="accent"
-            size="sm"
-            className={styles.inviteButton}
-            onClick={onCopyLink}
-            aria-label={
-              copied
-                ? t("Invite link copied", {
-                    $id: "secretSanta.hero.aria.linkCopied",
-                  })
-                : t("Copy invite link", {
-                    $id: "secretSanta.hero.aria.copyLink",
-                  })
-            }
-            title={
-              copied
-                ? t("Invite link copied", {
-                    $id: "secretSanta.hero.title.linkCopied",
-                  })
-                : t("Copy invite link", {
-                    $id: "secretSanta.hero.title.copyLink",
-                  })
-            }
-          >
-            {copied ? <Check size={15} /> : <UserPlus size={15} />}
-            <span>
-              {copied
-                ? t("Copied", { $id: "secretSanta.hero.copied" })
-                : t("Invite Friends", { $id: "secretSanta.hero.inviteFriends" })}
-            </span>
-          </Button>
+          {isOwner && (
+            <Button
+              variant="accent"
+              size="sm"
+              className={styles.inviteButton}
+              onClick={onCopyLink}
+              aria-label={
+                copied
+                  ? t("Invite link copied", {
+                      $id: "secretSanta.hero.aria.linkCopied",
+                    })
+                  : t("Copy invite link", {
+                      $id: "secretSanta.hero.aria.copyLink",
+                    })
+              }
+              title={
+                copied
+                  ? t("Invite link copied", {
+                      $id: "secretSanta.hero.title.linkCopied",
+                    })
+                  : t("Copy invite link", {
+                      $id: "secretSanta.hero.title.copyLink",
+                    })
+              }
+            >
+              {copied ? <Check size={15} /> : <UserPlus size={15} />}
+              <span>
+                {copied
+                  ? t("Copied", { $id: "secretSanta.hero.copied" })
+                  : t("Invite Friends", { $id: "secretSanta.hero.inviteFriends" })}
+              </span>
+            </Button>
+          )}
 
           {showMenu && (
             <DropdownMenu
@@ -270,6 +274,11 @@ export function SecretSantaDetailHero({
               {onDelete && (
                 <DropdownMenuItem variant="danger" onClick={() => onDelete()}>
                   <span>{t("Delete", { $id: "secretSanta.hero.menu.delete" })}</span>
+                </DropdownMenuItem>
+              )}
+              {onLeave && (
+                <DropdownMenuItem variant="danger" onClick={() => onLeave()}>
+                  <span>{t("Leave event", { $id: "secretSanta.hero.menu.leave" })}</span>
                 </DropdownMenuItem>
               )}
             </DropdownMenu>
