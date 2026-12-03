@@ -1,8 +1,13 @@
-import { useCreateButtonCenter, type CreateButtonBox } from "@/lib/create-button-box";
+import {
+  hasIosTabRail,
+  useCreateButtonCenter,
+  type CreateButtonBox,
+} from "@/lib/create-button-box";
 import { Portal } from "@rn-primitives/portal";
 import { useFocusEffect } from "expo-router";
 import * as React from "react";
 import { StyleSheet, useWindowDimensions, View, type View as RNView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { useCSSVariable } from "uniwind";
 
@@ -166,17 +171,32 @@ function buildCurvePath(
   return { d, lastControl: { x: c4x, y: c4y } };
 }
 
-function PointerLine({
-  anchor,
-  button,
-  inScreen,
-}: {
-  anchor: Rect;
-  button: CreateButtonBox;
-  inScreen: boolean;
-}) {
-  const color = cssColor(useCSSVariable("--color-text-muted"), "#94a3b8");
-  const { width, height } = useWindowDimensions();
+type PointerPath = { d: string; endX: number; endY: number; lastControl: { x: number; y: number } };
+
+/**
+ * The iPhone Duo's "+" sits at the bottom of the tab rail, right under the other tabs, so a
+ * line coming down onto it would cross them. This one drops out of the card and turns right
+ * into the button's left edge instead.
+ */
+function pathIntoSideButton(anchor: Rect, button: CreateButtonBox): PointerPath | null {
+  const startX = anchor.x + anchor.width / 2;
+  const startY = anchor.y + anchor.height + CARD_CLEARANCE;
+  const endX = button.x - button.radius - BUTTON_EDGE_GAP;
+  const endY = button.y;
+  if (endY - startY < MIN_LINE_LENGTH / 2 || endX - startX < MIN_LINE_LENGTH) return null;
+
+  // Leaves the card heading straight down and arrives heading straight right.
+  const c1 = { x: startX, y: startY + (endY - startY) * 0.7 };
+  const lastControl = { x: startX + (endX - startX) * 0.35, y: endY };
+  const d = `M${startX},${startY} C${c1.x},${c1.y} ${lastControl.x},${lastControl.y} ${endX},${endY}`;
+  return { d, endX, endY, lastControl };
+}
+
+function pathOntoButtonBelow(
+  anchor: Rect,
+  button: CreateButtonBox,
+  width: number,
+): PointerPath | null {
   const startX = anchor.x + anchor.width / 2;
   const endX = button.x;
 
@@ -197,7 +217,26 @@ function PointerLine({
 
   // Keep the bow inside the screen: it swings left of the start and right of the midpoint.
   const maxAmp = clamp(Math.min(startX, width - Math.max(startX, endX)) * 0.6, 12, 72);
-  const { d, lastControl } = buildCurvePath(startX, startY, endX, endY, maxAmp, width);
+  return { ...buildCurvePath(startX, startY, endX, endY, maxAmp, width), endX, endY };
+}
+
+function PointerLine({
+  anchor,
+  button,
+  inScreen,
+}: {
+  anchor: Rect;
+  button: CreateButtonBox;
+  inScreen: boolean;
+}) {
+  const color = cssColor(useCSSVariable("--color-text-muted"), "#94a3b8");
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const path = hasIosTabRail(insets)
+    ? pathIntoSideButton(anchor, button)
+    : pathOntoButtonBelow(anchor, button, width);
+  if (!path) return null;
+  const { d, endX, endY, lastControl } = path;
   const angle = Math.atan2(endY - lastControl.y, endX - lastControl.x);
   const wingLength = 9;
   const leftWing = angle + (Math.PI * 3) / 4;

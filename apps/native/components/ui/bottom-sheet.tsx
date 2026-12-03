@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { ReanimatedTrueSheet } from "@lodev09/react-native-true-sheet/reanimated";
 import { useCSSVariable } from "uniwind";
 import { Text } from "@/components/ui/text";
+import { useHorizontalSafeArea } from "@/lib/layout";
 
 type ReanimatedBottomSheetProps = ComponentProps<typeof ReanimatedTrueSheet>;
 export type BottomSheetRef = ComponentRef<typeof ReanimatedTrueSheet>;
@@ -63,6 +64,7 @@ export const BottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
       grabberOptions,
       footerOptions,
       footerStyle,
+      headerStyle,
       style,
       ...props
     },
@@ -70,6 +72,10 @@ export const BottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
   ) => {
     const router = useRouter();
     const { width } = useWindowDimensions();
+    // The sheet spans the window, so on the iPhone Duo it reaches under the camera column and
+    // tab rail. The background stays edge to edge; header, content and footer keep clear.
+    const { left, right } = useHorizontalSafeArea();
+    const sideInsets = { paddingLeft: left, paddingRight: right };
     const sheetBackground = useCSSVariable("--color-bg-elevated") as ColorValue | undefined;
     const grabberColor = useCSSVariable("--color-border-light") as ColorValue | undefined;
 
@@ -81,13 +87,14 @@ export const BottomSheet = forwardRef<BottomSheetRef, BottomSheetProps>(
         cornerRadius={process.env.EXPO_OS === "ios" ? undefined : 30}
         {...props}
         detents={detents}
-        style={[detents.includes("auto") ? { flexShrink: 1 } : { flex: 1 }, style]}
+        style={[detents.includes("auto") ? { flexShrink: 1 } : { flex: 1 }, sideInsets, style]}
+        headerStyle={[sideInsets, headerStyle]}
         backgroundColor={backgroundColor ?? sheetBackground}
         grabberOptions={{ color: grabberColor, ...grabberOptions }}
         // The keyboard covers the footer's safe-area inset, so this padding is what keeps its
         // actions off the keyboard, and off the screen edge on devices with no inset.
         footerStyle={[
-          { backgroundColor: backgroundColor ?? sheetBackground, paddingBottom: 12 },
+          { backgroundColor: backgroundColor ?? sheetBackground, paddingBottom: 12, ...sideInsets },
           footerStyle,
         ]}
         footerOptions={{

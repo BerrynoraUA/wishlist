@@ -10,7 +10,10 @@ import {
 } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { GuideTarget } from "@/components/user-guide/guide-target";
-import { useUserGuideStepCompletion } from "@/components/user-guide/user-guide-provider";
+import {
+  useUserGuideStepCompletion,
+  useUserGuideTargetRegistration,
+} from "@/components/user-guide/user-guide-provider";
 import { USER_GUIDE_STEP_IDS } from "@/components/user-guide/user-guide-config";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Icon } from "@/components/ui/icon";
@@ -117,6 +120,7 @@ export function WishlistCreateEditSheet({
   const sheetRef = React.useRef<BottomSheetRef>(null);
   const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
   const t = useGT();
+  const { requestLayoutMeasure } = useUserGuideTargetRegistration();
   const { isGated, openPaywall } = useProGate();
   const completeCreateWishlistStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.createWishlist);
   const visibilityOptions = React.useMemo(() => getWishlistVisibilityOptions(t), [t]);
@@ -254,6 +258,8 @@ export function WishlistCreateEditSheet({
       ref={sheetRef}
       scrollableRef={sheetScrollRef}
       detents={[0.75, 0.94]}
+      onDidPresent={requestLayoutMeasure}
+      onDetentChange={requestLayoutMeasure}
       onDidDismiss={() => onOpenChange(false)}
       header={
         <BottomSheetHeader title={mode === "edit" ? t("Edit wishlist") : t("Create a wishlist")} />

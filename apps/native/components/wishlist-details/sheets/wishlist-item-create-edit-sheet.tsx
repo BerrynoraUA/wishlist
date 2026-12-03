@@ -23,7 +23,10 @@ import { Button } from "@/components/ui/button";
 import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { GuideTarget } from "@/components/user-guide/guide-target";
 import { WishlistCreateEditSheet } from "@/components/wishlists/sheets/wishlist-create-edit-sheet";
-import { useUserGuideStepCompletion } from "@/components/user-guide/user-guide-provider";
+import {
+  useUserGuideStepCompletion,
+  useUserGuideTargetRegistration,
+} from "@/components/user-guide/user-guide-provider";
 import { USER_GUIDE_STEP_IDS } from "@/components/user-guide/user-guide-config";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
@@ -134,6 +137,7 @@ export function WishlistItemCreateEditSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useGT();
+  const { requestLayoutMeasure } = useUserGuideTargetRegistration();
   const { isGated, isPro, openPaywall } = useProGate();
   const completeCreateItemStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.createItem);
   const { data: settings } = useSettings();
@@ -538,6 +542,8 @@ export function WishlistItemCreateEditSheet({
       ref={sheetRef}
       scrollableRef={sheetScrollRef}
       detents={[0.75, 0.94]}
+      onDidPresent={requestLayoutMeasure}
+      onDetentChange={requestLayoutMeasure}
       onDidDismiss={() => onOpenChange(false)}
       header={<BottomSheetHeader title={mode === "edit" ? t("Edit item") : t("Add an item")} />}
       footer={
