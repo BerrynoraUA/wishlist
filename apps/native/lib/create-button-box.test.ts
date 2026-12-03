@@ -92,23 +92,16 @@ describe("iOS tab highlights", () => {
 });
 
 describe("iPhone Duo tab rail", () => {
-  // Item centers read from the iOS 27.2 simulator: accessibility frames when closed,
-  // pixel extents of the icons when open.
-  const poses = [
-    {
-      pose: "closed",
-      screen: { width: 466, height: 678, insets: { bottom: 34, left: 0, right: 84 } },
-      x: 411,
-      tabsY: [401.7, 451.7, 501.7, 551.7],
-      createY: 618.7,
-    },
-    {
-      pose: "open",
-      screen: { width: 951, height: 669, insets: { bottom: 34, left: 0, right: 84 } },
-      x: 902.5,
-      tabsY: [403.5, 453.5, 503.5, 553.5],
-      createY: 620.5,
-    },
+  // Create's center on the iOS 27.2 simulator, from accessibility frames (closed) and icon
+  // pixels (open). The rail sits in one of two places, after a launch or after a fold,
+  // with the same window and insets. Tabs are 50pt apart, the last one 67pt above Create.
+  const closed = { width: 466, height: 678, insets: { bottom: 34, left: 0, right: 84 } };
+  const open = { width: 951, height: 669, insets: { bottom: 34, left: 0, right: 84 } };
+  const measured = [
+    { state: "closed after launch", screen: closed, create: { x: 411, y: 618.7 } },
+    { state: "closed after a fold", screen: closed, create: { x: 418, y: 630 } },
+    { state: "open after launch", screen: open, create: { x: 886.5, y: 609.5 } },
+    { state: "open after a fold", screen: open, create: { x: 902.5, y: 620.5 } },
   ];
   const tabs = ["nav-wishlists", "nav-secret-santa", "nav-friends", "nav-profile"];
   const center = (box?: { x: number; y: number; width: number; height: number }) => ({
@@ -117,22 +110,22 @@ describe("iPhone Duo tab rail", () => {
   });
 
   for (const rtl of [false, true]) {
-    for (const { pose, screen, x, tabsY, createY } of poses) {
-      it(`rings each rail button when ${pose}${rtl ? " in RTL" : ""}`, async () => {
+    for (const { state, screen, create } of measured) {
+      it(`rings each rail button within 10.5pt when ${state}${rtl ? " in RTL" : ""}`, async () => {
         vi.stubEnv("EXPO_OS", "ios");
         fixture.glass = true;
         fixture.rtl = rtl;
         const { getIosTabBoxes } = await import("./create-button-box");
         const boxes = getIosTabBoxes(screen);
 
-        tabs.forEach((id, index) => {
-          const { x: cx, y: cy } = center(boxes.get(id));
-          expect(Math.abs(cx - x)).toBeLessThanOrEqual(4);
-          expect(Math.abs(cy - tabsY[index])).toBeLessThanOrEqual(2);
-        });
-        const create = center(boxes.get("nav-create"));
-        expect(Math.abs(create.x - x)).toBeLessThanOrEqual(4);
-        expect(Math.abs(create.y - createY)).toBeLessThanOrEqual(2);
+        const expected = [
+          ...tabs.map((id, index) => ({ id, x: create.x, y: create.y - 67 - (3 - index) * 50 })),
+          { id: "nav-create", ...create },
+        ];
+        for (const { id, x, y } of expected) {
+          const actual = center(boxes.get(id));
+          expect(Math.hypot(actual.x - x, actual.y - y)).toBeLessThanOrEqual(10.5);
+        }
       });
     }
   }

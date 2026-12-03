@@ -27,15 +27,18 @@ const FLOATING_TAB_INSET = 4;
 
 /**
  * The iPhone Duo draws the tab bar as a vertical rail inside its wide right inset, in both
- * fold poses and in RTL, tabs top to bottom with Create below them. Measured on the iOS 27.2
- * simulator: the rail is pinned from the top, not the bottom, and its center sits 48.5pt (open)
- * to 55.5pt (closed) from the right edge, so the x below is within 4pt of either.
+ * fold poses and in RTL, tabs top to bottom with Create below them. UIKit doesn't expose its
+ * frames, so this is measured on the iOS 27.2 simulator. The rail is pinned to the bottom,
+ * but it sits in one of two places that report the same window and insets: Create's center
+ * is 59pt above the bottom after a launch and 48pt after a fold, and 48–64pt from the right
+ * edge. Aiming between them keeps a highlight within about 10pt of the real button.
  */
 const RAIL_MIN_INSET = 80;
-const RAIL_CENTER_X_INTO_INSET = 32;
-const RAIL_FIRST_TAB_CENTER_Y = 403;
+const RAIL_CENTER_FROM_RIGHT = 56;
+const RAIL_CREATE_CENTER_FROM_BOTTOM = 54;
+/** Create's center sits this far below the last tab's. */
+const RAIL_CREATE_GAP = 67;
 const RAIL_TAB_STRIDE = 50;
-const RAIL_CREATE_CENTER_Y = 620;
 const RAIL_BUTTON_RADIUS = 24;
 
 export type CreateButtonBox = { x: number; y: number; radius: number };
@@ -53,15 +56,19 @@ export function hasIosTabRail(insets: Screen["insets"]): boolean {
   );
 }
 
-function railCenterX({ width, insets }: Screen): number {
-  return width - insets.right + RAIL_CENTER_X_INTO_INSET;
+function railCenterX({ width }: Screen): number {
+  return width - RAIL_CENTER_FROM_RIGHT;
+}
+
+function railCreateCenterY({ height }: Screen): number {
+  return height - RAIL_CREATE_CENTER_FROM_BOTTOM;
 }
 
 function getCreateButtonCenter({ width, height, insets }: Screen): CreateButtonBox {
   if (hasIosTabRail(insets)) {
     return {
       x: railCenterX({ width, height, insets }),
-      y: RAIL_CREATE_CENTER_Y,
+      y: railCreateCenterY({ width, height, insets }),
       radius: RAIL_BUTTON_RADIUS,
     };
   }
@@ -124,10 +131,13 @@ export function getIosTabBoxes(screen: Screen): Map<string, LayoutRectangle> {
   ]);
   if (hasIosTabRail(screen.insets)) {
     const centerX = railCenterX(screen);
-    IOS_TABS.filter((tab) => tab !== "create").forEach((tab, index) => {
+    const tabs = IOS_TABS.filter((tab) => tab !== "create");
+    const firstTabY =
+      railCreateCenterY(screen) - RAIL_CREATE_GAP - (tabs.length - 1) * RAIL_TAB_STRIDE;
+    tabs.forEach((tab, index) => {
       boxes.set(`nav-${tab}`, {
         x: centerX - RAIL_BUTTON_RADIUS,
-        y: RAIL_FIRST_TAB_CENTER_Y + index * RAIL_TAB_STRIDE - RAIL_BUTTON_RADIUS,
+        y: firstTabY + index * RAIL_TAB_STRIDE - RAIL_BUTTON_RADIUS,
         width: RAIL_BUTTON_RADIUS * 2,
         height: RAIL_BUTTON_RADIUS * 2,
       });
