@@ -1,3 +1,4 @@
+import { useUserGuideTargetRegistration } from "@/components/user-guide/user-guide-provider";
 import { useRef as useSheetScrollRef } from "react";
 import type { ScrollView as SheetScrollViewType } from "react-native";
 import {
@@ -56,6 +57,7 @@ export function FriendGroupSheet({
   onSubmit: (payload: FriendGroupPayload) => Promise<void>;
 }) {
   const t = useGT();
+  const { requestLayoutMeasure } = useUserGuideTargetRegistration();
   const sheetRef = React.useRef<BottomSheetRef>(null);
   const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
   const membersQuery = useFriendGroupMembers(group?.id);
@@ -142,6 +144,8 @@ export function FriendGroupSheet({
       ref={sheetRef}
       scrollableRef={sheetScrollRef}
       detents={["auto"]}
+      onDidPresent={requestLayoutMeasure}
+      onDetentChange={requestLayoutMeasure}
       onDidDismiss={() => onOpenChange(false)}
       header={<BottomSheetHeader title={group ? t("Edit group") : t("Create a group")} />}
       footer={

@@ -1,15 +1,12 @@
 import {
-  guideArrowClassName,
-  useUserGuideActiveTooltip,
+  useUserGuideActiveTarget,
   useUserGuideTargetRegistration,
 } from "@/components/user-guide/user-guide-provider";
+import { GuideHint } from "@/components/user-guide/guide-hint";
 import { GuidePulseBorder } from "@/components/user-guide/guide-pulse-border";
-import { Button } from "@/components/ui/button";
-import { Text } from "@/components/ui/text";
-import { useGT } from "gt-react-native";
+import { physicalLeft } from "@/lib/rtl";
 import * as React from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
-import { physicalLeft } from "@/lib/rtl";
 
 export function GuideTarget({
   attachedTooltip = true,
@@ -42,21 +39,20 @@ export function GuideTarget({
   windowXCorrection?: () => number;
 }) {
   const ref = React.useRef<View>(null);
-  const { activeTargetId, registerTarget, requestInstantMeasure } =
-    useUserGuideTargetRegistration();
+  const { activeTargetId, registerTarget, requestLayoutMeasure } = useUserGuideTargetRegistration();
   const active = forceActive || activeTargetId === id;
   const footerHighlight = active && portalTooltipAnchor === "footer";
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     return registerTarget(id, {
       activate: onGuideActivate,
       attachedTooltip,
       portalHighlight,
-      portalTooltipAnchor,
+      footer: portalTooltipAnchor === "footer",
       ref,
-      tooltipHorizontalOffset,
-      tooltipPlacementOverride,
-      tooltipVerticalOffset,
+      horizontalOffset: tooltipHorizontalOffset,
+      preferredSide: tooltipPlacementOverride,
+      verticalOffset: tooltipVerticalOffset,
       windowXCorrection,
     });
   }, [
@@ -77,65 +73,63 @@ export function GuideTarget({
       ref={ref}
       collapsable={false}
       className="relative"
-      onLayout={active ? requestInstantMeasure : undefined}
+      onLayout={active ? requestLayoutMeasure : undefined}
       pointerEvents="box-none"
       style={[style, footerHighlight ? { margin: -5, padding: 5 } : null]}
     >
       {children}
       {active ? (
-        <>
-          {!portalHighlight ? (
-            <GuidePulseBorder
-              borderRadius={borderRadius + (footerHighlight ? 5 : 0)}
-              outset={footerHighlight ? 0 : 5}
-            />
-          ) : null}
-          {attachedTooltip ? <ActiveTargetTooltip /> : null}
-        </>
+        <ActiveTarget
+          ref={ref}
+          forceActive={forceActive}
+          portalHighlight={portalHighlight}
+          borderRadius={borderRadius + (footerHighlight ? 5 : 0)}
+          outset={footerHighlight ? 0 : 5}
+        />
       ) : null}
     </View>
   );
 }
 
-function ActiveTargetTooltip() {
-  const tooltip = useUserGuideActiveTooltip();
-  const t = useGT();
-  if (!tooltip) return null;
-  const tooltipPosition =
-    tooltip.placement === "top"
-      ? { bottom: "100%" as const, marginBottom: 2 - tooltip.verticalOffset }
-      : { marginTop: 2 + tooltip.verticalOffset, top: "100%" as const };
-  const arrowClassName = guideArrowClassName(tooltip.placement);
-
+function ActiveTarget({
+  ref,
+  forceActive,
+  portalHighlight,
+  borderRadius,
+  outset,
+}: {
+  ref: React.RefObject<View | null>;
+  forceActive: boolean;
+  portalHighlight: boolean;
+  borderRadius: number;
+  outset: number;
+}) {
+  const active = useUserGuideActiveTarget();
+  const target = active?.ref === ref ? active : null;
+  const placement = target?.placement;
   return (
-    <View
-      className="absolute z-50 w-57.5 gap-2 rounded-lg border border-border bg-card-bg px-3 py-2"
-      onLayout={tooltip.onLayout}
-      style={[
-        tooltipPosition,
-        {
-          ...physicalLeft(tooltip.left),
-          zIndex: 80,
-        },
-      ]}
-    >
-      <View
-        pointerEvents="none"
-        className={arrowClassName}
-        style={physicalLeft(tooltip.arrowLeft)}
-      />
-      <Text className="text-xs font-bold leading-4 text-text">{tooltip.text}</Text>
-      {tooltip.hasSequence ? (
-        <Button
-          size="sm"
-          disabled={tooltip.pending}
-          onPress={tooltip.onNext}
-          hitSlop={8}
-          className="h-8 self-end rounded-md px-3"
-        >
-          <Text>{tooltip.isLastSequence ? t("Done") : t("Next")}</Text>
-        </Button>
+    <>
+      {!portalHighlight && (forceActive || target) ? (
+        <GuidePulseBorder borderRadius={borderRadius} outset={outset} />
       ) : null}
-    </View>
+      {target && placement ? (
+        <GuideHint
+          key={target.key}
+          hint={target.hint}
+          style={{
+            ...physicalLeft(target.left),
+            ...(placement.side === "top"
+              ? { bottom: "100%", marginBottom: placement.gap }
+              : { top: "100%", marginTop: placement.gap }),
+            width: placement.width,
+            maxHeight: placement.maxHeight,
+            zIndex: 80,
+          }}
+          side={placement.side}
+          arrowLeft={placement.arrowLeft}
+          onLayout={target.onHintLayout}
+        />
+      ) : null}
+    </>
   );
 }
