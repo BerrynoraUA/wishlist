@@ -57,11 +57,7 @@ export function syncLayoutDirection(locale: string | null | undefined): boolean 
   return true;
 }
 
-/**
- * Places an absolutely positioned view `x` points from its parent's physical left edge.
- * React Native swaps `left` and `right` under RTL, so a measured, physical x has to go
- * through `right` there.
- */
+/** Converts a measured physical x coordinate to an absolute position. */
 export function physicalLeft(x: number) {
-  return I18nManager.isRTL ? { right: x } : { left: x };
+  return I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL ? { right: x } : { left: x };
 }
