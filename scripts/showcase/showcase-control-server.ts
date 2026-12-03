@@ -6,9 +6,9 @@ import * as NodeURL from "node:url";
 import sharp from "sharp";
 
 import {
-  isShowcaseScene,
+  isShowcasePage,
   SHOWCASE_CONTROL_PORT,
-  type ShowcaseScene,
+  type ShowcasePage,
 } from "../../packages/backend/supabase/showcase/constants.ts";
 
 const ASSETS_ROOT = NodePath.resolve(
@@ -24,9 +24,9 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
 
 export interface ShowcaseControlServer {
   /** Ask the app to navigate to a scene and forget any previous readiness. */
-  requestScene(scene: ShowcaseScene): void;
+  requestScene(scene: ShowcasePage): void;
   /** Resolves once the app reports that scene is rendered and idle. */
-  waitForScene(scene: ShowcaseScene, timeoutMs?: number): Promise<void>;
+  waitForScene(scene: ShowcasePage, timeoutMs?: number): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -142,8 +142,8 @@ export async function renderShowcaseAvatar(
 export async function startShowcaseControlServer(
   port = SHOWCASE_CONTROL_PORT,
 ): Promise<ShowcaseControlServer> {
-  let requestedScene: ShowcaseScene | null = null;
-  let readyScene: ShowcaseScene | null = null;
+  let requestedScene: ShowcasePage | null = null;
+  let readyScene: ShowcasePage | null = null;
 
   const server = NodeHttp.createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -159,7 +159,7 @@ export async function startShowcaseControlServer(
       request.on("end", () => {
         try {
           const scene = (JSON.parse(body) as { scene?: unknown }).scene;
-          if (isShowcaseScene(scene)) readyScene = scene;
+          if (isShowcasePage(scene)) readyScene = scene;
         } catch {
           // A malformed report just leaves the scene un-ready until the app retries.
         }

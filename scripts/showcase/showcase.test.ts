@@ -285,6 +285,13 @@ describe("scene routing", () => {
     );
     expect(showcaseSceneMatchesPathname("secret-santa", "/secret-santa/")).toBe(true);
   });
+
+  it("settles on every review page once expo-router drops the route groups", () => {
+    expect(showcaseSceneMatchesPathname("sign-in", "/sign-in")).toBe(true);
+    expect(showcaseSceneMatchesPathname("profile-ideas", "/profile/ideas")).toBe(true);
+    expect(showcaseSceneMatchesPathname("profile", "/profile/ideas")).toBe(false);
+    expect(showcaseSceneMatchesPathname("subscription", "/subscription")).toBe(true);
+  });
 });
 
 describe("gallery ordering", () => {
