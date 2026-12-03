@@ -56,3 +56,12 @@ export function syncLayoutDirection(locale: string | null | undefined): boolean 
   I18nManager.forceRTL(shouldBeRTL);
   return true;
 }
+
+/**
+ * Places an absolutely positioned view `x` points from its parent's physical left edge.
+ * React Native swaps `left` and `right` under RTL, so a measured, physical x has to go
+ * through `right` there.
+ */
+export function physicalLeft(x: number) {
+  return I18nManager.isRTL ? { right: x } : { left: x };
+}

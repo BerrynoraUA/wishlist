@@ -17,6 +17,7 @@ import { useProfile, useUpdateUserGuideStep } from "@/hooks/use-settings";
 import { PREFERENCE_KEYS, preferencesStorage } from "@/lib/storage";
 import { getIosTabBoxes } from "@/lib/create-button-box";
 import { useHorizontalSafeArea } from "@/lib/layout";
+import { physicalLeft } from "@/lib/rtl";
 import { useAuth } from "@/providers/auth-provider";
 import { Portal } from "@rn-primitives/portal";
 import { router, usePathname } from "expo-router";
@@ -26,6 +27,7 @@ import * as React from "react";
 import {
   AccessibilityInfo,
   BackHandler,
+  I18nManager,
   Pressable,
   View,
   type LayoutChangeEvent,
@@ -722,7 +724,7 @@ function GuideHighlight({ box }: { box: GuideHighlightBox }) {
       className="absolute"
       style={{
         height: box.height,
-        left: box.x,
+        ...physicalLeft(box.x),
         top: box.y,
         width: box.width,
       }}
@@ -730,6 +732,17 @@ function GuideHighlight({ box }: { box: GuideHighlightBox }) {
       <GuidePulseBorder borderRadius={999} />
     </View>
   );
+}
+
+/**
+ * The tooltip arrow is a square rotated 45°, bordered on the two sides that face away from
+ * the tooltip. Those sides are physical, but `border-s`/`border-e` flip under RTL.
+ */
+export function guideArrowClassName(placement: "top" | "bottom") {
+  const [right, left] = I18nManager.isRTL ? ["border-s", "border-e"] : ["border-e", "border-s"];
+  return placement === "top"
+    ? `absolute -bottom-1.25 size-3 rotate-45 border-b ${right} border-border bg-card-bg`
+    : `absolute -top-1.25 size-3 rotate-45 ${left} border-t border-border bg-card-bg`;
 }
 
 function GuideTooltip({
@@ -758,10 +771,7 @@ function GuideTooltip({
     18,
     GUIDE_TOOLTIP_WIDTH - 30,
   );
-  const arrowClassName =
-    box.tooltipPlacement === "top"
-      ? "absolute -bottom-1.25 size-3 rotate-45 border-b border-e border-border bg-card-bg"
-      : "absolute -top-1.25 size-3 rotate-45 border-s border-t border-border bg-card-bg";
+  const arrowClassName = guideArrowClassName(box.tooltipPlacement);
   const footerTooltipBottom = Math.max(insets.bottom + 88, 96);
 
   return (
@@ -770,11 +780,11 @@ function GuideTooltip({
       onLayout={onLayout}
       style={
         footerAnchor
-          ? { bottom: footerTooltipBottom, left: box.tooltipLeft, zIndex: 10000 }
-          : { left: box.tooltipLeft, top: box.tooltipTop, zIndex: 10000 }
+          ? { bottom: footerTooltipBottom, ...physicalLeft(box.tooltipLeft), zIndex: 10000 }
+          : { ...physicalLeft(box.tooltipLeft), top: box.tooltipTop, zIndex: 10000 }
       }
     >
-      <View pointerEvents="none" className={arrowClassName} style={{ left: arrowLeft }} />
+      <View pointerEvents="none" className={arrowClassName} style={physicalLeft(arrowLeft)} />
       <Text className="text-xs font-bold leading-4 text-text">{text}</Text>
       {hasSequence ? (
         <Button

@@ -1,4 +1,5 @@
 import {
+  guideArrowClassName,
   useUserGuideActiveTooltip,
   useUserGuideTargetRegistration,
 } from "@/components/user-guide/user-guide-provider";
@@ -8,6 +9,7 @@ import { Text } from "@/components/ui/text";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
+import { physicalLeft } from "@/lib/rtl";
 
 export function GuideTarget({
   attachedTooltip = true,
@@ -98,10 +100,7 @@ function ActiveTargetTooltip() {
     tooltip.placement === "top"
       ? { bottom: "100%" as const, marginBottom: 2 - tooltip.verticalOffset }
       : { marginTop: 2 + tooltip.verticalOffset, top: "100%" as const };
-  const arrowClassName =
-    tooltip.placement === "top"
-      ? "absolute -bottom-1.25 size-3 rotate-45 border-b border-e border-border bg-card-bg"
-      : "absolute -top-1.25 size-3 rotate-45 border-s border-t border-border bg-card-bg";
+  const arrowClassName = guideArrowClassName(tooltip.placement);
 
   return (
     <View
@@ -110,12 +109,16 @@ function ActiveTargetTooltip() {
       style={[
         tooltipPosition,
         {
-          left: tooltip.left,
+          ...physicalLeft(tooltip.left),
           zIndex: 80,
         },
       ]}
     >
-      <View pointerEvents="none" className={arrowClassName} style={{ left: tooltip.arrowLeft }} />
+      <View
+        pointerEvents="none"
+        className={arrowClassName}
+        style={physicalLeft(tooltip.arrowLeft)}
+      />
       <Text className="text-xs font-bold leading-4 text-text">{tooltip.text}</Text>
       {tooltip.hasSequence ? (
         <Button
