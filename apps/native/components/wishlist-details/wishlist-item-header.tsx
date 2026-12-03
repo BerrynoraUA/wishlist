@@ -38,6 +38,7 @@ import * as React from "react";
 import { Controller, useForm } from "react-hook-form";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useHorizontalSafeArea } from "@/lib/layout";
 
 type HeaderInlineFormValues = {
   title: string;
@@ -63,6 +64,7 @@ export function WishlistItemHeader({
 }) {
   const t = useGT();
   const insets = useSafeAreaInsets();
+  const horizontal = useHorizontalSafeArea();
   const visibilityLabels = React.useMemo(() => getWishlistVisibilityLabels(t), [t]);
   const visibilityOptions = React.useMemo(() => getWishlistVisibilityOptions(t), [t]);
   const patchWishlist = usePatchWishlist();
@@ -280,7 +282,11 @@ export function WishlistItemHeader({
         </ScreenTopBackdrop>
         <View
           className="overflow-visible px-4 pb-4"
-          style={{ paddingTop: insets.top + 8, marginLeft: insets.left, marginRight: insets.right }}
+          style={{
+            paddingTop: insets.top + 8,
+            marginLeft: horizontal.left,
+            marginRight: horizontal.right,
+          }}
         >
           {hasButtonsRow || hasActionsMenu ? (
             <View

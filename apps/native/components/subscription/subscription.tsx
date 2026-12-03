@@ -10,6 +10,7 @@ import React from "react";
 import { ActivityIndicator, ImageBackground, Pressable, View } from "react-native";
 import { PACKAGE_TYPE, type PurchasesPackage } from "react-native-purchases";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useHorizontalSafeArea } from "@/lib/layout";
 import type { TranslateFn } from "@/lib/translate-fn";
 
 const background = require("@/assets/images/subscription-premium-bg.jpg");
@@ -152,6 +153,7 @@ export function Subscription({
 }) {
   const t = useGT();
   const insets = useSafeAreaInsets();
+  const horizontal = useHorizontalSafeArea();
   const {
     packages,
     selectedPackage,
@@ -210,8 +212,8 @@ export function Subscription({
           className="flex-1 justify-between"
           style={{
             paddingBottom: Math.max(insets.bottom, 24),
-            paddingLeft: insets.left,
-            paddingRight: insets.right,
+            paddingLeft: horizontal.left,
+            paddingRight: horizontal.right,
           }}
         >
           <View

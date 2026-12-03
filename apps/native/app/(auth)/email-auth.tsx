@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { motionDuration } from "@/lib/motion";
+import { useHorizontalSafeArea } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
 import { Redirect, useRouter } from "expo-router";
@@ -42,6 +43,7 @@ export default function EmailAuthScreen() {
   const t = useGT();
   const router = useRouter();
   const { session } = useAuth();
+  const horizontal = useHorizontalSafeArea();
   const [mode, setMode] = React.useState<AuthMode>("login");
   const [showPassword, setShowPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
@@ -109,7 +111,10 @@ export default function EmailAuthScreen() {
         <View className="relative min-h-full flex-1 overflow-hidden bg-[#16111f]">
           <AuthWishlistBackground variant="email" />
 
-          <View className="min-h-full flex-1 px-safe-offset-5 py-safe-offset-5">
+          <View
+            className="min-h-full flex-1 py-safe-offset-5"
+            style={{ paddingLeft: horizontal.left + 20, paddingRight: horizontal.right + 20 }}
+          >
             <View className="flex-1 justify-center pb-16">
               <Animated.View className="w-full max-w-110 self-center" layout={formLayoutTransition}>
                 <Animated.View className="mb-7 items-center gap-3" layout={formLayoutTransition}>

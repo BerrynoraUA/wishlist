@@ -3,6 +3,7 @@ import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import * as React from "react";
 import { Platform, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useHorizontalSafeArea } from "@/lib/layout";
 
 const HAS_LIQUID_GLASS = isLiquidGlassAvailable();
 /** Vertical padding between the header content and the bottom edge of the bar. */
@@ -57,14 +58,15 @@ export function PinnedListHeader({
   children: React.ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const horizontal = useHorizontalSafeArea();
 
   return (
     <View
       className="absolute inset-x-0 top-0 z-10 overflow-hidden pb-4"
       style={{
         paddingTop: insets.top + SCROLLABLE_TABS_TOP_GAP,
-        paddingLeft: insets.left,
-        paddingRight: insets.right,
+        paddingLeft: horizontal.left,
+        paddingRight: horizontal.right,
       }}
       onLayout={onLayout}
     >

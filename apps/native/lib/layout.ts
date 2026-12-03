@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useWindowDimensions } from "react-native";
+import { I18nManager, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const NAV_TAB_BAR_HEIGHT = 58;
@@ -40,6 +40,17 @@ export function useTabBarContentPadding(spacing = CONTENT_BOTTOM_SPACING) {
     Math.max(insets.bottom, NAV_TAB_BAR_MIN_BOTTOM_INSET) +
     spacing
   );
+}
+
+/**
+ * Horizontal safe-area insets as values for `left`/`right` style props. Insets are
+ * physical, but React Native swaps `left` and `right` styles under RTL, so they are
+ * swapped back here: the iPhone Duo's camera column and tab rail stay on the right
+ * whatever the language.
+ */
+export function useHorizontalSafeArea() {
+  const { left, right } = useSafeAreaInsets();
+  return I18nManager.isRTL ? { left: right, right: left } : { left, right };
 }
 
 const SCREEN_GUTTER = 16;
@@ -99,7 +110,7 @@ export function useContentLayout({
   gaps,
 }: ContentLayoutOptions = {}) {
   const { width } = useWindowDimensions();
-  const { left, right } = useSafeAreaInsets();
+  const { left, right } = useHorizontalSafeArea();
 
   return React.useMemo(
     () =>

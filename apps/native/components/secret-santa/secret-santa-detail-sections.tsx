@@ -46,6 +46,7 @@ import {
 import { useGT, useLocale } from "gt-react-native";
 import { ActivityIndicator, Linking, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useHorizontalSafeArea } from "@/lib/layout";
 import type { LucideIcon } from "lucide-react-native";
 
 function HeroChip({ icon, label }: { icon: LucideIcon; label: string }) {
@@ -82,6 +83,7 @@ export function SecretSantaDetailHero({
 }) {
   const t = useGT();
   const insets = useSafeAreaInsets();
+  const horizontal = useHorizontalSafeArea();
   const locale = useLocale();
   const hasInviteAction = !event.is_started;
   const hasActionsMenu = isOwner;
@@ -108,7 +110,11 @@ export function SecretSantaDetailHero({
 
       <View
         className="overflow-visible px-4 pb-4"
-        style={{ paddingTop: insets.top + 8, marginLeft: insets.left, marginRight: insets.right }}
+        style={{
+          paddingTop: insets.top + 8,
+          marginLeft: horizontal.left,
+          marginRight: horizontal.right,
+        }}
       >
         {headerActionsCount > 0 ? (
           <View

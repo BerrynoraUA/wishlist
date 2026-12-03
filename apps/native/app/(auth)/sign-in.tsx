@@ -2,6 +2,7 @@ import { loginWithApple, loginWithFacebook, loginWithGoogle } from "@/api/login"
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import { useHorizontalSafeArea } from "@/lib/layout";
 import { useAuth } from "@/providers/auth-provider";
 import { Image } from "expo-image";
 import { Redirect, useRouter } from "expo-router";
@@ -17,6 +18,7 @@ export default function SignInScreen() {
   const t = useGT();
   const router = useRouter();
   const { session } = useAuth();
+  const horizontal = useHorizontalSafeArea();
   const [loadingProvider, setLoadingProvider] = React.useState<SocialProvider | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const showAppleSignIn = process.env.EXPO_OS === "ios";
@@ -52,7 +54,10 @@ export default function SignInScreen() {
     >
       <View className="relative min-h-full flex-1 overflow-hidden bg-[#16111f]">
         <View className="absolute inset-0 bg-linear-[160deg,#16111f_0%,#321633_56%,#641c50_100%]" />
-        <View className="min-h-full flex-1 justify-center px-safe-offset-7 py-safe-offset-8">
+        <View
+          className="min-h-full flex-1 justify-center py-safe-offset-8"
+          style={{ paddingLeft: horizontal.left + 28, paddingRight: horizontal.right + 28 }}
+        >
           <View className="w-full max-w-105 self-center">
             <View className="mb-9 items-center">
               <View className="mb-4 items-center justify-center">
