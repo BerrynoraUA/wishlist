@@ -423,12 +423,15 @@ select pg_temp.run('exploit', 'C16 stranger reads votes on a list they cannot se
 select pg_temp.run('exploit', 'C16 stranger votes on an item they cannot see', 'E',
   array['insert into public.item_vote (item_id, user_id) values ({I1}, {E})'],
   'select exists (select 1 from public.item_vote where user_id = {E})');
+-- The count moved from table reads to an RPC. Keep the same flow check on older schemas.
+select case when to_regprocedure('public.get_item_vote_summary(uuid[])') is null
+  then 'select count(*) from public.item_vote where item_id = {I1}'
+  else 'select vote_count from public.get_item_vote_summary(array[{I1}])'
+end as vote_count_sql \gset
 select pg_temp.run('flow', 'C16 viewer sees the vote count', 'D',
-  array['select count(*) from public.item_vote where item_id = {I1}'],
-  'select {result}::int = 1');
+  array[:'vote_count_sql'], 'select {result}::int = 1');
 select pg_temp.run('flow', 'C16 owner sees the vote count', 'A',
-  array['select count(*) from public.item_vote where item_id = {I1}'],
-  'select {result}::int = 1');
+  array[:'vote_count_sql'], 'select {result}::int = 1');
 select pg_temp.run('flow', 'C16 viewer votes', 'D',
   array['insert into public.item_vote (item_id, user_id) values ({I1}, {D})'],
   'select exists (select 1 from public.item_vote where item_id = {I1} and user_id = {D})');
@@ -472,6 +475,86 @@ select 'flow', 'C19 signup nickname is allowed and display name kept from OAuth'
   'returned: ' || nickname || ' / ' || display_name
 from public.profiles where id = '66666666-0000-0000-0000-000000000002';
 delete from auth.users where id::text like '66666666-%';
+
+-- C20 (20261203130000): personal profile fields, who voted, reporting hidden wishes, and
+-- Secret Santa leave and join around the draw.
+update public.profiles set bio = 'Gift ideas', height = 172, shoe_size = 39, "userGuideStep" = 5
+where id = (select v from ids where k = 'A');
+
+select pg_temp.run('exploit', 'C20 stranger reads personal profile columns', 'D',
+  array['select bio from public.profiles where id = {A}'],
+  'select {result} is not null');
+select pg_temp.run('flow', 'C20 stranger reads public profile fields', 'D',
+  array['select id from (select id, nickname, display_name, avatar_url from public.profiles where id = {A}) p'],
+  'select {result}::uuid = {A}');
+select pg_temp.run('flow', 'C20 stranger cannot get personal details through the profile RPC', 'D',
+  array['select count(*) from public.get_profile_details({A})'],
+  'select {result} = ''0''');
+select pg_temp.run('flow', 'C20 friend sees sizes and bio with settings metadata hidden', 'B',
+  array['select (height = 172 and shoe_size = 39 and bio = ''Gift ideas'' and "userGuideStep" is null and created_at is null)::text from public.get_profile_details({A})'],
+  'select {result} = ''true''');
+select pg_temp.run('flow', 'C20 owner updates and reads their own profile', 'A',
+  array['update public.profiles set shoe_size = 40 where id = {A}',
+        'select (shoe_size = 40 and "userGuideStep" = 5 and created_at is not null)::text from public.get_profile_details()'],
+  'select {result} = ''true''');
+select pg_temp.run('flow', 'C20 nickname search still finds public profiles', 'D',
+  array['select id from public.search_profiles_by_nickname(''a1a1a1'')'],
+  'select {result}::uuid = {A}');
+
+select pg_temp.run('exploit', 'C20 eligible viewer can identify another voter', 'D',
+  array['select user_id from public.item_vote where item_id = {I1}'],
+  'select {result}::uuid = {B}');
+select pg_temp.run('flow', 'C20 viewer sees the total and their own vote status', 'D',
+  array['select (vote_count = 1 and not voted_by_me)::text from public.get_item_vote_summary(array[{I1}])'],
+  'select {result} = ''true''');
+select pg_temp.run('flow', 'C20 hidden wishes have no vote summary', 'E',
+  array['select count(*) from public.get_item_vote_summary(array[{I1}])'],
+  'select {result} = ''0''');
+select pg_temp.run('flow', 'C20 voting updates the total and the caller vote', 'D',
+  array['insert into public.item_vote (item_id, user_id) values ({I1}, {D})',
+        'select (vote_count = 2 and voted_by_me)::text from public.get_item_vote_summary(array[{I1}])'],
+  'select {result} = ''true''');
+select pg_temp.run('flow', 'C20 removing a vote restores the total', 'D',
+  array['insert into public.item_vote (item_id, user_id) values ({I1}, {D})',
+        'delete from public.item_vote where item_id = {I1} and user_id = {D}',
+        'select (vote_count = 1 and not voted_by_me)::text from public.get_item_vote_summary(array[{I1}])'],
+  'select {result} = ''true''');
+
+select pg_temp.run('exploit', 'C20 stranger reports a hidden wish', 'E',
+  array['select public.report_item({I1})::text'],
+  'select {result} = ''true''');
+select pg_temp.run('flow', 'C20 viewer can report once and receives false on a repeat', 'D',
+  array['select public.report_item({I1})',
+        'select public.report_item({I1})::text'],
+  'select {result} = ''false'' and exists (select 1 from public.item_reports where item_id = {I1} and reporter_id = {D})');
+
+select pg_temp.run('flow', 'C20 participant leaves before the draw', 'B',
+  array['delete from public.secret_santa_participants where event_id = {SS_OPEN} and user_id = {B}'],
+  'select not exists (select 1 from public.secret_santa_participants where event_id = {SS_OPEN} and user_id = {B})');
+select pg_temp.run('flow', 'C20 organizer removes a participant before the draw', 'A',
+  array['delete from public.secret_santa_participants where event_id = {SS_OPEN} and user_id = {B}'],
+  'select not exists (select 1 from public.secret_santa_participants where event_id = {SS_OPEN} and user_id = {B})');
+select pg_temp.run('exploit', 'C20 participant removes another member', 'B',
+  array['delete from public.secret_santa_participants where event_id = {SS_OPEN} and user_id = {A}'],
+  'select {result} = ''1''');
+select pg_temp.run('exploit', 'C20 participant leaves after the draw', 'B',
+  array['delete from public.secret_santa_participants where event_id = {SS_DONE} and user_id = {B}'],
+  'select {result} = ''1''');
+select pg_temp.run('exploit', 'C20 organizer removes a participant after the draw', 'A',
+  array['delete from public.secret_santa_participants where event_id = {SS_DONE} and user_id = {B}'],
+  'select {result} = ''1''');
+select pg_temp.run('flow', 'C20 joining an open event twice creates one membership', 'D',
+  array['select public.join_secret_santa_event({SS_OPEN})',
+        'select public.join_secret_santa_event({SS_OPEN})',
+        'select count(*) from public.secret_santa_participants where event_id = {SS_OPEN} and user_id = {D}'],
+  'select {result} = ''1''');
+select pg_temp.run('flow', 'C20 a member can reopen a join link after the draw', 'B',
+  array['select public.join_secret_santa_event({SS_DONE})', 'select true::text'],
+  'select {result} = ''true'' and (select receiver_id = {F} from public.secret_santa_participants where event_id = {SS_DONE} and user_id = {B})');
+select pg_temp.run('flow', 'C20 a new member cannot join after the draw', 'D',
+  array['select public.join_secret_santa_event({SS_DONE})',
+        'select true::text'],
+  'select to_regprocedure(''public.join_secret_santa_event(uuid)'') is not null and nullif({result}, '''') is null and not exists (select 1 from public.secret_santa_participants where event_id = {SS_DONE} and user_id = {D})');
 
 \o
 select n, case
