@@ -25,6 +25,7 @@ import {
   useHorizontalSafeArea,
 } from "@/lib/layout";
 import { cn } from "@/lib/utils";
+import { hasIosTabRail, useCreateButtonCenter } from "@/lib/create-button-box";
 import { isWishlistDetailPath } from "@/lib/routes";
 import { extractSharedProductUrl } from "@/lib/share-intent";
 import {
@@ -100,8 +101,6 @@ const MAIN_MENU_GUIDE_TARGETS: Record<number, string> = {
 };
 /** Approximate center of the trailing "+" action button, from the right edge. */
 const IOS_PLUS_BUTTON_RIGHT_OFFSET = 40;
-const IOS_RAIL_MIN_INSET = 80;
-const IOS_RAIL_PLUS_BOTTOM_OFFSET = 53;
 
 /**
  * Springs each row from the estimated native Create button center.
@@ -595,17 +594,15 @@ function CreateFloatingMenuContent({
   // them in the component that opens the menu would include the native tab bar
   // on iOS when triggered from inside a tab screen, pushing the menu up.
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const horizontal = useHorizontalSafeArea();
+  const plusButton = useCreateButtonCenter();
   // The Duo reserves a wider physical right inset for the vertical tab rail.
   const railMenuInset = insets.right + MENU_RAIL_GAP;
-  const besideRail =
-    Platform.OS === "ios" &&
-    insets.right >= IOS_RAIL_MIN_INSET &&
-    insets.right > insets.left &&
-    width - railMenuInset - insets.left >= MENU_ROW_WIDTH;
+  const besideRail = hasIosTabRail(insets) && width - railMenuInset - insets.left >= MENU_ROW_WIDTH;
+  // Beside the rail, the bottom row lines up with the "+" it grows out of.
   const menuBottom = besideRail
-    ? IOS_RAIL_PLUS_BOTTOM_OFFSET - MENU_ROW_HEIGHT / 2
+    ? height - plusButton.y - MENU_ROW_HEIGHT / 2
     : Math.max(insets.bottom, 8) + NAV_TAB_BAR_HEIGHT + 24;
   const menuSides = besideRail
     ? I18nManager.isRTL
@@ -615,7 +612,7 @@ function CreateFloatingMenuContent({
   const rowsCenterX = besideRail
     ? width - railMenuInset - MENU_ROW_WIDTH / 2
     : insets.left + (width - insets.left - insets.right) / 2;
-  const plusCenterX = width - (besideRail ? insets.right / 2 + 8 : IOS_PLUS_BUTTON_RIGHT_OFFSET);
+  const plusCenterX = besideRail ? plusButton.x : width - IOS_PLUS_BUTTON_RIGHT_OFFSET;
   const { theme } = useUniwind();
   const bottomSafeAreaPadding = useBottomSafeAreaPadding();
   const fabSize = 52;

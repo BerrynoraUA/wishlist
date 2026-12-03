@@ -11,6 +11,7 @@ const fixture = vi.hoisted(() => ({
   width: 368,
   height: 180,
   button: { x: 344, y: 740, radius: 26 },
+  rail: false,
   measureLayout: vi.fn((_screen: unknown, callback: (...rect: number[]) => void) => {
     callback(fixture.x, fixture.y, fixture.width, fixture.height);
   }),
@@ -42,7 +43,13 @@ vi.mock("react-native", () => ({
 vi.mock("react-native-svg", () => ({ default: "svg", Path: "path" }));
 vi.mock("uniwind", () => ({ useCSSVariable: () => "#94a3b8" }));
 vi.mock("expo-router", () => ({ useFocusEffect: () => {} }));
-vi.mock("@/lib/create-button-box", () => ({ useCreateButtonCenter: () => fixture.button }));
+vi.mock("@/lib/create-button-box", () => ({
+  hasIosTabRail: () => fixture.rail,
+  useCreateButtonCenter: () => fixture.button,
+}));
+vi.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
 vi.mock("@rn-primitives/portal", () => ({ Portal: fixture.portal }));
 
 describe("screen-local create button pointer", () => {
@@ -58,6 +65,7 @@ describe("screen-local create button pointer", () => {
     fixture.width = 368;
     fixture.height = 180;
     fixture.button = { x: 344, y: 740, radius: 26 };
+    fixture.rail = false;
     container = document.createElement("div");
     root = createRoot(container);
   });
@@ -97,6 +105,19 @@ describe("screen-local create button pointer", () => {
     render();
     expect(container.querySelector("path")!.getAttribute("d")).not.toBe(initialPath);
     expect(fixture.portal).not.toHaveBeenCalled();
+  });
+
+  it("comes in from the left beside the iPhone Duo tab rail instead of down over its tabs", () => {
+    fixture.rail = true;
+    fixture.button = { x: 382, y: 620, radius: 24 };
+    render();
+    const paths = container.querySelectorAll("path");
+    // Ends 14pt left of the button's edge, level with its center, with the arrowhead
+    // pointing right.
+    expect(paths[0].getAttribute("d")).toMatch(/ 344,620$/);
+    expect(paths[1].getAttribute("d")).toMatch(
+      /^M337\.[0-9]+,626\.[0-9]+ L344,620 L337\.[0-9]+,613\.[0-9]+$/,
+    );
   });
 
   it("keeps the card but omits the arrow when there is too little room", () => {

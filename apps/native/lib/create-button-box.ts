@@ -25,6 +25,19 @@ const FLOATING_BAR_GAP = 8;
 /** Keeps a highlight inside the capsule instead of on its rim. */
 const FLOATING_TAB_INSET = 4;
 
+/**
+ * The iPhone Duo draws the tab bar as a vertical rail inside its wide right inset, in both
+ * fold poses and in RTL, tabs top to bottom with Create below them. Measured on the iOS 27.2
+ * simulator: the rail is pinned from the top, not the bottom, and its center sits 48.5pt (open)
+ * to 55.5pt (closed) from the right edge, so the x below is within 4pt of either.
+ */
+const RAIL_MIN_INSET = 80;
+const RAIL_CENTER_X_INTO_INSET = 32;
+const RAIL_FIRST_TAB_CENTER_Y = 403;
+const RAIL_TAB_STRIDE = 50;
+const RAIL_CREATE_CENTER_Y = 620;
+const RAIL_BUTTON_RADIUS = 24;
+
 export type CreateButtonBox = { x: number; y: number; radius: number };
 
 type Screen = {
@@ -33,7 +46,26 @@ type Screen = {
   insets: Pick<EdgeInsets, "bottom" | "left" | "right">;
 };
 
+/** Whether the native iOS tab bar is the iPhone Duo's vertical rail on the right. */
+export function hasIosTabRail(insets: Screen["insets"]): boolean {
+  return (
+    process.env.EXPO_OS === "ios" && insets.right >= RAIL_MIN_INSET && insets.right > insets.left
+  );
+}
+
+function railCenterX({ width, insets }: Screen): number {
+  return width - insets.right + RAIL_CENTER_X_INTO_INSET;
+}
+
 function getCreateButtonCenter({ width, height, insets }: Screen): CreateButtonBox {
+  if (hasIosTabRail(insets)) {
+    return {
+      x: railCenterX({ width, height, insets }),
+      y: RAIL_CREATE_CENTER_Y,
+      radius: RAIL_BUTTON_RADIUS,
+    };
+  }
+
   if (process.env.EXPO_OS === "android") {
     return {
       x: width / 2,
@@ -74,8 +106,8 @@ export function useCreateButtonCenter(): CreateButtonBox {
 /**
  * Highlight boxes for the native iOS tab bar, keyed by user-guide target id (`nav-<tab>`).
  * UIKit does not expose its item frames, so this mirrors its layout: five equal slots in the
- * classic bar, or four equal slots in the floating Liquid Glass capsule beside the detached
- * Create button.
+ * classic bar, four equal slots in the floating Liquid Glass capsule beside the detached
+ * Create button, or the iPhone Duo's rail.
  */
 export function getIosTabBoxes(screen: Screen): Map<string, LayoutRectangle> {
   const create = getCreateButtonCenter(screen);
@@ -90,6 +122,19 @@ export function getIosTabBoxes(screen: Screen): Map<string, LayoutRectangle> {
       },
     ],
   ]);
+  if (hasIosTabRail(screen.insets)) {
+    const centerX = railCenterX(screen);
+    IOS_TABS.filter((tab) => tab !== "create").forEach((tab, index) => {
+      boxes.set(`nav-${tab}`, {
+        x: centerX - RAIL_BUTTON_RADIUS,
+        y: RAIL_FIRST_TAB_CENTER_Y + index * RAIL_TAB_STRIDE - RAIL_BUTTON_RADIUS,
+        width: RAIL_BUTTON_RADIUS * 2,
+        height: RAIL_BUTTON_RADIUS * 2,
+      });
+    });
+    return boxes;
+  }
+
   const slotOf = (index: number, count: number) => (I18nManager.isRTL ? count - 1 - index : index);
 
   if (HAS_DETACHED_CREATE_BUTTON) {
