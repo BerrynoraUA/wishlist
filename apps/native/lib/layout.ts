@@ -1,5 +1,5 @@
 import { useIsOnline } from "@/hooks/use-is-online";
-import { I18nManager } from "react-native";
+import { I18nManager, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const NAV_TAB_BAR_HEIGHT = process.env.EXPO_OS === "android" ? 60 : 58;
@@ -89,6 +89,60 @@ export function useFloatingBackButtonContentPadding(withTabBar = true) {
   return (
     useFloatingBackButtonBottom(withTabBar) + FLOATING_BACK_BUTTON_SIZE + CONTENT_BOTTOM_SPACING
   );
+}
+
+const SCREEN_GUTTER = 16;
+const WIDE_SAFE_WIDTH = 768;
+
+export type GridGaps = { compact: number; wide: number };
+const DEFAULT_GRID_GAPS: GridGaps = { compact: 14, wide: 18 };
+export const FEED_GRID_GAPS: GridGaps = { compact: 16, wide: 22 };
+
+export type ContentLayoutOptions = {
+  maxWidth?: number;
+  /** Narrowest a card may get before the grid drops a column. */
+  minCardWidth?: number;
+  maxColumns?: number;
+  gaps?: GridGaps;
+};
+
+/**
+ * The centered content column of a screen and the card grid inside it.
+ *
+ * The column lives in the horizontal safe area: on the iPhone Duo the right inset
+ * holds the camera column and the vertical tab rail. Callers center a block in it
+ * with `alignSelf: "center", width: contentWidth, marginLeft: insetLeft,
+ * marginRight: insetRight`, which keeps full-bleed backgrounds edge to edge.
+ */
+export function computeContentLayout({
+  windowWidth,
+  insetLeft,
+  insetRight,
+  maxWidth = Infinity,
+  minCardWidth = 0,
+  maxColumns = 1,
+  gaps = DEFAULT_GRID_GAPS,
+}: ContentLayoutOptions & { windowWidth: number; insetLeft: number; insetRight: number }) {
+  const safeWidth = windowWidth - insetLeft - insetRight;
+  const contentWidth = Math.min(safeWidth - SCREEN_GUTTER * 2, maxWidth);
+  const gridGap = safeWidth >= WIDE_SAFE_WIDTH ? gaps.wide : gaps.compact;
+  const fit = Math.floor((contentWidth + gridGap) / (minCardWidth + gridGap));
+  const columns = Math.max(1, Math.min(fit, maxColumns));
+  const cardWidth = (contentWidth - gridGap * (columns - 1)) / columns;
+
+  return { insetLeft, insetRight, contentWidth, gridGap, columns, cardWidth };
+}
+
+export function useContentLayout(options: ContentLayoutOptions = {}) {
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+
+  return computeContentLayout({
+    ...options,
+    windowWidth: width,
+    insetLeft: insets.left,
+    insetRight: insets.right,
+  });
 }
 
 export function chunkRows<T>(items: readonly T[], columns: number): T[][] {
