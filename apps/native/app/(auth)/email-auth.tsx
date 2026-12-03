@@ -156,13 +156,13 @@ export default function EmailAuthScreen() {
     // blur, so nothing tied to focus (like the mascot's pose) flickers in between.
     if (blurTimeout.current) clearTimeout(blurTimeout.current);
     setFocusedField(field);
-    revealAboveKeyboard(
-      field === "email"
-        ? passwordSectionRef
-        : field === "password" && !isLogin
-          ? confirmSectionRef
-          : submitRef,
-    );
+    revealAboveKeyboard(nextFieldTarget(field));
+  }
+
+  function nextFieldTarget(field: FieldName) {
+    if (field === "email") return passwordSectionRef;
+    if (field === "password" && !isLogin) return confirmSectionRef;
+    return submitRef;
   }
 
   function blurField() {
@@ -308,6 +308,7 @@ export default function EmailAuthScreen() {
                     placeholder={t("Confirm password")}
                     returnKeyType="go"
                     secureTextEntry={!showConfirmPassword}
+                    submitBehavior="blurAndSubmit"
                     textContentType="newPassword"
                     value={value}
                   />
@@ -383,16 +384,21 @@ export default function EmailAuthScreen() {
           className="flex-1"
           contentContainerClassName="min-h-full flex-grow"
           contentInsetAdjustmentBehavior="automatic"
+          keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           onLayout={(event) => {
-            scrollViewHeight.current = event.nativeEvent.layout.height;
+            const nextHeight = event.nativeEvent.layout.height;
+            if (nextHeight < scrollViewHeight.current && focusedField) {
+              revealAboveKeyboard(nextFieldTarget(focusedField));
+            }
+            scrollViewHeight.current = nextHeight;
           }}
           onScroll={(event) => {
             scrollY.current = event.nativeEvent.contentOffset.y;
           }}
           scrollEventThrottle={16}
         >
-          <View ref={scrollContentRef} className="relative min-h-full flex-1">
+          <View ref={scrollContentRef} collapsable={false} className="relative min-h-full flex-1">
             <View className="min-h-full flex-1 px-5 py-safe-offset-5">
               <View className="flex-1 justify-center pb-16">
                 <Animated.View
