@@ -28,6 +28,8 @@ export type ItemCardProps = ItemCardData & {
   isOwner?: boolean;
   /** Pro opt-in: let the owner see reservations on their own wishlist. */
   showOwnerReservation?: boolean;
+  /** Owner with spoilers off: the server refuses gift actions on others' reservations, so hide them. */
+  hideOthersReservation?: boolean;
   reservedByCurrentUser?: boolean;
   mode?: "reserved" | "purchased";
   onToggleReserve?: (id: string) => void;

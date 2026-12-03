@@ -217,6 +217,7 @@ export default function WishlistItemsPage() {
                 items={visibleItems}
                 isOwner={canEditWishlist}
                 showOwnerReservation={isOwner && showOwnReservations}
+                hideOthersReservation={isOwner && !showOwnReservations}
                 showDiscountBadge={showDiscountBadge}
                 onToggleReserve={(itemId) => toggleReservation.mutate(itemId)}
                 onToggleBought={(itemId) => toggleBought.mutate(itemId)}

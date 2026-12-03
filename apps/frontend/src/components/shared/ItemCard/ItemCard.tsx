@@ -51,6 +51,7 @@ export function ItemCard({
   showDiscountBadge = false,
   isOwner = false,
   showOwnerReservation = false,
+  hideOthersReservation = false,
   reservedByCurrentUser = false,
   mode,
   onToggleReserve,
@@ -155,6 +156,7 @@ export function ItemCard({
         // button they just pressed.
         const isTaken = !!statusLabel && (!isOwner || showOwnerReservation || reservedByMe);
         const canRevealReserver = showOwnerReservation && isTaken && Boolean(reservedByName);
+        const showGiftActions = !hideOthersReservation || reservedByMe;
 
         return (
           <div
@@ -276,6 +278,7 @@ export function ItemCard({
               canToggleBought={canToggleBought}
               handleReserveClick={handleReserveClick}
               handleBoughtClick={handleBoughtClick}
+              showGiftActions={showGiftActions}
               onToggleBought={onToggleBought}
               boughtActionLabel={boughtActionLabel}
             />

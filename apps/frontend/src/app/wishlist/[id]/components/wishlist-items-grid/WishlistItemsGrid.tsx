@@ -13,6 +13,7 @@ type Props = {
   items: Item[];
   isOwner?: boolean;
   showOwnerReservation?: boolean;
+  hideOthersReservation?: boolean;
   showDiscountBadge?: boolean;
   onToggleReserve?: (id: string) => void;
   onToggleBought?: (id: string) => void;
@@ -28,6 +29,7 @@ export function WishlistItemsGrid({
   items,
   isOwner = false,
   showOwnerReservation = false,
+  hideOthersReservation = false,
   showDiscountBadge = false,
   onToggleReserve,
   onToggleBought,
@@ -142,6 +144,7 @@ export function WishlistItemsGrid({
             variant="wishlist"
             isOwner={isOwner}
             showOwnerReservation={showOwnerReservation}
+            hideOthersReservation={hideOthersReservation}
             showDiscountBadge={showDiscountBadge}
             onToggleReserve={onToggleReserve}
             onToggleBought={onToggleBought}
@@ -156,6 +159,7 @@ export function WishlistItemsGrid({
                 item={item}
                 isOwner={isOwner}
                 showOwnerReservation={showOwnerReservation}
+                hideOthersReservation={hideOthersReservation}
                 onToggleReserve={onToggleReserve}
                 onToggleBought={onToggleBought}
                 reservedByName={
