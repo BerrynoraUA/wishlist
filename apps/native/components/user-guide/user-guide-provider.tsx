@@ -14,8 +14,7 @@ import { Text } from "@/components/ui/text";
 import { GuidePulseBorder } from "@/components/user-guide/guide-pulse-border";
 import { useProfile, useUpdateUserGuideStep } from "@/hooks/use-settings";
 import { PREFERENCE_KEYS, preferencesStorage } from "@/lib/storage";
-import { NAV_TAB_BAR_HEIGHT } from "@/lib/layout";
-import { useCreateButtonCenter } from "@/lib/create-button-box";
+import { getIosTabBoxes } from "@/lib/create-button-box";
 import { useAuth } from "@/providers/auth-provider";
 import { Portal } from "@rn-primitives/portal";
 import { router, usePathname } from "expo-router";
@@ -122,14 +121,6 @@ const UserGuideTargetRegistrationContext = React.createContext<UserGuideTargetRe
 });
 const UserGuideActiveTooltipContext = React.createContext<ActiveGuideTooltip | null>(null);
 
-// Order must match the tab bar: wishlists, secret santa, create, friends, profile.
-const NAV_TARGETS = [
-  "nav-wishlists",
-  "nav-secret-santa",
-  "nav-create",
-  "nav-friends",
-  "nav-profile",
-] as const;
 const GUIDE_TOOLTIP_WIDTH = 230;
 const GUIDE_TOOLTIP_HEIGHT = 78;
 const GUIDE_TOOLTIP_COMPACT_HEIGHT = 44;
@@ -190,8 +181,8 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
   const profileQuery = useProfile();
   const updateGuideStep = useUpdateUserGuideStep();
   const insets = useSafeAreaInsets();
+  const { bottom: insetBottom, left: insetLeft, right: insetRight } = insets;
   const { width, height } = useWindowDimensions();
-  const createButton = useCreateButtonCenter();
   const targetsRef = React.useRef(new Map<string, RegisteredTarget>());
   const measureFrameRef = React.useRef<number | null>(null);
   const measureGenerationRef = React.useRef(0);
@@ -278,31 +269,12 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
 
   const getNavBox = React.useCallback(
     (targetId: string): LayoutRectangle | null => {
-      if (process.env.EXPO_OS === "android") return null;
-      const index = NAV_TARGETS.indexOf(targetId as (typeof NAV_TARGETS)[number]);
-      if (index < 0) return null;
-
-      if (targetId === "nav-create") {
-        return {
-          x: createButton.x - createButton.radius,
-          y: createButton.y - createButton.radius,
-          width: createButton.radius * 2,
-          height: createButton.radius * 2,
-        };
-      }
-
-      const tabWidth = width / NAV_TARGETS.length;
-      const tabHeight = NAV_TAB_BAR_HEIGHT;
-      const pillWidth = Math.min(72, tabWidth - 16);
-      const bottom = Math.max(insets.bottom, 8);
-      return {
-        x: Math.round(tabWidth * index + (tabWidth - pillWidth) / 2),
-        y: Math.round(height - bottom - tabHeight - 2),
-        width: Math.round(pillWidth),
-        height: Math.round(tabHeight),
-      };
+      // Android draws its own tab bar, so its tabs are measured GuideTargets.
+      if (process.env.EXPO_OS !== "ios") return null;
+      const insets = { bottom: insetBottom, left: insetLeft, right: insetRight };
+      return getIosTabBoxes({ width, height, insets }).get(targetId) ?? null;
     },
-    [createButton.x, createButton.y, createButton.radius, height, insets.bottom, width],
+    [height, insetBottom, insetLeft, insetRight, width],
   );
 
   const getBoxWithTooltip = React.useCallback(
