@@ -891,16 +891,16 @@ async function captureAndroid(
       showcaseCaptureDirectory(outputDirectory, capture),
       `${showcaseSceneFileStem(scene)}.png`,
     );
-    const png = await new Promise<Buffer>((resolve, reject) => {
+    const output = await new Promise<Buffer>((resolve, reject) => {
       NodeChildProcess.execFile(
         androidSdkTool("platform-tools/adb"),
         ["-s", serial, "exec-out", "screencap", "-p"],
         { cwd: REPO_ROOT, encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
-        (error, stdout) =>
-          error ? reject(error) : resolve(pngFromScreencap(stdout as unknown as Buffer)),
+        (error, stdout) => (error ? reject(error) : resolve(stdout as unknown as Buffer)),
       );
     });
-    await NodeFSP.writeFile(destination, png);
+    // Parsed outside the callback so a bad capture rejects into the runner's cleanup.
+    await NodeFSP.writeFile(destination, pngFromScreencap(output));
     await finalizeCapture(destination, capture.device);
   }
 }

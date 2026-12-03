@@ -71,9 +71,9 @@ export function isShowcasePage(value: unknown): value is ShowcasePage {
 }
 
 /**
- * One request from the capture runner. The id is new on every request, also across
+ * One request from the capture runner. The id grows with every request, also across
  * runner restarts, so asking again for the page already on screen still gets a fresh
- * readiness report.
+ * readiness report and a late response for an older request can be ignored.
  */
 export type ShowcaseRequest = { scene: ShowcasePage; id: number };
 
