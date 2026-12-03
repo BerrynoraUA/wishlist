@@ -21,6 +21,7 @@ import { FloatingBackButton } from "@/components/ui/floating-back-button";
 import { HeroStatusBar } from "@/components/ui/hero-status-bar";
 import { StatusBarScrim } from "@/components/ui/status-bar-scrim";
 import { useScrollChrome } from "@/hooks/use-scroll-chrome";
+import { isNotFoundError } from "@/lib/errors";
 import { useFloatingBackButtonContentPadding } from "@/lib/layout";
 import {
   useDeleteSecretSantaEvent,
@@ -175,9 +176,22 @@ export default function SecretSantaDetailScreen() {
               </View>
             ) : null}
 
-            {detailsQuery.isError ? (
-              <View className="self-center" style={{ marginTop: 20, width: contentWidth }}>
-                <InlineState message={t("Failed to load Secret Santa event.")} />
+            {!eventId || detailsQuery.isError ? (
+              <View
+                className="self-center"
+                style={{ marginTop: insets.top + 20, width: contentWidth }}
+              >
+                {!eventId || isNotFoundError(detailsQuery.error) ? (
+                  <InlineState
+                    mascot="magnifying-glass"
+                    message={t("This Secret Santa event doesn't exist or you're not in it.")}
+                  />
+                ) : (
+                  <InlineState
+                    message={t("Couldn't load this Secret Santa event. Check your connection.")}
+                    onRetry={() => void detailsQuery.refetch()}
+                  />
+                )}
               </View>
             ) : null}
 

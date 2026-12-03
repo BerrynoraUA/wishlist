@@ -4,7 +4,6 @@ import { useSlideOutPanel } from "@/components/ui/slide-out-filter-panel";
 import { HeroStatusBar } from "@/components/ui/hero-status-bar";
 import { StyledFlashList } from "@/components/ui/styled-flash-list";
 import { StatusBarScrim } from "@/components/ui/status-bar-scrim";
-import { Text } from "@/components/ui/text";
 import { WishlistItemDeleteSheet } from "@/components/wishlist-details/sheets/wishlist-item-delete-sheet";
 import { WishlistItemDetailSheet } from "@/components/wishlist-details/sheets/wishlist-item-detail-sheet";
 import { WishlistItemCreateEditSheet } from "@/components/wishlist-details/sheets/wishlist-item-create-edit-sheet";
@@ -53,6 +52,7 @@ import {
   toItemQueryParams,
   updateItemIfSelected,
 } from "@/lib/items";
+import { isNotFoundError } from "@/lib/errors";
 import { chunkRows, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import { AnimatedListCard, useListCardRemoval } from "@/lib/card-motion";
 import type { Item } from "@wishlist/backend/types/item";
@@ -418,10 +418,18 @@ export default function WishlistDetailScreen() {
             <DetailSkeleton width={contentWidth} />
           </View>
         ) : wishlistQuery.isError || !wishlist ? (
-          <View className="flex-1 items-center justify-center px-6">
-            <Text className="text-center text-sm font-semibold text-text-muted">
-              {t("Failed to load wishlist.")}
-            </Text>
+          <View className="flex-1 justify-center px-4">
+            {wishlistQuery.isError && !isNotFoundError(wishlistQuery.error) ? (
+              <InlineState
+                message={t("Couldn't load this wishlist. Check your connection.")}
+                onRetry={() => void wishlistQuery.refetch()}
+              />
+            ) : (
+              <InlineState
+                mascot="magnifying-glass"
+                message={t("This wishlist doesn't exist or isn't shared with you.")}
+              />
+            )}
           </View>
         ) : (
           <StyledFlashList
@@ -458,7 +466,12 @@ export default function WishlistDetailScreen() {
                 {itemsQuery.isLoading ? (
                   <CardGridSkeleton cardWidth={cardWidth} gridGap={gridGap} />
                 ) : null}
-                {itemsQuery.isError ? <InlineState message={t("Failed to load items.")} /> : null}
+                {itemsQuery.isError ? (
+                  <InlineState
+                    message={t("Couldn't load wishlist items. Check your connection.")}
+                    onRetry={() => void itemsQuery.refetch()}
+                  />
+                ) : null}
                 {!itemsQuery.isLoading && !itemsQuery.isError && items.length === 0 ? (
                   <InlineState
                     mascot={
