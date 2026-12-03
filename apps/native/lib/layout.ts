@@ -62,10 +62,10 @@ const FLOATING_BACK_BUTTON_ANDROID_CLEARANCE = 18;
  * The iOS tab bar is already part of the bottom safe-area inset (see
  * `useTabBarContentPadding`), so only the floating Android pill is added on top.
  */
-export function useFloatingBackButtonBottom() {
+export function useFloatingBackButtonBottom(withTabBar = true) {
   const windowEdge = useBottomSafeAreaPadding();
   const tabBar =
-    process.env.EXPO_OS === "android"
+    withTabBar && process.env.EXPO_OS === "android"
       ? NAV_TAB_BAR_HEIGHT + FLOATING_BACK_BUTTON_ANDROID_CLEARANCE
       : 0;
 
@@ -73,8 +73,10 @@ export function useFloatingBackButtonBottom() {
 }
 
 /** Bottom padding that leaves a list's last row clear of the floating back button as well. */
-export function useFloatingBackButtonContentPadding() {
-  return useFloatingBackButtonBottom() + FLOATING_BACK_BUTTON_SIZE + CONTENT_BOTTOM_SPACING;
+export function useFloatingBackButtonContentPadding(withTabBar = true) {
+  return (
+    useFloatingBackButtonBottom(withTabBar) + FLOATING_BACK_BUTTON_SIZE + CONTENT_BOTTOM_SPACING
+  );
 }
 
 export function chunkRows<T>(items: readonly T[], columns: number): T[][] {

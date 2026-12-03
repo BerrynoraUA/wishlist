@@ -18,6 +18,7 @@ type FloatingBackButtonProps = {
   onPress?: () => void;
   accessibilityLabel?: string;
   className?: string;
+  withTabBar?: boolean;
   /** Slides the button off screen so it does not sit on the content being read. */
   scrolledAway?: boolean;
 };
@@ -31,21 +32,18 @@ const MATERIALIZE_DELAY = 300;
  * Shared floating "back" button used on detail screens.
  *
  * Lives at the bottom-left of the screen and computes a consistent bottom offset
- * across platforms. Both the native iOS tab bar and the custom Android tab bar
- * overlay screen content, so the button is lifted above their full height.
- *
- * Centralizing this here keeps placement identical on every detail page and avoids
- * the per-page magic numbers that previously drifted out of sync.
+ * across platforms, above the tab bar when present.
  */
 export function FloatingBackButton({
   onPress,
   accessibilityLabel,
   className,
   scrolledAway = false,
+  withTabBar = true,
 }: FloatingBackButtonProps) {
   const t = useGT();
   const router = useRouter();
-  const bottom = useFloatingBackButtonBottom();
+  const bottom = useFloatingBackButtonBottom(withTabBar);
   const [hidden] = useHideBackButton();
   const reduceMotion = useReducedMotion();
   const [materialized, setMaterialized] = React.useState(!HAS_LIQUID_GLASS);
@@ -74,7 +72,7 @@ export function FloatingBackButton({
     return () => clearTimeout(timeout);
   }, [iconOpacity, reduceMotion]);
 
-  if (hidden) return null;
+  if (hidden && withTabBar) return null;
 
   const label = accessibilityLabel ?? t("Back");
   const handlePress = onPress ?? (() => router.back());
