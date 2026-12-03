@@ -18,12 +18,13 @@ import { NAV_TAB_BAR_HEIGHT } from "@/lib/layout";
 import { useCreateButtonCenter } from "@/lib/create-button-box";
 import { useAuth } from "@/providers/auth-provider";
 import { Portal } from "@rn-primitives/portal";
-import { usePathname } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { useGT } from "gt-react-native";
 import { X } from "lucide-react-native";
 import * as React from "react";
 import {
   AccessibilityInfo,
+  BackHandler,
   Pressable,
   View,
   type LayoutRectangle,
@@ -549,6 +550,32 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
   );
 
   const shouldRenderGuide = active && currentStep && currentSegment && routeMatchesCurrentSegment;
+  const overlayShown =
+    Boolean(shouldRenderGuide) &&
+    currentSurface?.mode !== "menu" &&
+    currentSurface?.mode !== "hidden";
+
+  // Android Back on a tab root would leave the app mid-guide. While the overlay shows,
+  // Back steps back through a sequence, then asks to finish the guide. Screens that can
+  // go back still do, and sheets, menus and dialogs handle Back before this runs.
+  const handleHardwareBack = React.useEffectEvent(() => {
+    const previous = currentStep?.sequenceTargets?.[sequenceIndex - 1];
+    if (previous) {
+      if (previous.activateOnNext) targetsRef.current.get(previous.targetId)?.activate?.();
+      setSequenceIndex(sequenceIndex - 1);
+      return true;
+    }
+    if (router.canGoBack()) return false;
+    setConfirmCloseOpen(true);
+    return true;
+  });
+  React.useEffect(() => {
+    if (process.env.EXPO_OS !== "android" || !overlayShown) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () =>
+      handleHardwareBack(),
+    );
+    return () => subscription.remove();
+  }, [overlayShown]);
   const visibleBox = highlightBox?.targetId === activeTargetId ? highlightBox : null;
   const tooltipText =
     !currentSurface && currentStep?.id === USER_GUIDE_STEP_IDS.createWishlist
@@ -608,7 +635,7 @@ function ActiveUserGuideProvider({ children }: { children: React.ReactNode }) {
         </UserGuideActiveTooltipContext.Provider>
         {shouldRenderGuide ? (
           <Portal name="user-guide-overlay">
-            {currentSurface?.mode !== "menu" && currentSurface?.mode !== "hidden" ? (
+            {overlayShown ? (
               <Pressable
                 className="absolute inset-0"
                 pointerEvents="box-none"
