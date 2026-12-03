@@ -1,14 +1,12 @@
 import { supabase } from "@wishlist/backend/supabase/native";
-import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
+import NetInfo from "@react-native-community/netinfo";
+import { debugError } from "@/lib/debug-log";
+import { isNetInfoOnline } from "@/lib/net-info";
 import { setOfflineErrorMessage } from "@/lib/offline-mutations";
 import { focusManager, onlineManager } from "@tanstack/react-query";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { AppState, Platform } from "react-native";
-
-export function isNetInfoOnline(state: NetInfoState) {
-  return Boolean(state.isConnected && state.isInternetReachable !== false);
-}
 
 export function AppStateLifecycle() {
   const t = useGT();
@@ -32,6 +30,9 @@ export function AppStateLifecycle() {
       focusManager.setFocused(isActive);
 
       if (isActive) {
+        void NetInfo.refresh().catch((error) =>
+          debugError("Failed to refresh network state", error),
+        );
         supabase.auth.startAutoRefresh();
       } else {
         supabase.auth.stopAutoRefresh();

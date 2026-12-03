@@ -266,16 +266,21 @@ export async function getItemVotes(itemIds: string[]): Promise<ItemVotesResult> 
 export async function toggleItemVote(itemId: string): Promise<void> {
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
+
+  if (authError) throw authError;
 
   if (!user?.id) throw new Error("Not authenticated");
 
-  const { data: existing } = await supabase
+  const { data: existing, error: voteError } = await supabase
     .from("item_vote")
     .select("id")
     .eq("item_id", itemId)
     .eq("user_id", user.id)
     .maybeSingle();
+
+  if (voteError) throw voteError;
 
   if (existing) {
     const { error } = await supabase.from("item_vote").delete().eq("id", existing.id);

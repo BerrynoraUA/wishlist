@@ -39,7 +39,10 @@ import {
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type LayoutChangeEvent } from "react-native";
+
+/** Side of the round share and menu buttons (`size-9`). */
+const HEADER_ACTION_SIZE = 36;
 
 type HeaderInlineFormValues = {
   title: string;
@@ -90,6 +93,13 @@ export function WishlistItemHeader({
   const headerActionsCount = Number(Boolean(onShare)) + Number(hasActionsMenu);
   const headerActionsRightPadding =
     headerActionsCount >= 3 ? "pe-32" : headerActionsCount === 2 ? "pe-20" : "pe-12";
+  // How far a wrapped title reaches below the action buttons. The user guide's share
+  // tooltip drops by this much so it sits under the title instead of over its last line.
+  const [titleOverflow, setTitleOverflow] = React.useState(0);
+  const handleTitleLayout = (event: LayoutChangeEvent) => {
+    const next = Math.max(0, Math.round(event.nativeEvent.layout.height) - HEADER_ACTION_SIZE);
+    setTitleOverflow((current) => (current === next ? current : next));
+  };
   React.useEffect(() => {
     if (!editingTitle && optimisticTitleRef.current === null) {
       setValue("title", wishlist.title);
@@ -286,7 +296,11 @@ export function WishlistItemHeader({
               style={{ top: topInset + 8 }}
             >
               {onShare ? (
-                <GuideTarget id="wishlist-share" borderRadius={999}>
+                <GuideTarget
+                  id="wishlist-share"
+                  borderRadius={999}
+                  tooltipVerticalOffset={titleOverflow}
+                >
                   <HeaderActionButton accessibilityLabel={t("Share wishlist")} onPress={onShare}>
                     <Icon as={Share2} className="size-4 text-white" />
                   </HeaderActionButton>
@@ -315,7 +329,8 @@ export function WishlistItemHeader({
                       headerActionsCount > 0 && "min-h-9 justify-center",
                       headerActionsCount > 0 && headerActionsRightPadding,
                     )}
-                    style={{ minHeight: headerActionsCount > 0 ? 36 : undefined }}
+                    style={{ minHeight: headerActionsCount > 0 ? HEADER_ACTION_SIZE : undefined }}
+                    onLayout={handleTitleLayout}
                   >
                     {titleContent}
                   </View>
@@ -329,7 +344,8 @@ export function WishlistItemHeader({
                     headerActionsCount > 0 && "min-h-9 justify-center",
                     headerActionsCount > 0 && headerActionsRightPadding,
                   )}
-                  style={{ minHeight: headerActionsCount > 0 ? 36 : undefined }}
+                  style={{ minHeight: headerActionsCount > 0 ? HEADER_ACTION_SIZE : undefined }}
+                  onLayout={handleTitleLayout}
                 >
                   {titleContent}
                 </View>

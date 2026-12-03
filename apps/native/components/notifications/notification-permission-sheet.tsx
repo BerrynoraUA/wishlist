@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { useUserGuide } from "@/components/user-guide/user-guide-provider";
 import { getNotificationPermission, registerPushNotifications } from "@/hooks/use-notifications";
 import { useSettings, useUpdateSettings } from "@/hooks/use-settings";
 import {
@@ -32,6 +33,9 @@ export function NotificationPermissionSheet({ userId }: { userId: string }) {
   const promptDecisionRef = React.useRef<"allowed" | "skipped" | null>(null);
   const settingsQuery = useSettings();
   const updateSettings = useUpdateSettings();
+  const userGuide = useUserGuide();
+  // A sheet over the first-run guide hides its steps, so ask once the guide is done.
+  const guideBusy = userGuide.active || userGuide.loading;
   const [eligible, setEligible] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -59,10 +63,10 @@ export function NotificationPermissionSheet({ userId }: { userId: string }) {
   }, [userId]);
 
   React.useEffect(() => {
-    if (!eligible || settingsQuery.isLoading) return;
+    if (!eligible || settingsQuery.isLoading || guideBusy) return;
     setPreferences(getPreferences(settingsQuery.data));
     setOpen(true);
-  }, [eligible, settingsQuery.data, settingsQuery.isLoading]);
+  }, [eligible, guideBusy, settingsQuery.data, settingsQuery.isLoading]);
 
   function setPreference(key: keyof NotificationPreferences, value: boolean) {
     setPreferences((current) => ({ ...current, [key]: value }));

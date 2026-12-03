@@ -191,7 +191,6 @@ export function WishlistList({
               id="home-wishlist-card"
               style={{ width: cardWidth }}
               tooltipHorizontalOffset={-24}
-              tooltipPlacementOverride="top"
             >
               {card}
             </GuideTarget>

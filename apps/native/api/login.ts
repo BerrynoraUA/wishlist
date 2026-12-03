@@ -7,7 +7,7 @@ import { getOAuthAuthorizationCode } from "@/lib/oauth-callback";
 
 WebBrowser.maybeCompleteAuthSession();
 
-export type OAuthProvider = "facebook" | "google";
+export type OAuthProvider = "google";
 
 // iOS can return the callback through openAuthSessionAsync while Android cold starts
 // deliver it to OAuthCallbackScreen, so the same authorization code may arrive twice.

@@ -90,7 +90,7 @@ build and submit together.
 - **Sale alerts.** The paywall advertises _"Sale alerts & tracking"_. If price-drop tracking is not
   actually shipping in 1.0, remove that bullet — advertising an absent feature is a 2.3.1 rejection.
 - **Sign in with Apple.** Correctly configured (`usesAppleSignIn: true`) and required, since
-  Google and Facebook sign-in are offered.
+  Google sign-in is offered.
 
 ---
 
