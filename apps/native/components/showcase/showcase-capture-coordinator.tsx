@@ -7,7 +7,9 @@ import {
 } from "@/lib/showcase/showcase-control";
 import { retryShowcaseOperation } from "@/lib/showcase/showcase-retry";
 import { useAuth } from "@/providers/auth-provider";
+import { supabase } from "@wishlist/backend/supabase/native";
 import {
+  showcasePageIsSignedOut,
   showcaseSceneMatchesPathname,
   showcaseSceneOverlay,
   showcaseSceneRoute,
@@ -25,8 +27,9 @@ const SETTLE_DELAY_MS = 600;
  * Drives app-store capture without adding any screenshot-only UI: it navigates the
  * production routes to the scene the runner asked for and reports readiness once that
  * route has stopped fetching. The account it photographs comes from the showcase
- * Supabase stand-in, so it is signed in from the first frame. Renders nothing outside
- * showcase builds.
+ * Supabase stand-in, so it is signed in from the first frame; it signs out only for the
+ * auth pages, which redirect any signed-in visitor. Renders nothing outside showcase
+ * builds.
  */
 export function ShowcaseCaptureCoordinator() {
   if (!SHOWCASE_ENABLED) return null;
@@ -37,7 +40,7 @@ export function ShowcaseCaptureCoordinator() {
 function ActiveShowcaseCaptureCoordinator() {
   const router = useRouter();
   const pathname = usePathname();
-  const { session } = useAuth();
+  const { session, signOut } = useAuth();
   const appReady = useAppReady();
   const fetchingCount = useIsFetching();
   const [requestedScene, setRequestedScene] = React.useState<ShowcasePage | null>(null);
@@ -63,10 +66,21 @@ function ActiveShowcaseCaptureCoordinator() {
     ? showcaseSceneMatchesPathname(requestedScene, pathname)
     : false;
 
+  const wantsSignedOut = requestedScene ? showcasePageIsSignedOut(requestedScene) : false;
+  const sessionMatches = Boolean(session) !== wantsSignedOut;
+
   React.useEffect(() => {
-    if (!session || !requestedScene || onRequestedRoute) return;
+    if (!requestedScene || sessionMatches) return;
+    if (wantsSignedOut) void signOut();
+    else void supabase.auth.signInWithPassword({ email: "showcase", password: "showcase" });
+  }, [requestedScene, sessionMatches, signOut, wantsSignedOut]);
+
+  // Keyed on the pathname too: signing back in fires the app's own redirect to the tabs,
+  // which can land after this navigation and must be overridden again.
+  React.useEffect(() => {
+    if (!sessionMatches || !requestedScene || onRequestedRoute) return;
     router.replace(showcaseSceneRoute(requestedScene) as never);
-  }, [onRequestedRoute, requestedScene, router, session]);
+  }, [onRequestedRoute, pathname, requestedScene, router, sessionMatches]);
 
   const overlay = requestedScene ? showcaseSceneOverlay(requestedScene) : null;
 
@@ -76,7 +90,7 @@ function ActiveShowcaseCaptureCoordinator() {
     requestShowcaseOverlay(onRequestedRoute ? overlay : null);
   }, [onRequestedRoute, overlay]);
 
-  const settled = Boolean(session) && appReady && onRequestedRoute && fetchingCount === 0;
+  const settled = sessionMatches && appReady && onRequestedRoute && fetchingCount === 0;
 
   React.useEffect(() => {
     if (!requestedScene || !settled) {
