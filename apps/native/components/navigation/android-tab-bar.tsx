@@ -319,6 +319,8 @@ export function AndroidTabBar({
                 )}
                 <Text
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
                   maxFontSizeMultiplier={1.1}
                   style={{ includeFontPadding: false, textAlignVertical: "center" }}
                   className={cn(

@@ -79,6 +79,7 @@ export function FloatingBackButton({
   const handlePress = onPress ?? (() => router.back());
   // `left` follows the reading direction (React Native swaps it under RTL), so the
   // button keeps to the leading edge and clears whichever side has an inset.
+  const position = { bottom, left: horizontal.left + 12 };
   const containerProps = {
     accessibilityElementsHidden: scrolledAway,
     className: cn("absolute z-50", className),
@@ -88,10 +89,7 @@ export function FloatingBackButton({
 
   if (HAS_LIQUID_GLASS) {
     return (
-      <Animated.View
-        {...containerProps}
-        style={[{ bottom, left: horizontal.left + 12 }, containerStyle]}
-      >
+      <Animated.View {...containerProps} style={[position, containerStyle]}>
         <GlassView
           isInteractive
           glassEffectStyle={{ style: materialized ? "regular" : "none", animate: !reduceMotion }}
@@ -113,10 +111,7 @@ export function FloatingBackButton({
   }
 
   return (
-    <Animated.View
-      {...containerProps}
-      style={[{ bottom, left: horizontal.left + 12 }, containerStyle]}
-    >
+    <Animated.View {...containerProps} style={[position, containerStyle]}>
       <AnimatedPressable
         accessibilityRole="button"
         accessibilityLabel={label}

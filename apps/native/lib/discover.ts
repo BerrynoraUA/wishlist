@@ -118,7 +118,8 @@ export function getDaysUntil(dateValue: string) {
   return Math.ceil((eventStart - todayStart) / 86_400_000);
 }
 
-export function formatDiscoverDate(dateValue?: string) {
+/** `locale` is the app's language; without it Intl falls back to the device's. */
+export function formatDiscoverDate(dateValue: string | undefined, locale: string) {
   if (!dateValue) return "";
   const dateKey = dateValue.match(/^(\d{4})-(\d{2})-(\d{2})/);
   const date = dateKey
@@ -126,7 +127,7 @@ export function formatDiscoverDate(dateValue?: string) {
     : new Date(dateValue);
   if (Number.isNaN(date.getTime())) return "";
 
-  return getDateTimeFormat(undefined, {
+  return getDateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     timeZone: dateKey ? "UTC" : undefined,

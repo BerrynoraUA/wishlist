@@ -251,14 +251,12 @@ export async function startShowcaseControlServer(
       request.on("end", () => {
         try {
           const payload: unknown = JSON.parse(body);
-          const client =
-            typeof (payload as { client?: unknown } | null)?.client === "string"
-              ? (payload as { client: string }).client
-              : null;
+          const rawClient = (payload as { client?: unknown } | null)?.client;
+          const client = typeof rawClient === "string" ? rawClient : null;
           noteClient(client);
           const report = parseShowcaseRequest(payload);
           // Only the app this capture launched may answer, and only for the current request.
-          if (client !== null && client === activeClient && report && report.id === requested?.id) {
+          if (report && client !== null && client === activeClient && report.id === requested?.id) {
             readyId = report.id;
           }
         } catch {

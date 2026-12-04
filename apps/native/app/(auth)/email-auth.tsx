@@ -9,10 +9,9 @@ import { AnimatedGlassView, HAS_LIQUID_GLASS } from "@/components/ui/liquid-glas
 import { MORPH_EASING, MorphText, morphLayoutTransition } from "@/components/ui/morph-text";
 import { Text } from "@/components/ui/text";
 import { hapticSelection } from "@/lib/haptics";
-import { useFloatingBackButtonContentPadding } from "@/lib/layout";
+import { useFloatingBackButtonContentPadding, useHorizontalSafeArea } from "@/lib/layout";
 import { MIN_PASSWORD_LENGTH, useEmailAuthForm } from "@/hooks/use-email-auth-form";
 import { motionDuration } from "@/lib/motion";
-import { useHorizontalSafeArea } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
 import { Redirect, useRouter } from "expo-router";
