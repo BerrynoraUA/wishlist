@@ -9,6 +9,8 @@ enables a non-rendering coordinator that navigates the production routes and rep
 when a route has finished fetching. There is no database, no local stack and no Docker
 anywhere in the loop.
 
+For video, see [Record Wishlane at 60 fps](./mobile-recording.md).
+
 ## Capture the default matrix
 
 From the repository root:
