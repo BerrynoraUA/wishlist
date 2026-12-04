@@ -22,7 +22,7 @@ import { HeroStatusBar } from "@/components/ui/hero-status-bar";
 import { StatusBarScrim } from "@/components/ui/status-bar-scrim";
 import { useScrollChrome } from "@/hooks/use-scroll-chrome";
 import { isNotFoundError } from "@/lib/errors";
-import { useFloatingBackButtonContentPadding } from "@/lib/layout";
+import { useContentLayout, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import {
   useDeleteSecretSantaEvent,
   useLeaveSecretSantaEvent,
@@ -44,9 +44,9 @@ import * as Clipboard from "expo-clipboard";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { ScrollView, View, useWindowDimensions } from "react-native";
-import { DetailSkeleton } from "@/components/ui/list-skeletons";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DetailSkeleton } from "@/components/ui/list-skeletons";
 
 type SheetState = "edit" | "invite" | "launch" | "delete" | "leave" | null;
 
@@ -61,7 +61,6 @@ export default function SecretSantaDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const eventId = String(params.id ?? "");
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const paddingBottom = useFloatingBackButtonContentPadding();
   // Until the hero is measured the scrim stays away, so it can't cut across it.
@@ -80,7 +79,7 @@ export default function SecretSantaDetailScreen() {
   const [message, setMessage] = React.useState<ActionBottomSheetMessagePayload | null>(null);
   const [celebrating, setCelebrating] = React.useState(false);
 
-  const contentWidth = Math.min(width - 32, 900);
+  const { contentWidth, contentStyle } = useContentLayout({ maxWidth: 900 });
   const data = detailsQuery.data;
   const isOwner = Boolean(currentUserId && data?.owner_id === currentUserId);
   const isStarted = Boolean(data?.is_started);
@@ -193,16 +192,13 @@ export default function SecretSantaDetailScreen() {
         >
           <View className="gap-5 bg-bg">
             {detailsQuery.isLoading ? (
-              <View style={{ marginTop: insets.top + 20 }}>
+              <View style={[contentStyle, { marginTop: insets.top + 20 }]}>
                 <DetailSkeleton width={contentWidth} />
               </View>
             ) : null}
 
             {!eventId || detailsQuery.isError ? (
-              <View
-                className="self-center"
-                style={{ marginTop: insets.top + 20, width: contentWidth }}
-              >
+              <View style={[contentStyle, { marginTop: insets.top + 20 }]}>
                 {!eventId || isNotFoundError(detailsQuery.error) ? (
                   <InlineState
                     mascot="magnifying-glass"
@@ -228,11 +224,10 @@ export default function SecretSantaDetailScreen() {
                     onEdit={() => setSheet("edit")}
                     onDelete={() => setSheet("delete")}
                     onLeave={canLeave ? () => setSheet("leave") : undefined}
-                    topInset={insets.top}
                   />
                 </View>
 
-                <View className="gap-5 self-center" style={{ width: contentWidth }}>
+                <View className="gap-5" style={contentStyle}>
                   {isStarted ? (
                     <>
                       {data.my_receiver ? (

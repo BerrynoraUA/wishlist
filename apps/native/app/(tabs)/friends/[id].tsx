@@ -12,7 +12,7 @@ import { useInfiniteListData } from "@/hooks/use-infinite-page";
 import { useScrollChrome } from "@/hooks/use-scroll-chrome";
 import { useInfiniteFriendWishlists } from "@/hooks/use-wishlists";
 import { isNotFoundError } from "@/lib/errors";
-import { chunkRows, useFloatingBackButtonContentPadding } from "@/lib/layout";
+import { chunkRows, useContentLayout, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import {
   WISHLIST_PAGE_SIZE,
   WISHLIST_VISIBILITY_ICONS,
@@ -25,7 +25,7 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import { Gift } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { CardGridSkeleton } from "@/components/ui/list-skeletons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -42,7 +42,6 @@ export default function FriendWishlistsScreen() {
   const insets = useSafeAreaInsets();
   const paddingBottom = useFloatingBackButtonContentPadding();
   const { backButtonHidden, onScroll } = useScrollChrome();
-  const { width } = useWindowDimensions();
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const friendId = Array.isArray(id) ? (id[0] ?? "") : (id ?? "");
   const wishlistsQuery = useInfiniteFriendWishlists(friendId, {}, WISHLIST_PAGE_SIZE);
@@ -54,14 +53,15 @@ export default function FriendWishlistsScreen() {
   const isLoading = profileQuery.isLoading || wishlistsQuery.isLoading;
   const hasError = profileQuery.isError || wishlistsQuery.isError;
   const { items: wishlists, loadMore: loadMoreWishlists } = useInfiniteListData(wishlistsQuery);
-  const contentWidth = Math.min(width - 32, 900);
-  const gridGap = width >= 768 ? 18 : 14;
-  const columns = width >= 820 ? 2 : 1;
-  const cardWidth = columns === 2 ? (contentWidth - gridGap) / 2 : contentWidth;
+  const { contentStyle, gridGap, columns, cardWidth } = useContentLayout({
+    maxWidth: 900,
+    minCardWidth: 320,
+    maxColumns: 2,
+  });
   const rows = React.useMemo(() => chunkRows(wishlists, columns), [columns, wishlists]);
   const listExtraData = React.useMemo(
-    () => ({ cardWidth, contentWidth, gridGap }),
-    [cardWidth, contentWidth, gridGap],
+    () => ({ cardWidth, contentStyle, gridGap }),
+    [cardWidth, contentStyle, gridGap],
   );
   const contentContainerStyle = React.useMemo(
     () => ({ paddingTop: insets.top + 24, paddingBottom }),
@@ -70,7 +70,7 @@ export default function FriendWishlistsScreen() {
   const refresh = () => Promise.all([profileQuery.refetch(), wishlistsQuery.refetch()]);
   const renderRow = React.useCallback(
     ({ item }: { item: Wishlist[] }) => (
-      <View className="flex-row" style={{ alignSelf: "center", gap: gridGap, width: contentWidth }}>
+      <View className="flex-row" style={[contentStyle, { gap: gridGap }]}>
         {item.map((wishlist) => (
           <View key={wishlist.id} style={{ width: cardWidth }}>
             <FriendWishlistCard wishlist={wishlist} />
@@ -78,7 +78,7 @@ export default function FriendWishlistsScreen() {
         ))}
       </View>
     ),
-    [cardWidth, contentWidth, gridGap],
+    [cardWidth, contentStyle, gridGap],
   );
 
   return (
@@ -99,14 +99,14 @@ export default function FriendWishlistsScreen() {
           onEndReached={loadMoreWishlists}
           isLoadingMore={wishlistsQuery.isFetchingNextPage}
           ListHeaderComponent={
-            <View className="self-center pb-5" style={{ width: contentWidth }}>
+            <View className="pb-5" style={contentStyle}>
               <Text className="text-2xl font-extrabold text-text" numberOfLines={1}>
                 {friendName || (profileQuery.isLoading ? " " : t("Friend's Wishlists"))}
               </Text>
             </View>
           }
           ListFooterComponent={
-            <View className="self-center" style={{ width: contentWidth }}>
+            <View style={contentStyle}>
               {friendMissing ? (
                 <InlineState
                   mascot="magnifying-glass"

@@ -1,5 +1,6 @@
 import { useIsOnline } from "@/hooks/use-is-online";
-import { I18nManager } from "react-native";
+import * as React from "react";
+import { I18nManager, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const NAV_TAB_BAR_HEIGHT = process.env.EXPO_OS === "android" ? 60 : 58;
@@ -88,6 +89,80 @@ export function useFloatingBackButtonBottom(withTabBar = true) {
 export function useFloatingBackButtonContentPadding(withTabBar = true) {
   return (
     useFloatingBackButtonBottom(withTabBar) + FLOATING_BACK_BUTTON_SIZE + CONTENT_BOTTOM_SPACING
+  );
+}
+
+const SCREEN_GUTTER = 16;
+const WIDE_SAFE_WIDTH = 768;
+
+export type GridGaps = { compact: number; wide: number };
+const DEFAULT_GRID_GAPS: GridGaps = { compact: 14, wide: 18 };
+export const FEED_GRID_GAPS: GridGaps = { compact: 16, wide: 22 };
+
+export type ContentLayoutOptions = {
+  maxWidth?: number;
+  /** Narrowest a card may get before the grid drops a column. */
+  minCardWidth?: number;
+  maxColumns?: number;
+  gaps?: GridGaps;
+};
+
+/**
+ * The centered content column of a screen and the card grid inside it.
+ *
+ * The column lives in the horizontal safe area: on the iPhone Duo the right inset
+ * holds the camera column and the vertical tab rail. A block styled with
+ * `contentStyle` centers in that safe area while full-bleed backgrounds around it
+ * still run edge to edge.
+ */
+export function computeContentLayout({
+  windowWidth,
+  insetLeft,
+  insetRight,
+  maxWidth = Infinity,
+  minCardWidth = 0,
+  maxColumns = 1,
+  gaps = DEFAULT_GRID_GAPS,
+}: ContentLayoutOptions & { windowWidth: number; insetLeft: number; insetRight: number }) {
+  const safeWidth = windowWidth - insetLeft - insetRight;
+  const contentWidth = Math.min(safeWidth - SCREEN_GUTTER * 2, maxWidth);
+  const gridGap = safeWidth >= WIDE_SAFE_WIDTH ? gaps.wide : gaps.compact;
+  const fit = Math.floor((contentWidth + gridGap) / (minCardWidth + gridGap));
+  const columns = Math.max(1, Math.min(fit, maxColumns));
+  const cardWidth = (contentWidth - gridGap * (columns - 1)) / columns;
+
+  const contentStyle = {
+    alignSelf: "center",
+    width: contentWidth,
+    marginLeft: insetLeft,
+    marginRight: insetRight,
+  } as const;
+
+  return { insetLeft, insetRight, contentWidth, contentStyle, gridGap, columns, cardWidth };
+}
+
+/** Memoized so `contentStyle` keeps its identity in render callbacks and `extraData`. */
+export function useContentLayout({
+  maxWidth,
+  minCardWidth,
+  maxColumns,
+  gaps,
+}: ContentLayoutOptions = {}) {
+  const { width } = useWindowDimensions();
+  const { left, right } = useHorizontalSafeArea();
+
+  return React.useMemo(
+    () =>
+      computeContentLayout({
+        windowWidth: width,
+        insetLeft: left,
+        insetRight: right,
+        maxWidth,
+        minCardWidth,
+        maxColumns,
+        gaps,
+      }),
+    [width, left, right, maxWidth, minCardWidth, maxColumns, gaps],
   );
 }
 

@@ -2,7 +2,7 @@ import { AnimatedPressable } from "@/components/ui/animated-pressable";
 import { Icon } from "@/components/ui/icon";
 import { GLASS_CAPSULE_STYLE, HAS_LIQUID_GLASS } from "@/components/ui/liquid-glass";
 import { useHideBackButton } from "@/hooks/use-hide-back-button";
-import { useFloatingBackButtonBottom } from "@/lib/layout";
+import { useFloatingBackButtonBottom, useHorizontalSafeArea } from "@/lib/layout";
 import { motionDuration, useReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { GlassView } from "expo-glass-effect";
@@ -44,6 +44,7 @@ export function FloatingBackButton({
   const t = useGT();
   const router = useRouter();
   const bottom = useFloatingBackButtonBottom(withTabBar);
+  const horizontal = useHorizontalSafeArea();
   const [hidden] = useHideBackButton();
   const reduceMotion = useReducedMotion();
   const [materialized, setMaterialized] = React.useState(!HAS_LIQUID_GLASS);
@@ -76,16 +77,21 @@ export function FloatingBackButton({
 
   const label = accessibilityLabel ?? t("Back");
   const handlePress = onPress ?? (() => router.back());
+  // `left` follows the reading direction (React Native swaps it under RTL), so the
+  // button keeps to the leading edge and clears whichever side has an inset.
   const containerProps = {
     accessibilityElementsHidden: scrolledAway,
-    className: cn("absolute start-3 z-50", className),
+    className: cn("absolute z-50", className),
     importantForAccessibility: scrolledAway ? ("no-hide-descendants" as const) : ("auto" as const),
     pointerEvents: scrolledAway ? ("none" as const) : ("box-none" as const),
   };
 
   if (HAS_LIQUID_GLASS) {
     return (
-      <Animated.View {...containerProps} style={[{ bottom }, containerStyle]}>
+      <Animated.View
+        {...containerProps}
+        style={[{ bottom, left: horizontal.left + 12 }, containerStyle]}
+      >
         <GlassView
           isInteractive
           glassEffectStyle={{ style: materialized ? "regular" : "none", animate: !reduceMotion }}
@@ -107,7 +113,10 @@ export function FloatingBackButton({
   }
 
   return (
-    <Animated.View {...containerProps} style={[{ bottom }, containerStyle]}>
+    <Animated.View
+      {...containerProps}
+      style={[{ bottom, left: horizontal.left + 12 }, containerStyle]}
+    >
       <AnimatedPressable
         accessibilityRole="button"
         accessibilityLabel={label}

@@ -5,6 +5,7 @@ import { AnimatedMascot } from "@/components/shared/animated-mascot";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import { useHorizontalSafeArea } from "@/lib/layout";
 import { useAuth } from "@/providers/auth-provider";
 import { Redirect, useRouter } from "expo-router";
 import { MailIcon } from "lucide-react-native";
@@ -21,6 +22,7 @@ export default function SignInScreen() {
   const t = useGT();
   const router = useRouter();
   const { session } = useAuth();
+  const horizontal = useHorizontalSafeArea();
   const [loadingProvider, setLoadingProvider] = React.useState<SocialProvider | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const showAppleSignIn = process.env.EXPO_OS === "ios";
@@ -60,8 +62,13 @@ export default function SignInScreen() {
       <HeroStatusBar />
       <AuthGiftWrapBackground variant="sign-in" />
       <View
-        className="flex-1 justify-center px-7"
-        style={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}
+        className="flex-1 justify-center"
+        style={{
+          paddingTop: insets.top + 12,
+          paddingBottom: insets.bottom + 12,
+          paddingLeft: horizontal.left + 28,
+          paddingRight: horizontal.right + 28,
+        }}
       >
         <View className="w-full max-w-105 self-center">
           <View className={cn("items-center", compact ? "mb-5" : "mb-9")}>

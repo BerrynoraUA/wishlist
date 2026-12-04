@@ -1,8 +1,8 @@
 import {
-  isShowcaseAppScene,
+  parseShowcaseRequest,
   SHOWCASE_CONTROL_ORIGIN,
-  type ShowcaseAppScene,
   type ShowcaseOverlay,
+  type ShowcaseRequest,
 } from "@wishlist/backend/supabase/showcase/constants";
 
 export const SHOWCASE_ENABLED = process.env.EXPO_PUBLIC_SHOWCASE === "1";
@@ -47,21 +47,20 @@ export function readShowcaseOverlay(): ShowcaseOverlay | null {
  * no native code and reaches the iOS Simulator and the Android emulator identically
  * through `adb reverse` / the simulator's shared loopback.
  */
-export async function readRequestedShowcaseScene(): Promise<ShowcaseAppScene | null> {
+export async function readShowcaseRequest(): Promise<ShowcaseRequest | null> {
   const response = await fetch(
     `${SHOWCASE_CONTROL_ORIGIN}/scene?client=${encodeURIComponent(SHOWCASE_CLIENT_ID)}`,
   );
   if (!response.ok) return null;
-  const payload: unknown = await response.json();
-  const scene = (payload as { scene?: unknown } | null)?.scene;
-  return isShowcaseAppScene(scene) ? scene : null;
+  return parseShowcaseRequest(await response.json());
 }
 
-export async function markShowcaseSceneReady(scene: ShowcaseAppScene): Promise<boolean> {
+/** Readiness answers one request, so a stale report never satisfies a newer one. */
+export async function markShowcaseRequestReady(request: ShowcaseRequest): Promise<boolean> {
   const response = await fetch(`${SHOWCASE_CONTROL_ORIGIN}/ready`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ scene, client: SHOWCASE_CLIENT_ID }),
+    body: JSON.stringify({ ...request, client: SHOWCASE_CLIENT_ID }),
   });
   return response.ok;
 }

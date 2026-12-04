@@ -8,7 +8,7 @@ import { useScrollChrome } from "@/hooks/use-scroll-chrome";
 import { AnimatedGradientBackgroundButton } from "@/components/ui/buttons/AnimatedGradientBackgroundButton";
 import { Icon } from "@/components/ui/icon";
 import { PinnedListHeader, usePinnedListHeaderPadding } from "@/components/ui/pinned-list-header";
-import { useFloatingBackButtonContentPadding } from "@/lib/layout";
+import { useContentLayout, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import { StyledFlashList } from "@/components/ui/styled-flash-list";
 import { Text } from "@/components/ui/text";
 import { useBugReports } from "@/hooks/use-bug-reports";
@@ -21,13 +21,13 @@ import { Stack } from "expo-router";
 import { useGT } from "gt-react-native";
 import { Clock3, Info, Plus, RefreshCw, X } from "lucide-react-native";
 import * as React from "react";
-import { View, useWindowDimensions } from "react-native";
+import { View } from "react-native";
 import { ListRowsSkeleton } from "@/components/ui/list-skeletons";
 
 export default function BugsScreen() {
   const t = useGT();
   const [actionWidth, setActionWidth] = React.useState(0);
-  const { width } = useWindowDimensions();
+  const { insetLeft, insetRight, contentWidth } = useContentLayout();
   const { paddingTop, onHeaderLayout } = usePinnedListHeaderPadding(2);
   const paddingBottom = useFloatingBackButtonContentPadding();
   const { backButtonHidden, onScroll } = useScrollChrome();
@@ -91,7 +91,7 @@ export default function BugsScreen() {
     <>
       <Stack.Screen options={{ title: t("Bug Reports") }} />
       <View className="flex-1 bg-bg">
-        <PinnedListHeader contentWidth={width - 32} onLayout={onHeaderLayout}>
+        <PinnedListHeader contentWidth={contentWidth} onLayout={onHeaderLayout}>
           {/* Title centred on the screen; padded by the action's width so a long translation
               never runs under it. Back lives in the shared floating button, as on every
               other detail screen. */}
@@ -123,8 +123,12 @@ export default function BugsScreen() {
           renderItem={({ item }) => <BugReportCard report={item} />}
           keyExtractor={(item) => item.id}
           className="flex-1"
-          contentContainerClassName="px-4"
-          contentContainerStyle={{ paddingTop, paddingBottom }}
+          contentContainerStyle={{
+            paddingTop,
+            paddingBottom,
+            paddingLeft: insetLeft + 16,
+            paddingRight: insetRight + 16,
+          }}
           onScroll={onScroll}
           scrollEventThrottle={16}
           ItemSeparatorComponent={() => <View className="h-3" />}

@@ -32,7 +32,7 @@ import {
 } from "@/hooks/use-friends";
 import { useInfiniteListData } from "@/hooks/use-infinite-page";
 import { FRIENDS_PAGE_SIZE } from "@/lib/friend-query-keys";
-import { chunkRows, useTabBarContentPadding } from "@/lib/layout";
+import { chunkRows, useContentLayout, useTabBarContentPadding } from "@/lib/layout";
 import { AnimatedListCard, useListCardRemoval } from "@/lib/card-motion";
 import type {
   BlockedUser,
@@ -44,7 +44,7 @@ import type { FlashListRef } from "@shopify/flash-list";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { ActivityIndicator, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 import { ListRowsSkeleton } from "@/components/ui/list-skeletons";
 
 type SheetState =
@@ -70,7 +70,6 @@ function RowSeparator() {
 export default function FriendsScreen() {
   const t = useGT();
   const router = useRouter();
-  const { width } = useWindowDimensions();
   const [tab, setTab] = React.useState<FriendsTab>("friends");
   const [search, setSearch] = React.useState("");
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
@@ -125,10 +124,11 @@ export default function FriendsScreen() {
   const updateGroup = useUpdateFriendGroup();
   const deleteGroup = useDeleteFriendGroup();
 
-  const contentWidth = Math.min(width - 32, 900);
-  const gridGap = width >= 768 ? 18 : 14;
-  const columns = width >= 820 ? 2 : 1;
-  const cardWidth = columns === 2 ? (contentWidth - gridGap) / 2 : contentWidth;
+  const { contentWidth, contentStyle, gridGap, columns, cardWidth } = useContentLayout({
+    maxWidth: 900,
+    minCardWidth: 320,
+    maxColumns: 2,
+  });
   const { items: friends, loadMore: loadMoreFriends } = useInfiniteListData(friendsQuery);
   const { items: groups, loadMore: loadMoreGroups } = useInfiniteListData(groupsQuery);
   const { items: requests, loadMore: loadMoreRequests } = useInfiniteListData(requestsQuery);
@@ -177,7 +177,7 @@ export default function FriendsScreen() {
     () => ({
       tab,
       cardWidth,
-      contentWidth,
+      contentStyle,
       gridGap,
       acceptPending: acceptRequest.isPending,
       rejectPending: rejectRequest.isPending,
@@ -190,7 +190,7 @@ export default function FriendsScreen() {
     [
       tab,
       cardWidth,
-      contentWidth,
+      contentStyle,
       gridGap,
       acceptRequest.isPending,
       rejectRequest.isPending,
@@ -246,14 +246,7 @@ export default function FriendsScreen() {
 
   const renderRow = React.useCallback(
     ({ item }: { item: FriendsRow }) => (
-      <View
-        className="flex-row"
-        style={{
-          alignSelf: "center",
-          gap: gridGap,
-          width: contentWidth,
-        }}
-      >
+      <View className="flex-row" style={[contentStyle, { gap: gridGap }]}>
         {item.map((entry) => {
           const card =
             tab === "groups" ? (
@@ -323,7 +316,7 @@ export default function FriendsScreen() {
     [
       tab,
       cardWidth,
-      contentWidth,
+      contentStyle,
       gridGap,
       acceptRequest.isPending,
       acceptRequest.mutate,
@@ -385,7 +378,7 @@ export default function FriendsScreen() {
           onEndReached={loadMore}
           isLoadingMore={activeQuery.isFetchingNextPage}
           ListFooterComponent={
-            <View className="gap-4 self-center" style={{ width: contentWidth }}>
+            <View className="gap-4" style={contentStyle}>
               {isLoading ? <ListRowsSkeleton /> : null}
               {isError ? <InlineState message={t("Failed to load friends.")} /> : null}
               {!isLoading && !isError && activeItems.length === 0 ? (

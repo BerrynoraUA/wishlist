@@ -5,9 +5,8 @@ import { WishlistCreateEditSheet } from "@/components/wishlists/sheets/wishlist-
 import type { Wishlist } from "@wishlist/backend/types/wishlist";
 import { Stack } from "expo-router";
 import * as React from "react";
-import { type TextInput, View, useWindowDimensions } from "react-native";
+import { type TextInput, View } from "react-native";
 import { resetFilters } from "@/lib/reset-filters";
-import { useHorizontalSafeArea } from "@/lib/layout";
 import {
   useSlideOutPanel,
   WISHLIST_FILTER_PANEL_HEIGHT,
@@ -28,9 +27,7 @@ type SheetState =
 
 export default function WishlistsScreen() {
   const t = useGT();
-  const { width } = useWindowDimensions();
-  const { left, right } = useHorizontalSafeArea();
-  const feed = useWishlistFeed(width - left - right);
+  const feed = useWishlistFeed();
   const searchInputRef = React.useRef<TextInput>(null);
   const completeOpenDiscoverStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.openDiscover);
   const [sheet, setSheet] = React.useState<SheetState>(null);
@@ -55,15 +52,11 @@ export default function WishlistsScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("Wishlists") }} />
-      <View className="flex-1 bg-bg" style={{ paddingLeft: left, paddingRight: right }}>
+      <View className="flex-1 bg-bg">
         <WishlistList
           query={feed.query}
           wishlists={feed.wishlists}
           filtersActive={feed.filtersActive}
-          cardWidth={feed.cardWidth}
-          contentWidth={feed.contentWidth}
-          columns={feed.columns}
-          gridGap={feed.gridGap}
           FilterHeaderComponent={
             <WishlistFilterBar
               search={feed.search}
@@ -90,7 +83,7 @@ export default function WishlistsScreen() {
             />
           }
           filterPanel={{ progress: filtersProgress, height: filtersHeight }}
-          ListHeaderComponent={<WishlistListStatsRow contentWidth={feed.contentWidth} />}
+          ListHeaderComponent={<WishlistListStatsRow />}
           onEndReached={feed.loadMore}
           onOpenSheet={handleOpenSheet}
         />

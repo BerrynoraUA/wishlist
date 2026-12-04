@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   NAV_TAB_BAR_BACKDROP_OFFSET,
   NAV_TAB_BAR_HEIGHT,
+  useHorizontalSafeArea,
   useTabBarContentPadding,
 } from "@/lib/layout";
 
@@ -53,6 +54,7 @@ export default function ProfileScreen() {
   const t = useGT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const horizontal = useHorizontalSafeArea();
   const { session, signOut, user } = useAuth();
   const { rememberAccount } = useKnownAccounts();
   const { data: settings, isLoading: settingsLoading } = useSettings();
@@ -167,7 +169,8 @@ export default function ProfileScreen() {
           <ScrollView
             className="flex-1"
             contentContainerStyle={{
-              paddingHorizontal: 16,
+              paddingLeft: horizontal.left + 16,
+              paddingRight: horizontal.right + 16,
               paddingTop: insets.top + 24,
               paddingBottom: contentBottomPadding,
             }}

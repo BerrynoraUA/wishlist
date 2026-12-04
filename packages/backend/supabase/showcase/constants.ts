@@ -5,6 +5,35 @@
  */
 
 /**
+ * Every screen the coordinator can put on display, in tab order. The store scenes below
+ * are a subset; the rest exist so a layout review (a new form factor, say) can photograph
+ * the whole app against the same fixtures. The signed-out pages sit near the end, so a
+ * full run signs out once rather than once per page. The create sheet is last of all:
+ * withdrawing the overlay does not dismiss a presented sheet, so it would linger over
+ * every page captured after it, sign-out included.
+ */
+export const SHOWCASE_PAGES = [
+  "wishlists",
+  "wishlist",
+  "discover",
+  "friends",
+  "friend",
+  "friend-wishlist",
+  "secret-santa",
+  "secret-santa-event",
+  "secret-santa-join",
+  "profile",
+  "profile-ideas",
+  "profile-bugs",
+  "subscription",
+  "sign-in",
+  "email-auth",
+  "item-link",
+] as const;
+
+export type ShowcasePage = (typeof SHOWCASE_PAGES)[number];
+
+/**
  * Declaration order is the store gallery order, and the capture filenames are numbered
  * from it — App Store Connect and Play Console both take screenshots in file order, so
  * this array is the single place that decides what a browsing user sees first. The
@@ -19,7 +48,7 @@ export const SHOWCASE_SCENES = [
   "wishlists",
   "wishlist",
   "secret-santa-event",
-] as const;
+] as const satisfies readonly (ShowcasePage | "share")[];
 
 export type ShowcaseScene = (typeof SHOWCASE_SCENES)[number];
 
@@ -45,6 +74,23 @@ export function showcaseSceneFileStem(
 
 export function isShowcaseAppScene(value: unknown): value is ShowcaseAppScene {
   return value !== "share" && SHOWCASE_SCENES.some((scene) => scene === value);
+}
+
+export function isShowcasePage(value: unknown): value is ShowcasePage {
+  return SHOWCASE_PAGES.some((page) => page === value);
+}
+
+/**
+ * One request from the capture runner. The id grows with every request, also across
+ * runner restarts, so asking again for the page already on screen still gets a fresh
+ * readiness report and a late response for an older request can be ignored.
+ */
+export type ShowcaseRequest = { scene: ShowcasePage; id: number };
+
+export function parseShowcaseRequest(value: unknown): ShowcaseRequest | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { scene, id } = value as { scene?: unknown; id?: unknown };
+  return isShowcasePage(scene) && typeof id === "number" ? { scene, id } : null;
 }
 
 /**
@@ -119,41 +165,47 @@ export const SHOWCASE_SHOP_PAGE_PATH = "/shop";
  */
 export type ShowcaseOverlay = "item-link";
 
-export function showcaseSceneOverlay(scene: ShowcaseAppScene): ShowcaseOverlay | null {
-  return scene === "item-link" ? "item-link" : null;
+export function showcaseSceneOverlay(page: ShowcasePage): ShowcaseOverlay | null {
+  return page === "item-link" ? "item-link" : null;
 }
 
-export function showcaseSceneRoute(scene: ShowcaseAppScene): string {
-  switch (scene) {
-    case "wishlists":
-      return "/(tabs)/wishlists";
-    case "wishlist":
-    // The create sheet defaults to the wishlist the user is looking at, so the
-    // link scene opens over the same detail route.
-    case "item-link":
-      return `/(tabs)/wishlists/${SHOWCASE_WISHLIST_ID}`;
-    case "discover":
-      return "/(tabs)/wishlists/discover";
-    case "secret-santa-event":
-      return `/(tabs)/secret-santa/${SHOWCASE_EVENT_ID}`;
-  }
+const SHOWCASE_PAGE_ROUTES: Readonly<Record<ShowcasePage, string>> = {
+  "sign-in": "/(auth)/sign-in",
+  "email-auth": "/(auth)/email-auth",
+  wishlists: "/(tabs)/wishlists",
+  wishlist: `/(tabs)/wishlists/${SHOWCASE_WISHLIST_ID}`,
+  // The create sheet defaults to the wishlist the user is looking at, so the link scene
+  // opens over the same detail route.
+  "item-link": `/(tabs)/wishlists/${SHOWCASE_WISHLIST_ID}`,
+  discover: "/(tabs)/wishlists/discover",
+  friends: "/(tabs)/friends",
+  friend: `/(tabs)/friends/${SHOWCASE_FRIEND_IDS[0]}`,
+  // The friend route renders the same detail screen; the fixtures have no wishlist owned
+  // by a friend, so it opens the owner's one.
+  "friend-wishlist": `/(tabs)/friends/wishlist/${SHOWCASE_WISHLIST_ID}`,
+  "secret-santa": "/(tabs)/secret-santa",
+  "secret-santa-event": `/(tabs)/secret-santa/${SHOWCASE_EVENT_ID}`,
+  "secret-santa-join": "/(tabs)/secret-santa/join",
+  profile: "/(tabs)/profile",
+  "profile-ideas": "/(tabs)/profile/ideas",
+  "profile-bugs": "/(tabs)/profile/bugs",
+  subscription: "/subscription",
+};
+
+/** The auth screens redirect a signed-in visitor, so the coordinator signs out for them. */
+export function showcasePageIsSignedOut(page: ShowcasePage): boolean {
+  return page === "sign-in" || page === "email-auth";
+}
+
+export function showcaseSceneRoute(page: ShowcasePage): string {
+  return SHOWCASE_PAGE_ROUTES[page];
 }
 
 /**
  * Matches the pathname expo-router reports once `showcaseSceneRoute` has settled.
- * The `(tabs)` group is not part of the resolved pathname.
+ * Groups such as `(tabs)` are not part of the resolved pathname.
  */
-export function showcaseSceneMatchesPathname(scene: ShowcaseAppScene, pathname: string): boolean {
+export function showcaseSceneMatchesPathname(page: ShowcasePage, pathname: string): boolean {
   const path = (pathname.split(/[?#]/u, 1)[0] ?? pathname).replace(/\/$/u, "") || "/";
-  switch (scene) {
-    case "wishlists":
-      return path === "/wishlists";
-    case "wishlist":
-    case "item-link":
-      return path === `/wishlists/${SHOWCASE_WISHLIST_ID}`;
-    case "discover":
-      return path === "/wishlists/discover";
-    case "secret-santa-event":
-      return path === `/secret-santa/${SHOWCASE_EVENT_ID}`;
-  }
+  return path === SHOWCASE_PAGE_ROUTES[page].replace(/\/\([^)]+\)/gu, "");
 }

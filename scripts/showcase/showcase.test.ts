@@ -1,4 +1,5 @@
 import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
 
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
@@ -6,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   isShowcaseAppScene,
   SHOWCASE_ITEM_LINK_URL,
+  SHOWCASE_PAGES,
   SHOWCASE_SCENES,
   SHOWCASE_SCRAPED_PRODUCT,
   SHOWCASE_SHOP_PAGE_PATH,
@@ -42,6 +44,7 @@ import {
 } from "./showcase-frames.ts";
 import {
   normalizeStorePng,
+  pngFromScreencap,
   readPngMetadata,
   validateStoreAsset,
   validateStoreAssetCount,
@@ -175,6 +178,15 @@ describe("showcaseCaptureDirectory", () => {
 });
 
 describe("store asset validation", () => {
+  it("reads the image past a foldable emulator's multi-display warning", () => {
+    const png = rgbaPng(4, 2);
+    const warning = Buffer.from(
+      "[Warning] Multiple displays were found, but no display id was specified!\n",
+    );
+    expect(readPngMetadata(pngFromScreencap(Buffer.concat([warning, png]))).width).toBe(4);
+    expect(() => pngFromScreencap(warning)).toThrow(/no PNG/u);
+  });
+
   it("accepts a normalized capture at the exact upload size", () => {
     const png = normalizeStorePng(rgbaPng(APPLE_SPEC.width, APPLE_SPEC.height));
     expect(readPngMetadata(png).hasAlpha).toBe(false);
@@ -335,12 +347,14 @@ describe("control channel", () => {
   const PORT = 8391;
   const ORIGIN = `http://127.0.0.1:${PORT}`;
 
-  const poll = (client: string) => fetch(`${ORIGIN}/scene?client=${client}`);
-  const report = (client: string, scene: string) =>
+  const poll = async (client: string) =>
+    (await fetch(`${ORIGIN}/scene?client=${client}`)).json() as Promise<object>;
+  // Answers whatever request the client last polled, as the app does.
+  const report = async (client: string) =>
     fetch(`${ORIGIN}/ready`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ scene, client }),
+      body: JSON.stringify({ ...(await poll(client)), client }),
     });
 
   it("only counts readiness from the app the current capture launched", async () => {
@@ -348,22 +362,19 @@ describe("control channel", () => {
     try {
       control.beginDevice();
       control.requestScene("wishlists");
-      await poll("launch-a");
-      await report("launch-a", "wishlists");
+      await report("launch-a");
       await expect(control.waitForScene("wishlists", 1_000)).resolves.toBeUndefined();
 
       // Next device. The one just captured stays booted, keeps polling, and answers
       // this scene within a second — long before the new device has even booted.
       control.beginDevice();
       control.requestScene("discover");
-      await poll("launch-a");
-      await report("launch-a", "discover");
+      await report("launch-a");
       await expect(control.waitForScene("discover", 300)).rejects.toThrow(
         /no app claimed the control channel/u,
       );
 
-      await poll("launch-b");
-      await report("launch-b", "discover");
+      await report("launch-b");
       await expect(control.waitForScene("discover", 1_000)).resolves.toBeUndefined();
     } finally {
       await control.close();
@@ -432,6 +443,41 @@ describe("scene routing", () => {
       false,
     );
     expect(showcaseSceneMatchesPathname("discover", "/wishlists/discover/")).toBe(true);
+  });
+
+  it("settles on every review page once expo-router drops the route groups", () => {
+    expect(showcaseSceneMatchesPathname("sign-in", "/sign-in")).toBe(true);
+    expect(showcaseSceneMatchesPathname("profile-ideas", "/profile/ideas")).toBe(true);
+    expect(showcaseSceneMatchesPathname("profile", "/profile/ideas")).toBe(false);
+    expect(showcaseSceneMatchesPathname("subscription", "/subscription")).toBe(true);
+  });
+});
+
+describe("page routes", () => {
+  // A route that matches no screen only surfaces as a capture timeout, so resolve each
+  // one against the expo-router file tree the way the router would.
+  function resolvesToScreen(route: string): boolean {
+    let directory = NodePath.join(import.meta.dirname, "../../apps/native/app");
+    const segments = route.split("/").filter(Boolean);
+    for (const [index, segment] of segments.entries()) {
+      const entries = NodeFS.readdirSync(directory);
+      const last = index === segments.length - 1;
+      const literal = last
+        ? entries.find((entry) => entry === `${segment}.tsx` || entry === segment)
+        : entries.find((entry) => entry === segment);
+      const match = literal ?? entries.find((entry) => /^\[[^\]]+\](\.tsx)?$/u.test(entry));
+      if (!match) return false;
+      if (match.endsWith(".tsx")) return last;
+      directory = NodePath.join(directory, match);
+      if (last) return NodeFS.existsSync(NodePath.join(directory, "index.tsx"));
+    }
+    return false;
+  }
+
+  it("points every page at a screen that exists", () => {
+    for (const page of SHOWCASE_PAGES) {
+      expect(resolvesToScreen(showcaseSceneRoute(page)), page).toBe(true);
+    }
   });
 });
 
@@ -537,5 +583,37 @@ describe("showcase content assets", () => {
 
   it("excludes showcase content from EAS production archives", () => {
     expect(NodeFS.readFileSync(".easignore", "utf8")).toContain("/scripts/showcase/assets/");
+  });
+});
+
+describe("control server", () => {
+  const PORT = 8398;
+  const origin = `http://127.0.0.1:${PORT}`;
+  const readRequest = async () =>
+    (await fetch(`${origin}/scene?client=app`)).json() as Promise<object>;
+  const reportReady = (request: object) =>
+    fetch(`${origin}/ready`, {
+      method: "POST",
+      body: JSON.stringify({ ...request, client: "app" }),
+    });
+
+  it("needs a fresh report when the same page is requested again", async () => {
+    const control = await startShowcaseControlServer(PORT);
+    try {
+      control.beginDevice();
+      control.requestScene("profile");
+      const first = await readRequest();
+      await reportReady(first);
+      await control.waitForScene("profile", 1_000);
+
+      control.requestScene("profile");
+      await reportReady(first);
+      await expect(control.waitForScene("profile", 500)).rejects.toThrow(/did not report ready/u);
+
+      await reportReady(await readRequest());
+      await control.waitForScene("profile", 1_000);
+    } finally {
+      await control.close();
+    }
   });
 });

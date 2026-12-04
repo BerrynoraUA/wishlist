@@ -57,6 +57,8 @@ import {
 } from "lucide-react-native";
 import { useGT, useLocale } from "gt-react-native";
 import { ActivityIndicator, Linking, Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useHorizontalSafeArea } from "@/lib/layout";
 import type { LucideIcon } from "lucide-react-native";
 
 function HeroChip({ icon, label }: { icon: LucideIcon; label: string }) {
@@ -82,7 +84,6 @@ export function SecretSantaDetailHero({
   onEdit,
   onDelete,
   onLeave,
-  topInset = 0,
 }: {
   event: SecretSantaDetails;
   totalPeople: number;
@@ -91,9 +92,10 @@ export function SecretSantaDetailHero({
   onEdit: () => void;
   onDelete: () => void;
   onLeave?: () => void;
-  topInset?: number;
 }) {
   const t = useGT();
+  const insets = useSafeAreaInsets();
+  const horizontal = useHorizontalSafeArea();
   const locale = useLocale();
   const { formatPrice } = useCurrencyFormatter();
   const reduceMotion = useReducedMotion();
@@ -122,11 +124,18 @@ export function SecretSantaDetailHero({
         <View className="absolute inset-0 bg-linear-to-b from-black/55 via-black/40 to-black/55" />
       </ScreenTopBackdrop>
 
-      <View className="overflow-visible px-4 pb-4" style={{ paddingTop: topInset + 8 }}>
+      <View
+        className="overflow-visible px-4 pb-4"
+        style={{
+          paddingTop: insets.top + 8,
+          marginLeft: horizontal.left,
+          marginRight: horizontal.right,
+        }}
+      >
         {headerActionsCount > 0 ? (
           <View
             className="absolute end-4 z-10 flex-row items-center justify-end gap-2"
-            style={{ top: topInset + 8 }}
+            style={{ top: insets.top + 8 }}
           >
             {hasActionsMenu ? (
               <DropdownMenu>
