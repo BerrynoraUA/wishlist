@@ -15,22 +15,64 @@
   padding: 14px;
 }
 
-.image {
-  width: var(--mascot-size, 176px);
-  height: var(--mascot-size, 176px);
-  object-fit: contain;
+// The entrance and the wobble both pivot on the feet, at ~86% of every canvas.
+.figure,
+.poke {
+  transform-origin: 50% 86%;
 }
 
-.compact .image {
-  --mascot-size: 88px;
+.figure {
+  --mascot-size: 176;
+  position: relative;
+  // The canvas is empty below the feet: without this the message floats away from the mascot.
+  margin-bottom: calc(var(--mascot-size) * -0.1px);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: mascot-pop 650ms ease-in-out both;
+}
+
+.compact .figure {
+  --mascot-size: 88;
 }
 
 .message {
   margin: 0;
   font-size: var(--fs-body);
   line-height: 1.45;
+  animation: mascot-fade 280ms ease-in-out 120ms both;
 }
 
 .compact .message {
   font-size: var(--fs-caption);
+}
+
+@keyframes mascot-pop {
+  from {
+    opacity: 0;
+    translate: 0 8%;
+    scale: 0.6;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1.04;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes mascot-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .figure,
+  .message {
+    animation: none !important;
+  }
 }

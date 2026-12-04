@@ -68,7 +68,8 @@ export interface CreateItemParams {
   color_index?: number | null;
 }
 
-export type UpdateItemParams = Partial<Omit<CreateItemParams, "wishlist_id">>;
+// Gift status changes only through the reservation RPCs.
+export type UpdateItemParams = Partial<Omit<CreateItemParams, "wishlist_id" | "status">>;
 
 export interface ItemVotesResult {
   counts: Record<string, number>;

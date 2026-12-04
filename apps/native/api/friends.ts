@@ -158,20 +158,26 @@ export async function acceptFriendRequest(requestId: string): Promise<void> {
 }
 
 export async function rejectFriendRequest(requestId: string): Promise<void> {
-  const { data, error } = await supabase.rpc("reject_friend_request", {
+  // create_notification accepts the decline only while the request still exists.
+  const { data: request, error: requestError } = await supabase
+    .from("friend_requests")
+    .select("sender_id")
+    .eq("id", requestId)
+    .single();
+
+  if (requestError) throw requestError;
+
+  await createLocalizedNotification({
+    receiverId: request.sender_id,
+    key: "friend_declined",
+    vars: {},
+  });
+
+  const { error } = await supabase.rpc("reject_friend_request", {
     p_request_id: requestId,
   });
 
   if (error) throw error;
-
-  const requesterId = data as string | null;
-  if (requesterId) {
-    void createLocalizedNotification({
-      receiverId: requesterId,
-      key: "friend_declined",
-      vars: {},
-    });
-  }
 }
 
 export async function cancelFriendRequest(requestId: string): Promise<void> {
@@ -374,8 +380,9 @@ export async function getFriendGroupMembers(groupId: string): Promise<FriendGrou
   }));
 }
 
-export async function createFriendGroup(payload: FriendGroupPayload) {
+export async function createFriendGroup(payload: FriendGroupPayload, id?: string) {
   const { data, error } = await supabase.rpc("create_friend_group", {
+    ...(id ? { p_id: id } : {}),
     p_name: payload.name,
     p_description: payload.description ?? null,
     p_color: payload.color,

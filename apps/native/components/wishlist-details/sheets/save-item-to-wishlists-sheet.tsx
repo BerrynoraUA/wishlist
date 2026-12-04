@@ -1,3 +1,4 @@
+import { hapticError, hapticSuccess } from "@/lib/haptics";
 import {
   AutocompleteDropdown,
   type AutocompleteDropdownOption,
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useInfiniteListData } from "@/hooks/use-infinite-page";
+import { useCurrencyFormatter } from "@/hooks/use-currency";
 import { useCreateItem } from "@/hooks/use-items";
 import { useInfiniteMyWishlists } from "@/hooks/use-wishlists";
 import { WISHLIST_PAGE_SIZE } from "@/lib/wishlists";
@@ -25,6 +27,8 @@ export function SaveItemToWishlistsSheet({
   onClose: () => void;
 }) {
   const t = useGT();
+  const { formatPrice } = useCurrencyFormatter();
+  const priceLabel = item ? formatPrice(item.price, item.currency) : "";
   const sheetRef = React.useRef<BottomSheetRef>(null);
   const createItem = useCreateItem();
   const [wishlistSearch, setWishlistSearch] = React.useState("");
@@ -91,8 +95,10 @@ export function SaveItemToWishlistsSheet({
           }),
         ),
       );
+      hapticSuccess();
       void sheetRef.current?.dismiss();
     } catch (error) {
+      hapticError();
       setSaveError(error instanceof Error ? error : new Error(t("Failed to save item")));
     } finally {
       setIsSaving(false);
@@ -147,11 +153,7 @@ export function SaveItemToWishlistsSheet({
             <Text numberOfLines={1} className="font-bold text-text">
               {item.name}
             </Text>
-            {item.price ? (
-              <Text className="text-sm text-text-muted">
-                {item.price} {item.currency}
-              </Text>
-            ) : null}
+            {priceLabel ? <Text className="text-sm text-text-muted">{priceLabel}</Text> : null}
           </View>
         </View>
 

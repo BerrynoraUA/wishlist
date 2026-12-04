@@ -1,13 +1,14 @@
-import { hapticSelection } from "@/lib/haptics";
 import { FeatureIdeaCard } from "@/components/feature-ideas/feature-idea-card";
 import { FeatureIdeasTabs } from "@/components/feature-ideas/feature-ideas-tabs";
 import { SubmitFeatureIdeaSheet } from "@/components/feature-ideas/submit-feature-idea-sheet";
 import { MascotEmptyState } from "@/components/shared/mascot-empty-state";
 import { Button } from "@/components/ui/button";
+import { FloatingBackButton } from "@/components/ui/floating-back-button";
+import { useScrollChrome } from "@/hooks/use-scroll-chrome";
 import { AnimatedGradientBackgroundButton } from "@/components/ui/buttons/AnimatedGradientBackgroundButton";
 import { Icon } from "@/components/ui/icon";
 import { PinnedListHeader, usePinnedListHeaderPadding } from "@/components/ui/pinned-list-header";
-import { useContentLayout, useTabBarContentPadding } from "@/lib/layout";
+import { useContentLayout, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import { StyledFlashList } from "@/components/ui/styled-flash-list";
 import { Text } from "@/components/ui/text";
 import { useFeatureIdeas, useToggleFeatureIdeaVote } from "@/hooks/use-feature-ideas";
@@ -18,20 +19,21 @@ import {
   sortIdeasByVotes,
 } from "@/lib/feature-ideas";
 import { PREFERENCE_KEYS, preferencesStorage } from "@/lib/storage";
-import { Stack, useRouter } from "expo-router";
+import { Stack } from "expo-router";
 import { useGT } from "gt-react-native";
-import { ArrowLeft, Clock3, Info, Lightbulb, RefreshCw, X } from "lucide-react-native";
+import { Clock3, Info, Plus, RefreshCw, X } from "lucide-react-native";
 import * as React from "react";
-import { RefreshControl, View } from "react-native";
+import { View } from "react-native";
 import { ListRowsSkeleton } from "@/components/ui/list-skeletons";
 import { useMMKVBoolean } from "react-native-mmkv";
 
 export default function IdeasScreen() {
   const t = useGT();
-  const router = useRouter();
+  const [actionWidth, setActionWidth] = React.useState(0);
   const { insetLeft, insetRight, contentWidth } = useContentLayout();
   const { paddingTop, onHeaderLayout } = usePinnedListHeaderPadding(2);
-  const paddingBottom = useTabBarContentPadding();
+  const paddingBottom = useFloatingBackButtonContentPadding();
+  const { backButtonHidden, onScroll } = useScrollChrome();
   const ideasQuery = useFeatureIdeas();
   const toggleVote = useToggleFeatureIdeaVote();
   const [submitOpen, setSubmitOpen] = React.useState(false);
@@ -53,8 +55,8 @@ export default function IdeasScreen() {
   const listHeader = (
     <View className="gap-4 pb-4">
       {!introDismissed ? (
-        <View className="flex-row items-start gap-3 rounded-xl border border-info/20 bg-info-bg p-4">
-          <Icon as={Info} className="mt-0.5 size-5 shrink-0 text-info" />
+        <View className="flex-row items-start gap-3 rounded-xl border border-brand/20 bg-brand-lighter p-4">
+          <Icon as={Info} className="mt-0.5 size-5 shrink-0 text-brand" />
           <Text className="min-w-0 flex-1 text-sm leading-5 text-text">
             {t(
               "Share feature ideas for this app and vote for the ones you like. The most popular ideas help us decide what to build next.",
@@ -67,7 +69,7 @@ export default function IdeasScreen() {
             onPress={() => setIntroDismissed(true)}
             className="-me-2 -mt-2 rounded-full"
           >
-            <Icon as={X} className="size-4 text-info" />
+            <Icon as={X} className="size-4 text-brand" />
           </Button>
         </View>
       ) : null}
@@ -99,27 +101,29 @@ export default function IdeasScreen() {
       <Stack.Screen options={{ title: t("Feature Ideas") }} />
       <View className="flex-1 bg-bg">
         <PinnedListHeader contentWidth={contentWidth} onLayout={onHeaderLayout}>
-          <View className="flex-row items-center justify-between gap-3">
-            <View className="min-w-0 flex-1 flex-row items-center gap-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                accessibilityLabel={t("Back")}
-                onPress={() => router.back()}
-                className="rounded-full"
-              >
-                <Icon as={ArrowLeft} className="size-5 text-text" />
-              </Button>
-              <Text className="min-w-0 flex-1 text-xl font-extrabold text-text" numberOfLines={1}>
-                {t("Feature Ideas")}
-              </Text>
+          {/* Title centred on the screen; padded by the action's width so a long translation
+              never runs under it. Back lives in the shared floating button, as on every
+              other detail screen. */}
+          <View className="min-h-11 justify-center">
+            <Text
+              className="text-center text-xl font-extrabold text-text"
+              numberOfLines={1}
+              style={{ paddingHorizontal: actionWidth + 8 }}
+            >
+              {t("Feature Ideas")}
+            </Text>
+            <View
+              className="absolute end-0"
+              onLayout={(event) => setActionWidth(event.nativeEvent.layout.width)}
+            >
+              <AnimatedGradientBackgroundButton
+                iconOnly
+                accessibilityLabel={t("Submit Idea")}
+                Icon={<Icon as={Plus} className="size-6 text-primary-foreground" />}
+                onPress={() => setSubmitOpen(true)}
+                title={t("Submit Idea")}
+              />
             </View>
-            <AnimatedGradientBackgroundButton
-              accessibilityLabel={t("Submit Idea")}
-              Icon={<Icon as={Lightbulb} className="size-4 text-primary-foreground" />}
-              onPress={() => setSubmitOpen(true)}
-              title={t("Submit Idea")}
-            />
           </View>
           <FeatureIdeasTabs value={statusFilter} onChange={setStatusFilter} />
         </PinnedListHeader>
@@ -140,6 +144,8 @@ export default function IdeasScreen() {
             paddingLeft: insetLeft + 16,
             paddingRight: insetRight + 16,
           }}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
           ItemSeparatorComponent={() => <View className="h-3" />}
           ListHeaderComponent={listHeader}
           ListEmptyComponent={
@@ -166,18 +172,10 @@ export default function IdeasScreen() {
               </Text>
             )
           }
-          refreshControl={
-            <RefreshControl
-              refreshing={ideasQuery.isRefetching && !ideasQuery.isLoading}
-              onRefresh={() => {
-                hapticSelection();
-                void ideasQuery.refetch();
-              }}
-              tintColor="currentColor"
-              progressViewOffset={paddingTop}
-            />
-          }
+          onRefresh={() => ideasQuery.refetch()}
+          progressViewOffset={paddingTop}
         />
+        <FloatingBackButton scrolledAway={backButtonHidden} />
       </View>
       <SubmitFeatureIdeaSheet
         open={submitOpen}

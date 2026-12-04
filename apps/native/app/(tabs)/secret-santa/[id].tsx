@@ -1,3 +1,4 @@
+import { hapticError, hapticSuccess } from "@/lib/haptics";
 import {
   SecretSantaDetailHero,
   SecretSantaGiftSuggestions,
@@ -8,6 +9,8 @@ import {
 import { SecretSantaCreateEditSheet } from "@/components/secret-santa/sheets/secret-santa-create-edit-sheet";
 import { SecretSantaInviteSheet } from "@/components/secret-santa/sheets/secret-santa-invite-sheet";
 import { SecretSantaLaunchSheet } from "@/components/secret-santa/sheets/secret-santa-launch-sheet";
+import { SecretSantaLaunchCelebration } from "@/components/secret-santa/secret-santa-launch-celebration";
+import { type SecretSantaExclusionSelection } from "@/components/secret-santa/secret-santa-exclusions";
 import { InlineState } from "@/components/shared/inline-state";
 import {
   ActionBottomSheetConfirm,
@@ -15,9 +18,14 @@ import {
   type ActionBottomSheetMessagePayload,
 } from "@/components/ui/action-bottom-sheet";
 import { FloatingBackButton } from "@/components/ui/floating-back-button";
-import { useContentLayout, useTabBarContentPadding } from "@/lib/layout";
+import { HeroStatusBar } from "@/components/ui/hero-status-bar";
+import { StatusBarScrim } from "@/components/ui/status-bar-scrim";
+import { useScrollChrome } from "@/hooks/use-scroll-chrome";
+import { isNotFoundError } from "@/lib/errors";
+import { useContentLayout, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import {
   useDeleteSecretSantaEvent,
+  useLeaveSecretSantaEvent,
   useRemoveSecretSantaInvite,
   useRemoveSecretSantaParticipant,
   useSecretSantaDetails,
@@ -36,10 +44,11 @@ import * as Clipboard from "expo-clipboard";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { ScrollView, Share, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DetailSkeleton } from "@/components/ui/list-skeletons";
 
-type SheetState = "edit" | "invite" | "launch" | "delete" | null;
+type SheetState = "edit" | "invite" | "launch" | "delete" | "leave" | null;
 
 type RemoveTarget = {
   kind: "participant" | "invite";
@@ -52,43 +61,70 @@ export default function SecretSantaDetailScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const eventId = String(params.id ?? "");
-  const paddingBottom = useTabBarContentPadding(32);
+  const insets = useSafeAreaInsets();
+  const paddingBottom = useFloatingBackButtonContentPadding();
+  // Until the hero is measured the scrim stays away, so it can't cut across it.
+  const [heroHeight, setHeroHeight] = React.useState(Number.POSITIVE_INFINITY);
+  const { backButtonHidden, onScroll, scrimVisible } = useScrollChrome(heroHeight - insets.top);
   const { data: currentUserId = "" } = useCurrentUserId();
   const detailsQuery = useSecretSantaDetails(eventId);
   const removeParticipant = useRemoveSecretSantaParticipant();
   const removeInvite = useRemoveSecretSantaInvite();
+  const leaveEvent = useLeaveSecretSantaEvent();
   const deleteEvent = useDeleteSecretSantaEvent();
   const [sheet, setSheet] = React.useState<SheetState>(null);
+  const [exclusions, setExclusions] = React.useState<SecretSantaExclusionSelection>({});
+  React.useEffect(() => setExclusions({}), [eventId]);
   const [removeTarget, setRemoveTarget] = React.useState<RemoveTarget | null>(null);
   const [message, setMessage] = React.useState<ActionBottomSheetMessagePayload | null>(null);
+  const [celebrating, setCelebrating] = React.useState(false);
 
   const { contentWidth, contentStyle } = useContentLayout({ maxWidth: 900 });
   const data = detailsQuery.data;
   const isOwner = Boolean(currentUserId && data?.owner_id === currentUserId);
   const isStarted = Boolean(data?.is_started);
   const participants = data?.participants ?? [];
+  const canLeave =
+    !isOwner && !isStarted && participants.some((person) => person.id === currentUserId);
   const pendingInvites = data?.pending_invites ?? [];
-  const totalPeople = participants.length + pendingInvites.length;
+  // Pending invites are listed only to the owner before the draw, so the hero
+  // counts exactly the people the list below shows.
+  const listsPendingInvites = isOwner && !isStarted;
+  const totalPeople = participants.length + (listsPendingInvites ? pendingInvites.length : 0);
+  const activeExclusions = React.useMemo<SecretSantaExclusionSelection>(() => {
+    const ids = new Set(data?.participants.map((person) => person.id) ?? []);
+    return Object.fromEntries(
+      Object.entries(exclusions)
+        .filter(([id]) => ids.has(id))
+        .map(([id, excluded]) => [id, new Set([...excluded].filter((other) => ids.has(other)))]),
+    );
+  }, [exclusions, data?.participants]);
+  const exclusionList = React.useMemo(
+    () =>
+      Object.entries(activeExclusions)
+        .filter(([, excluded]) => excluded.size > 0)
+        .map(([user_id, excluded]) => ({ user_id, excluded_ids: [...excluded] })),
+    [activeExclusions],
+  );
   const canLaunch =
     pendingInvites.length === 0 && participants.length >= MIN_PARTICIPANTS_TO_LAUNCH;
 
-  async function shareInviteLink() {
-    if (!eventId) return;
+  function handleLeave() {
+    if (!canLeave) return;
 
-    const url = buildSecretSantaJoinUrl(eventId);
-    const inviteMessage = t('Join our Secret Santa "{name}" on Wishlane!', {
-      name: data?.name ?? t("Secret Santa"),
+    leaveEvent.mutate(eventId, {
+      onSuccess: () => {
+        setSheet(null);
+        router.replace("/secret-santa" as never);
+      },
+      onError: () => {
+        setSheet(null);
+        setMessage({
+          title: t("Couldn't leave Secret Santa"),
+          message: t("Refresh the event and try again."),
+        });
+      },
     });
-
-    try {
-      if (process.env.EXPO_OS === "ios") {
-        await Share.share({ message: inviteMessage, url });
-      } else {
-        await Share.share({ message: `${inviteMessage}\n${url}` });
-      }
-    } catch {
-      // The user dismissed the share sheet or no share target is available.
-    }
   }
 
   async function copyInviteLink() {
@@ -96,8 +132,10 @@ export default function SecretSantaDetailScreen() {
 
     try {
       await Clipboard.setStringAsync(buildSecretSantaJoinUrl(eventId));
+      hapticSuccess();
       setMessage({ title: t("Link copied"), message: t("Invite link copied to clipboard.") });
     } catch {
+      hapticError();
       setMessage({ title: t("Copy failed"), message: t("Failed to copy invite link.") });
     }
   }
@@ -146,37 +184,54 @@ export default function SecretSantaDetailScreen() {
     <>
       <Stack.Screen options={{ title: data?.name ?? t("Secret Santa") }} />
       <View className="flex-1 bg-bg">
-        <ScrollView className="flex-1" contentContainerStyle={{ paddingBottom }}>
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ paddingBottom }}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+        >
           <View className="gap-5 bg-bg">
             {detailsQuery.isLoading ? (
-              <View style={[contentStyle, { marginTop: 20 }]}>
+              <View style={[contentStyle, { marginTop: insets.top + 20 }]}>
                 <DetailSkeleton width={contentWidth} />
               </View>
             ) : null}
 
-            {detailsQuery.isError ? (
-              <View style={[contentStyle, { marginTop: 20 }]}>
-                <InlineState message={t("Failed to load Secret Santa event.")} />
+            {!eventId || detailsQuery.isError ? (
+              <View style={[contentStyle, { marginTop: insets.top + 20 }]}>
+                {!eventId || isNotFoundError(detailsQuery.error) ? (
+                  <InlineState
+                    mascot="magnifying-glass"
+                    message={t("This Secret Santa event doesn't exist or you're not in it.")}
+                  />
+                ) : (
+                  <InlineState
+                    message={t("Couldn't load this Secret Santa event. Check your connection.")}
+                    onRetry={() => void detailsQuery.refetch()}
+                  />
+                )}
               </View>
             ) : null}
 
             {data ? (
               <>
-                <SecretSantaDetailHero
-                  event={data}
-                  totalPeople={totalPeople}
-                  isOwner={isOwner}
-                  onInvite={isOwner ? () => setSheet("invite") : shareInviteLink}
-                  onCopyLink={copyInviteLink}
-                  onEdit={() => setSheet("edit")}
-                  onDelete={() => setSheet("delete")}
-                />
+                <View onLayout={(event) => setHeroHeight(event.nativeEvent.layout.height)}>
+                  <SecretSantaDetailHero
+                    event={data}
+                    totalPeople={totalPeople}
+                    isOwner={isOwner}
+                    onCopyLink={copyInviteLink}
+                    onEdit={() => setSheet("edit")}
+                    onDelete={() => setSheet("delete")}
+                    onLeave={canLeave ? () => setSheet("leave") : undefined}
+                  />
+                </View>
 
                 <View className="gap-5" style={contentStyle}>
                   {isStarted ? (
                     <>
                       {data.my_receiver ? (
-                        <SecretSantaReceiverCard receiver={data.my_receiver} />
+                        <SecretSantaReceiverCard eventId={data.id} receiver={data.my_receiver} />
                       ) : null}
                       <SecretSantaGiftSuggestions
                         receiverId={data.my_receiver?.id}
@@ -207,6 +262,8 @@ export default function SecretSantaDetailScreen() {
                         people={[...participants, ...pendingInvites]}
                         ownerId={data.owner_id ?? undefined}
                         onRemove={requestRemove}
+                        exclusions={activeExclusions}
+                        onExclusionsChange={setExclusions}
                       />
                     </>
                   ) : (
@@ -224,7 +281,9 @@ export default function SecretSantaDetailScreen() {
           </View>
         </ScrollView>
 
-        <FloatingBackButton />
+        {data ? <HeroStatusBar active={!scrimVisible} /> : null}
+        <StatusBarScrim visible={scrimVisible} />
+        <FloatingBackButton scrolledAway={backButtonHidden} />
       </View>
 
       {data ? (
@@ -248,8 +307,6 @@ export default function SecretSantaDetailScreen() {
             onOpenChange={(open) => {
               if (!open) setSheet(null);
             }}
-            onShareLink={shareInviteLink}
-            onCopyLink={copyInviteLink}
             onInvited={() =>
               setMessage({
                 title: t("Invites sent"),
@@ -261,16 +318,18 @@ export default function SecretSantaDetailScreen() {
             open={sheet === "launch"}
             eventId={eventId}
             participants={participants}
+            exclusionList={exclusionList}
             onOpenChange={(open) => {
               if (!open) setSheet(null);
             }}
-            onLaunched={() =>
-              setMessage({
-                title: t("Secret Santa launched!"),
-                message: t("Matches are ready."),
-              })
-            }
+            onLaunched={() => setCelebrating(true)}
           />
+          {celebrating ? (
+            <SecretSantaLaunchCelebration
+              receiver={data.my_receiver}
+              onClose={() => setCelebrating(false)}
+            />
+          ) : null}
           <ActionBottomSheetConfirm
             open={sheet === "delete"}
             title={t("Delete Event")}
@@ -282,6 +341,16 @@ export default function SecretSantaDetailScreen() {
             isPending={deleteEvent.isPending}
             onClose={() => setSheet(null)}
             onConfirm={handleDelete}
+          />
+          <ActionBottomSheetConfirm
+            open={sheet === "leave"}
+            title={t("Leave event")}
+            message={t("Leave this Secret Santa event?")}
+            confirmLabel={t("Leave event")}
+            tone="destructive"
+            isPending={leaveEvent.isPending}
+            onClose={() => setSheet(null)}
+            onConfirm={handleLeave}
           />
           <ActionBottomSheetConfirm
             open={Boolean(removeTarget)}

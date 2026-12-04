@@ -1,7 +1,8 @@
 import type { TranslateFn } from "@/lib/translate-fn";
 import { getValidHttpUrl } from "@/lib/urls";
-import type { Item, ItemFormValues, ItemLink } from "@wishlist/backend/types/item";
+import type { Item, ItemFormValues, ItemLink, ItemQueryParams } from "@wishlist/backend/types/item";
 import { ALL_PRIORITIES, PRIORITY_IDS } from "@wishlist/backend/lib";
+import { parsePrice } from "@wishlist/backend/lib/prices";
 
 export const WISHLIST_ITEMS_PAGE_SIZE = 12;
 export const DEFAULT_ITEM_SORT = "newest";
@@ -34,11 +35,14 @@ export function getItemPriorityOptions(t: TranslateFn, selectedPriorityIds?: str
       ? selectedPriorityIds
       : ALL_PRIORITIES.filter((priority) => priority.is_free).map((priority) => priority.id);
 
-  return ALL_PRIORITIES.filter((priority) => selectedIds.includes(priority.id))
+  // Starred is always available, including for older settings containing only the three levels.
+  return ALL_PRIORITIES.filter(
+    (priority) => selectedIds.includes(priority.id) || priority.id === PRIORITY_IDS.STAR,
+  )
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((priority) => ({
       value: priority.id,
-      label: t(priority.name),
+      label: getTranslatedItemPriorityLabel(t, priority.id) ?? priority.name,
       priority_id: priority.id,
       color: priority.color,
       is_free: priority.is_free,
@@ -62,8 +66,18 @@ export function getTranslatedItemPriorityLabel(
   t: TranslateFn,
   priorityId: string | null | undefined,
 ): string | null {
-  const priority = ALL_PRIORITIES.find((item) => item.id === priorityId);
-  return priority ? t(priority.name) : null;
+  switch (priorityId) {
+    case PRIORITY_IDS.LOW:
+      return t("Low");
+    case PRIORITY_IDS.MEDIUM:
+      return t("Medium");
+    case PRIORITY_IDS.HIGH:
+      return t("High");
+    case PRIORITY_IDS.STAR:
+      return t("Starred");
+    default:
+      return null;
+  }
 }
 
 export function getItemPriority(priorityId: string | null | undefined) {
@@ -91,11 +105,66 @@ export function normalizeItemSearch(value?: string) {
   return value?.trim().replace(/\s+/g, " ") ?? "";
 }
 
+/** Item filters as the wishlist screen holds them, before they become query params. */
+export type ItemFilterValues = {
+  search: string;
+  statuses: string[];
+  priorities: string[];
+  priceMin: string;
+  priceMax: string;
+  sort: string;
+};
+
+export const EMPTY_ITEM_FILTERS: ItemFilterValues = {
+  search: "",
+  statuses: [],
+  priorities: [],
+  priceMin: "",
+  priceMax: "",
+  sort: DEFAULT_ITEM_SORT,
+};
+
+/**
+ * Maps screen filters to item query params. Offline prefetching goes through here too, so
+ * the unfiltered list it caches is the exact entry the wishlist screen reads.
+ */
+export function toItemQueryParams(filters: ItemFilterValues, search: string): ItemQueryParams {
+  const statuses: number[] = [];
+  for (const value of filters.statuses) {
+    const status = ITEM_STATUS_LOOKUP.find((option) => option.value === value)?.status;
+    if (status !== undefined) statuses.push(status);
+  }
+
+  const priorities: string[] = [];
+  for (const value of filters.priorities) {
+    const priorityId = ITEM_PRIORITY_LOOKUP.find((option) => option.value === value)?.priority_id;
+    if (priorityId !== undefined) priorities.push(priorityId);
+  }
+
+  return {
+    search,
+    sort: filters.sort,
+    statuses,
+    priorities,
+    priceMin: parseOptionalNumber(filters.priceMin),
+    priceMax: parseOptionalNumber(filters.priceMax),
+  };
+}
+
 export function parseOptionalNumber(value: string) {
   const trimmed = value.trim();
   if (!trimmed) return null;
   const parsed = Number(trimmed);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function hasInvalidOptionalPrice(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+
+  const isDecimal = /^(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(trimmed);
+  const isGroupedDecimal = /^\d{1,3}(?:,\d{3})+\.\d+$/.test(trimmed);
+  return (!isDecimal && !isGroupedDecimal) || parsePrice(trimmed) === null;
 }
 
 export function toItemFormValues(item?: Item): ItemFormValues {
@@ -137,24 +206,6 @@ export function getItemStoreFromUrl(url: string | null | undefined) {
   }
 }
 
-export function parseItemPriceToNumber(value: string | number | null | undefined) {
-  if (value == null) return null;
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-
-  const safe = trimmed.replace(/[^0-9,.-]/g, "");
-  if (!safe) return null;
-
-  const hasComma = safe.includes(",");
-  const hasDot = safe.includes(".");
-  const normalized = hasComma && hasDot ? safe.replace(/,/g, "") : safe.replace(/,/g, ".");
-  const parsed = Number.parseFloat(normalized);
-
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 export function getSalePercentOff(
   basePrice: string | number | null | undefined,
   discountPrice: string | number | null | undefined,
@@ -162,8 +213,8 @@ export function getSalePercentOff(
 ) {
   if (!enabled || discountPrice == null) return null;
 
-  const base = parseItemPriceToNumber(basePrice);
-  const discounted = parseItemPriceToNumber(discountPrice);
+  const base = parsePrice(basePrice);
+  const discounted = parsePrice(discountPrice);
   if (!base || !discounted) return null;
   if (base <= 0 || discounted >= base) return null;
 
@@ -186,24 +237,25 @@ export function getItemReservationState({
   status,
   reservedBy,
   currentUserId,
+  hideOthersReservation = false,
 }: {
   status?: number | null;
   reservedBy?: string | null;
   currentUserId?: string | null;
+  hideOthersReservation?: boolean;
 }) {
-  const isPurchased = status === 2;
-  const isReserved = status === 1 || Boolean(reservedBy && !isPurchased);
-  const reservedByMe = Boolean(currentUserId && reservedBy && reservedBy === currentUserId);
+  const reservedByMe = Boolean(currentUserId && reservedBy === currentUserId);
+  const hideReservation = hideOthersReservation && !reservedByMe;
+  const isPurchased = !hideReservation && status === 2;
+  const isReserved = !hideReservation && (status === 1 || Boolean(reservedBy && !isPurchased));
 
   return {
     isPurchased,
     isReserved,
     reservedByMe,
-    // Owners included: marking your own gift reserved or bought is allowed, so the only
-    // thing that blocks either toggle is the item already being in someone else's hands.
-    canToggleReservation: !isPurchased && (!isReserved || reservedByMe),
-    canToggleBought:
-      (isPurchased && reservedByMe) || (!isPurchased && (!isReserved || reservedByMe)),
+    // A failed toggle would reveal that someone else has already taken the item.
+    canToggleReservation: !hideReservation && !isPurchased && (!isReserved || reservedByMe),
+    canToggleBought: !hideReservation && (reservedByMe || (!isPurchased && !isReserved)),
   };
 }
 

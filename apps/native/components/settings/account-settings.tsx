@@ -4,6 +4,7 @@ import {
   type ActionBottomSheetMessagePayload,
 } from "@/components/ui/action-bottom-sheet";
 import { loginWithGoogle } from "@/api/login";
+import { getAuthErrorMessage, SignInCancelledError } from "@/lib/auth-errors";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import {
@@ -23,6 +24,9 @@ import * as React from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { ActivityIndicator, View } from "react-native";
 import { useGT } from "gt-react-native";
+import { useQueryClient } from "@tanstack/react-query";
+import { countQueuedWrites } from "@/lib/offline-mutations";
+import { failedWrites } from "@/lib/write-queue";
 
 type PasswordFormValues = {
   newPassword: string;
@@ -39,6 +43,7 @@ export function AccountSettings({
   signOut: () => Promise<void>;
 }) {
   const t = useGT();
+  const queryClient = useQueryClient();
   const router = useRouter();
   const { data: provider } = useAuthProvider();
   const { accounts, removeAccount, refresh } = useKnownAccounts();
@@ -110,6 +115,7 @@ export function AccountSettings({
 
   async function handleSwitchAccount(account: KnownAccount) {
     if (switchingUserId || addingAccount) return;
+    if (hasUnsyncedChanges()) return;
     setSwitchingUserId(account.userId);
     try {
       await switchAccount(account);
@@ -126,6 +132,7 @@ export function AccountSettings({
 
   async function handleAddAccount() {
     if (switchingUserId || addingAccount) return;
+    if (hasUnsyncedChanges()) return;
     setAddingAccount(true);
     try {
       await loginWithGoogle();
@@ -133,12 +140,22 @@ export function AccountSettings({
       setAddingAccount(false);
       router.replace("/(tabs)/wishlists" as never);
     } catch (error) {
+      setAddingAccount(false);
+      if (error instanceof SignInCancelledError) return;
       setMessage({
         title: t("Add account failed"),
-        message: error instanceof Error ? error.message : t("Could not add account."),
+        message: getAuthErrorMessage(error, t, t("Could not add account.")),
       });
-      setAddingAccount(false);
     }
+  }
+
+  function hasUnsyncedChanges() {
+    if (!countQueuedWrites(queryClient) && !failedWrites(queryClient).length) return false;
+    setMessage({
+      title: t("Changes waiting to sync"),
+      message: t("Sync or discard your saved changes before switching accounts."),
+    });
+    return true;
   }
 
   async function confirmRemoveAccount() {
@@ -157,21 +174,22 @@ export function AccountSettings({
         icon={UserCog}
         headerAction={
           <Button
-            variant="destructive"
+            variant="destructiveSoft"
             size="sm"
-            className="h-8 px-3"
-            onPress={(event) => {
-              event.stopPropagation();
-              void signOut();
-            }}
-            onPressIn={(event) => event.stopPropagation()}
+            hitSlop={8}
+            className="h-8 rounded-full px-3"
+            onPress={() => void signOut()}
           >
-            <Icon as={LogOut} className="size-4 text-white" />
+            <Icon as={LogOut} className="size-4 text-destructive dark:text-red-300" />
             <Text>{t("Log out")}</Text>
           </Button>
         }
       >
-        <SettingsControlsInfoRow icon={Mail} title={email || emailUnavailable} />
+        <SettingsControlsInfoRow
+          icon={Mail}
+          title={email || emailUnavailable}
+          truncateTitleMiddle
+        />
         <SettingsControlsInfoRow icon={Shield} title={providerLabel} />
 
         {!isOAuth && (
@@ -216,7 +234,9 @@ export function AccountSettings({
           <View className="gap-1">
             <Text className="font-bold text-text">{t("Switch account")}</Text>
             <Text className="text-sm leading-5 text-text-muted">
-              {t("Saved Google accounts on this device.")}
+              {provider === "email"
+                ? t("You are signed in with email. You can also add a Google account.")
+                : t("Saved Google accounts on this device.")}
             </Text>
           </View>
 
@@ -314,6 +334,7 @@ export function AccountSettings({
             {t("Type {email} to confirm", { email })}
           </Text>
           <Input
+            accessibilityLabel={t("Type {email} to confirm", { email })}
             value={deleteEmail}
             onChangeText={setDeleteEmail}
             autoCapitalize="none"

@@ -7,6 +7,7 @@ import { BottomSheet, BottomSheetHeader, type BottomSheetRef } from "@/component
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { getThemeMode } from "@/lib/theme";
+import { getDateTimeFormat } from "@/lib/intl";
 
 type DatePickerRenderProps = {
   displayValue: string;
@@ -45,19 +46,32 @@ function formatDateFieldValue(date: Date) {
   return `${year}-${month}-${day}`;
 }
 
+function startOfToday() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today;
+}
+
 export function DatePicker({ value, onChange, children }: DatePickerProps) {
   const t = useGT();
   const locale = useLocale();
   const [iosPickerOpen, setIosPickerOpen] = React.useState(false);
   const [androidPickerOpen, setAndroidPickerOpen] = React.useState(false);
-  const date = React.useMemo(() => parseDateFieldValue(value) ?? new Date(), [value]);
+  const selectedDate = React.useMemo(() => parseDateFieldValue(value), [value]);
+  const date = React.useMemo(() => selectedDate ?? new Date(), [selectedDate]);
+  // Past days are greyed out in the calendar: every date here is an upcoming event.
+  // A stored date that has already passed opens the calendar on today instead.
+  const minimumDate = React.useMemo(() => startOfToday(), []);
+  const pickerDate = date < minimumDate ? minimumDate : date;
   const datePickerAccentColor = useCSSVariable("--color-primary") as string | undefined;
+  // Empty without a date: callers show their own placeholder then, and skipping the format
+  // keeps the first `Intl.DateTimeFormat` of the session (tens of ms) off screen pushes.
   const displayValue = React.useMemo(
     () =>
-      `${date.getDate()} ${new Intl.DateTimeFormat(locale ?? "en", {
-        month: "long",
-      }).format(date)} ${date.getFullYear()}`,
-    [date, locale],
+      selectedDate
+        ? `${selectedDate.getDate()} ${getDateTimeFormat(locale ?? "en", { month: "long" }).format(selectedDate)} ${selectedDate.getFullYear()}`
+        : "",
+    [locale, selectedDate],
   );
 
   function handleAndroidValueChange(_: DateTimePickerChangeEvent, selectedDate: Date) {
@@ -80,8 +94,9 @@ export function DatePicker({ value, onChange, children }: DatePickerProps) {
 
       {process.env.EXPO_OS === "android" && androidPickerOpen ? (
         <DateTimePicker
-          value={date}
+          value={pickerDate}
           mode="date"
+          minimumDate={minimumDate}
           accentColor={datePickerAccentColor}
           positiveButton={{ label: t("OK") }}
           negativeButton={{ label: t("Cancel") }}
@@ -92,7 +107,8 @@ export function DatePicker({ value, onChange, children }: DatePickerProps) {
 
       {process.env.EXPO_OS === "ios" && iosPickerOpen ? (
         <IosDatePickerSheet
-          value={date}
+          value={pickerDate}
+          minimumDate={minimumDate}
           accentColor={datePickerAccentColor}
           onConfirm={(selectedDate) => onChange(formatDateFieldValue(selectedDate))}
           onClose={() => setIosPickerOpen(false)}
@@ -109,11 +125,13 @@ export function DatePicker({ value, onChange, children }: DatePickerProps) {
  */
 function IosDatePickerSheet({
   value,
+  minimumDate,
   accentColor,
   onConfirm,
   onClose,
 }: {
   value: Date;
+  minimumDate: Date;
   accentColor: string | undefined;
   onConfirm: (value: Date) => void;
   onClose: () => void;
@@ -135,7 +153,7 @@ function IosDatePickerSheet({
       onDidDismiss={onClose}
       header={<BottomSheetHeader title={t("Select a date")} />}
       footer={
-        <View className="w-full flex-row items-stretch gap-2 px-5 pb-3 pt-3">
+        <View className="w-full flex-row items-stretch gap-2 px-5 pt-3">
           <Button
             className="min-w-0 flex-1"
             variant="outline"
@@ -154,6 +172,7 @@ function IosDatePickerSheet({
           value={draft}
           mode="date"
           display="inline"
+          minimumDate={minimumDate}
           accentColor={accentColor}
           themeVariant={getThemeMode(theme)}
           onValueChange={(_, selectedDate) => setDraft(selectedDate)}

@@ -8,6 +8,7 @@ import { CalendarDays, FileText } from "lucide-react-native";
 import { useGT, useLocale } from "gt-react-native";
 import * as React from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
+import { getDateTimeFormat } from "@/lib/intl";
 
 export function WishlistDetailsSheet({
   wishlist,
@@ -33,10 +34,6 @@ export function WishlistDetailsSheet({
   return (
     <BottomSheet
       ref={sheetRef}
-      // `auto` must not be combined with `scrollable` — auto-sizing measures the content,
-      // a scrollable sheet clips it, and the sheet ends up padded out to a fixed height
-      // with empty space under short content. The description scrolls inside its own box
-      // instead, which keeps the sheet hugging whatever is actually there.
       detents={["auto"]}
       initialDetentIndex={0}
       initialDetentAnimated
@@ -117,7 +114,7 @@ function formatEventDate(value: string | null, locale: string) {
   if (!match) return null;
 
   const [, year, month, day] = match;
-  return new Intl.DateTimeFormat(locale, {
+  return getDateTimeFormat(locale, {
     day: "numeric",
     month: "long",
     year: "numeric",

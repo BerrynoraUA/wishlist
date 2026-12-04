@@ -1,5 +1,6 @@
 import { BottomSheet, BottomSheetHeader, type BottomSheetRef } from "@/components/ui/bottom-sheet";
 import { hapticSuccess } from "@/lib/haptics";
+import { APP_SHARE_TARGETS } from "@/lib/share-targets";
 import { AnimatedPressable } from "@/components/ui/animated-pressable";
 import { Icon } from "@/components/ui/icon";
 import { StyledImage } from "@/components/ui/styled-image";
@@ -8,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { getWishlistAccentClass } from "@/lib/wishlists";
 import type { Wishlist } from "@wishlist/backend/types/wishlist";
 import { useGT } from "gt-react-native";
-import { Copy, Gift, MoreHorizontal, X, type LucideIcon } from "lucide-react-native";
+import { Copy, Gift, MoreHorizontal, type LucideIcon } from "lucide-react-native";
 import * as React from "react";
 import { Linking, Platform, Share, useWindowDimensions, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
@@ -66,8 +67,34 @@ export function WishlistShareSheet({
   const previewRef = React.useRef<View>(null);
   const [copied, setCopied] = React.useState(false);
 
+  const [availableTargets, setAvailableTargets] = React.useState<Set<ShareTarget>>(new Set());
+
   React.useEffect(() => {
-    if (wishlist && link) setCopied(false);
+    if (!wishlist || !link) return;
+
+    setCopied(false);
+    setAvailableTargets(new Set());
+    let cancelled = false;
+    const share = getNativeShare();
+    void Promise.all(
+      APP_SHARE_TARGETS.map(async ({ key, url, packageName }) => {
+        if (key === "story" && (!FACEBOOK_APP_ID || !share)) return null;
+        try {
+          const installed =
+            Platform.OS === "android"
+              ? (await share?.default.isPackageInstalled(packageName))?.isInstalled
+              : Platform.OS === "ios" && (await Linking.canOpenURL(url));
+          return installed ? key : null;
+        } catch {
+          return null;
+        }
+      }),
+    ).then((keys) => {
+      if (!cancelled) setAvailableTargets(new Set(keys.filter((key) => key !== null)));
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [wishlist, link]);
 
   if (!wishlist || !link) return null;
@@ -132,31 +159,23 @@ export function WishlistShareSheet({
       tileClassName: "bg-transparent",
     },
   ];
-  const targetRows = [targets.slice(0, 3), targets.slice(3)];
+  const visibleTargets = targets.filter(
+    ({ key }) =>
+      !APP_SHARE_TARGETS.some((target) => target.key === key) || availableTargets.has(key),
+  );
+  const targetRows = [visibleTargets.slice(0, 3), visibleTargets.slice(3)].filter(
+    (row) => row.length > 0,
+  );
 
-  async function dismiss() {
-    await sheetRef.current?.dismiss();
+  function shareWithSystem() {
+    return Share.share({ title: activeWishlist.title, message: shareMessage, url: activeLink });
   }
 
-  /**
-   * Deliberately does not use `Linking.canOpenURL` as a gate. Custom schemes have to be
-   * allow-listed to be *queried* (`LSApplicationQueriesSchemes` on iOS, `<queries>` on
-   * Android 11+), so `canOpenURL` reports false for installed apps like Telegram and
-   * Instagram. Launching is not filtered, so opening and catching the rejection is both
-   * accurate and free of native config.
-   */
-  async function openUrl(url: string, fallback?: string) {
+  async function openUrl(url: string) {
     try {
       await Linking.openURL(url);
-      return;
     } catch {
-      // No app registered for the scheme — fall through.
-    }
-
-    if (fallback) {
-      await Linking.openURL(fallback);
-    } else {
-      await Share.share({ title: activeWishlist.title, message: shareMessage, url: activeLink });
+      await shareWithSystem();
     }
   }
 
@@ -172,7 +191,7 @@ export function WishlistShareSheet({
     const share = getNativeShare();
 
     if (!FACEBOOK_APP_ID || !share) {
-      await Share.share({ title: activeWishlist.title, message: shareMessage, url: activeLink });
+      await shareWithSystem();
       return;
     }
 
@@ -192,14 +211,11 @@ export function WishlistShareSheet({
         backgroundBottomColor: STORY_BACKGROUND_BOTTOM,
       });
     } catch {
-      // Instagram missing, or the user backed out of the composer. Neither deserves an
-      // error, but falling back keeps the tile from feeling dead when the app is absent.
-      await Share.share({ title: activeWishlist.title, message: shareMessage, url: activeLink });
+      await shareWithSystem();
     }
   }
 
   async function handleTargetPress(target: ShareTarget) {
-    const encodedLink = encodeURIComponent(activeLink);
     const encodedMessage = encodeURIComponent(shareMessage);
 
     switch (target) {
@@ -209,7 +225,7 @@ export function WishlistShareSheet({
         setCopied(true);
         return;
       case "whatsapp":
-        await Linking.openURL(`https://wa.me/?text=${encodedMessage}`);
+        await openUrl(`whatsapp://send?text=${encodedMessage}`);
         return;
       case "message":
         await Linking.openURL(
@@ -220,13 +236,10 @@ export function WishlistShareSheet({
         await shareToInstagramStory();
         return;
       case "telegram":
-        await openUrl(
-          `tg://msg?text=${encodedMessage}`,
-          `https://t.me/share/url?url=${encodedLink}&text=${encodeURIComponent(activeWishlist.title)}`,
-        );
+        await openUrl(`tg://msg?text=${encodedMessage}`);
         return;
       case "more":
-        await Share.share({ title: activeWishlist.title, message: shareMessage, url: activeLink });
+        await shareWithSystem();
         return;
     }
   }
@@ -236,21 +249,7 @@ export function WishlistShareSheet({
       ref={sheetRef}
       detents={["auto"]}
       onDidDismiss={() => onOpenChange(false)}
-      header={
-        <BottomSheetHeader
-          title={t("Share this wishlist")}
-          action={
-            <AnimatedPressable
-              accessibilityRole="button"
-              accessibilityLabel={t("Close")}
-              className="size-10 items-center justify-center rounded-full"
-              onPress={dismiss}
-            >
-              <Icon as={X} className="size-6 text-text" />
-            </AnimatedPressable>
-          }
-        />
-      }
+      header={<BottomSheetHeader title={t("Share this wishlist")} />}
     >
       <View className="gap-5 px-4">
         <View

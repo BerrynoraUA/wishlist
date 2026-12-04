@@ -1,3 +1,6 @@
+import { useUserGuideTargetRegistration } from "@/components/user-guide/user-guide-provider";
+import { useRef as useSheetScrollRef } from "react";
+import type { ScrollView as SheetScrollViewType } from "react-native";
 import {
   BottomSheet,
   BottomSheetHeader,
@@ -9,6 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { PeoplePickerField, type PeoplePickerItem } from "@/components/ui/people-picker";
 import { Text } from "@/components/ui/text";
+import { GuideTarget } from "@/components/user-guide/guide-target";
 import { Textarea } from "@/components/ui/textarea";
 import {
   SlidingOptionSelector,
@@ -16,6 +20,7 @@ import {
 } from "@/components/ui/sliding-option-selector";
 import { useFriendGroupMembers, useInfiniteFriends } from "@/hooks/use-friends";
 import { useInfiniteListData } from "@/hooks/use-infinite-page";
+import { errorMessage } from "@/lib/errors";
 import { FRIEND_GROUP_ICON_OPTIONS } from "@/lib/friend-groups";
 import { NATIVE_ACCENTS } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -52,7 +57,9 @@ export function FriendGroupSheet({
   onSubmit: (payload: FriendGroupPayload) => Promise<void>;
 }) {
   const t = useGT();
+  const { requestLayoutMeasure } = useUserGuideTargetRegistration();
   const sheetRef = React.useRef<BottomSheetRef>(null);
+  const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
   const membersQuery = useFriendGroupMembers(group?.id);
   const [name, setName] = React.useState("");
   const [description, setDescription] = React.useState("");
@@ -78,17 +85,20 @@ export function FriendGroupSheet({
     setError(null);
   }, [group, open]);
 
+  // useGT returns a new `t` on every render. Depending on the translated string instead keeps
+  // this effect from resetting the members, and re-rendering, forever.
+  const friendFallbackName = t("Friend");
   React.useEffect(() => {
     if (!open || !group || !membersQuery.data) return;
     setMembers(
       membersQuery.data.map((member) => ({
         id: member.id,
-        name: member.display_name || member.nickname || t("Friend"),
+        name: member.display_name || member.nickname || friendFallbackName,
         subtitle: member.nickname ? `@${member.nickname}` : null,
         avatarUrl: member.avatar_url,
       })),
     );
-  }, [group, membersQuery.data, open, t]);
+  }, [friendFallbackName, group, membersQuery.data, open]);
 
   const friendItems = React.useMemo<PeoplePickerItem[]>(
     () =>
@@ -113,52 +123,66 @@ export function FriendGroupSheet({
     if (!trimmedName) return;
 
     setError(null);
+    // Built outside the try: React Compiler cannot compile `||` inside a try/catch.
+    const values = {
+      name: trimmedName,
+      description: description.trim() || null,
+      color,
+      icon,
+      memberIds: members.map((member) => member.id),
+    };
     try {
-      await onSubmit({
-        name: trimmedName,
-        description: description.trim() || null,
-        color,
-        icon,
-        memberIds: members.map((member) => member.id),
-      });
+      await onSubmit(values);
       handleClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("Failed to save group."));
+      setError(errorMessage(err, t("Failed to save group.")));
     }
   }
 
   return (
     <BottomSheet
       ref={sheetRef}
-      scrollable={Boolean(group)}
-      detents={group ? undefined : ["auto"]}
-      footerInsetMode="scroll-content"
+      scrollableRef={sheetScrollRef}
+      detents={["auto"]}
+      onDidPresent={requestLayoutMeasure}
+      onDetentChange={requestLayoutMeasure}
       onDidDismiss={() => onOpenChange(false)}
       header={<BottomSheetHeader title={group ? t("Edit group") : t("Create a group")} />}
       footer={
-        <View className="w-full flex-row items-stretch gap-2 border-t border-border-subtle bg-bg-elevated px-5 pt-3">
-          <Button
-            className="min-w-0 flex-1"
-            variant="outline"
-            disabled={isSaving}
-            onPress={handleClose}
-          >
-            <Text>{t("Cancel")}</Text>
-          </Button>
-          <Button
-            className="min-w-0 flex-1"
-            disabled={!name.trim() || isSaving}
-            onPress={handleSubmit}
-          >
-            {isSaving ? <ActivityIndicator colorClassName="accent-white" /> : null}
-            <Text>{isSaving ? t("Saving...") : t("Save")}</Text>
-          </Button>
+        <View className="w-full gap-3 border-t border-border-subtle bg-bg-elevated px-5 pt-3">
+          {error ? <Text className="text-sm font-semibold text-destructive">{error}</Text> : null}
+          <View className="flex-row items-stretch gap-2">
+            <Button
+              className="min-w-0 flex-1"
+              variant="outline"
+              disabled={isSaving}
+              onPress={handleClose}
+            >
+              <Text>{t("Cancel")}</Text>
+            </Button>
+            <GuideTarget
+              id="create-group-submit"
+              borderRadius={6}
+              portalTooltipAnchor="footer"
+              style={{ flex: 1 }}
+            >
+              <Button
+                className="min-w-0 flex-1"
+                disabled={!name.trim() || isSaving}
+                onPress={handleSubmit}
+              >
+                {isSaving ? <ActivityIndicator colorClassName="accent-white" /> : null}
+                <Text>{isSaving ? t("Saving...") : t("Save")}</Text>
+              </Button>
+            </GuideTarget>
+          </View>
         </View>
       }
     >
       <BottomSheetScrollView
+        ref={sheetScrollRef}
         className="max-h-full"
-        contentContainerClassName="gap-3 px-5"
+        contentContainerClassName="gap-3 px-5 pb-3"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
@@ -209,8 +233,6 @@ export function FriendGroupSheet({
           isFetchingMore={friendsQuery.isFetchingNextPage}
           onEndReached={loadMoreFriends}
         />
-
-        {error ? <Text className="text-sm font-semibold text-destructive">{error}</Text> : null}
       </BottomSheetScrollView>
     </BottomSheet>
   );

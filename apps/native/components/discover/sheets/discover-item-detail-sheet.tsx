@@ -1,8 +1,10 @@
+import { hapticSuccess } from "@/lib/haptics";
+import { useRef as useSheetScrollRef } from "react";
+import type { ScrollView as SheetScrollViewType } from "react-native";
 import {
   BottomSheet,
   BottomSheetHeader,
   BottomSheetScrollView,
-  useSheetContentDetent,
   type BottomSheetRef,
 } from "@/components/ui/bottom-sheet";
 import { ItemImage } from "@/components/items/item-image";
@@ -33,7 +35,7 @@ import { ActivityIndicator, Linking, View } from "react-native";
 
 type Confirmation = {
   title: string;
-  message: string;
+  message?: string;
   confirmLabel: string;
   isPending?: boolean;
   tone?: ActionBottomSheetConfirmTone;
@@ -61,7 +63,7 @@ export function DiscoverItemDetailSheet({
 }) {
   const t = useGT();
   const sheetRef = React.useRef<BottomSheetRef>(null);
-  const { detent, onContentSizeChange, onHeaderLayout } = useSheetContentDetent();
+  const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
   const [confirmation, setConfirmation] = React.useState<Confirmation | null>(null);
   const [reportOpen, setReportOpen] = React.useState(false);
   const reportItem = useReportItem();
@@ -93,14 +95,17 @@ export function DiscoverItemDetailSheet({
     const link = url?.trim();
     if (!link) return;
     await Clipboard.setStringAsync(link);
+    hapticSuccess();
   }
 
   function confirmReservation() {
     if (!reservation.canToggleReservation) return;
 
     setConfirmation({
-      title: reservation.isReserved ? t("Release reservation?") : t("Reserve this gift?"),
-      message: selectedItem.name,
+      title: reservation.isReserved
+        ? t("Release reservation?")
+        : t("Reserve {name}?", { name: selectedItem.name }),
+      message: reservation.isReserved ? selectedItem.name : undefined,
       confirmLabel: reservation.isReserved ? t("Release") : t("Reserve"),
       isPending: reservePending,
       tone: reservation.isReserved ? "default" : "brand",
@@ -115,8 +120,10 @@ export function DiscoverItemDetailSheet({
     if (!reservation.canToggleBought) return;
 
     setConfirmation({
-      title: reservation.isPurchased ? t("Mark as not purchased?") : t("Mark as purchased?"),
-      message: selectedItem.name,
+      title: reservation.isPurchased
+        ? t("Mark as not purchased?")
+        : t("Mark {name} as purchased?", { name: selectedItem.name }),
+      message: reservation.isPurchased ? selectedItem.name : undefined,
       confirmLabel: reservation.isPurchased ? t("Undo") : t("Buy"),
       isPending: boughtPending,
       tone: reservation.isPurchased ? "destructive" : "buy",
@@ -137,16 +144,17 @@ export function DiscoverItemDetailSheet({
   const showAsReserved = reservation.isReserved || reservation.isPurchased;
 
   const actions = (
-    <View className="w-full gap-2 border-t border-border-subtle bg-bg-elevated px-5 pt-3">
+    <View className="w-full flex-row gap-2 border-t border-border-subtle bg-bg-elevated px-5 pt-3">
       <Button
-        variant="ghost"
+        variant="tinted"
         size="lg"
         disabled={!canReserve || reservePending}
         onPress={confirmReservation}
+        accessibilityLabel={reservedByMe ? t("Release reservation") : t("Reserve this gift")}
         className={
           reservedByMe
-            ? "w-full rounded-lg border border-brand bg-brand"
-            : "w-full rounded-lg border border-brand/25 bg-brand-lighter"
+            ? "min-w-0 flex-1 rounded-lg border border-brand bg-brand"
+            : "min-w-0 flex-1 rounded-lg border border-brand/25 bg-brand-lighter"
         }
       >
         {reservePending ? <ActivityIndicator colorClassName="accent-primary-foreground" /> : null}
@@ -154,23 +162,19 @@ export function DiscoverItemDetailSheet({
           as={LockKeyhole}
           className={reservedByMe ? "size-4 text-primary-foreground" : "size-4 text-brand"}
         />
-        <Text className={reservedByMe ? "text-primary-foreground" : "text-brand"}>
-          {reservedByMe
-            ? t("Release reservation")
-            : showAsReserved
-              ? t("Reserved")
-              : t("Reserve this gift")}
+        <Text numberOfLines={1} className={reservedByMe ? "text-primary-foreground" : "text-brand"}>
+          {reservedByMe ? t("Release") : showAsReserved ? t("Reserved") : t("Reserve")}
         </Text>
       </Button>
       <Button
-        variant="ghost"
+        variant="tinted"
         size="lg"
         disabled={!canBuy || boughtPending}
         onPress={confirmBought}
         className={
           canUndoPurchase
-            ? "w-full rounded-lg border border-destructive/35 bg-danger-bg"
-            : "w-full rounded-xl border border-buy/70 bg-buy-bg"
+            ? "min-w-0 flex-1 rounded-lg border border-destructive/35 bg-danger-bg"
+            : "min-w-0 flex-1 rounded-lg border border-buy/70 bg-buy-bg"
         }
       >
         {boughtPending ? <ActivityIndicator colorClassName="accent-primary-foreground" /> : null}
@@ -178,7 +182,7 @@ export function DiscoverItemDetailSheet({
           as={ShoppingCart}
           className={canUndoPurchase ? "size-4 text-destructive" : "size-4 text-buy"}
         />
-        <Text className={canUndoPurchase ? "text-destructive" : "text-buy"}>
+        <Text numberOfLines={1} className={canUndoPurchase ? "text-destructive" : "text-buy"}>
           {canUndoPurchase ? t("Undo") : reservation.isPurchased ? t("Purchased") : t("Buy")}
         </Text>
       </Button>
@@ -189,23 +193,16 @@ export function DiscoverItemDetailSheet({
     <>
       <BottomSheet
         ref={sheetRef}
-        scrollable
-        // A single detent measured from the content keeps the sheet as tall as the item —
-        // no empty gap under a short one — and caps at nearly full screen, where it scrolls.
-        detents={[detent]}
-        footerInsetMode="scroll-content"
+        scrollableRef={sheetScrollRef}
+        detents={["auto"]}
         onDidDismiss={onClose}
-        header={
-          <View onLayout={onHeaderLayout}>
-            <BottomSheetHeader title={t("Item details")} />
-          </View>
-        }
+        header={<BottomSheetHeader title={t("Item details")} />}
         footer={actions}
       >
         <BottomSheetScrollView
+          ref={sheetScrollRef}
           showsVerticalScrollIndicator={false}
-          contentContainerClassName="gap-5 px-5"
-          onContentSizeChange={onContentSizeChange}
+          contentContainerClassName="gap-5 px-5 pb-3"
         >
           <ItemImage
             item={item}
@@ -215,7 +212,7 @@ export function DiscoverItemDetailSheet({
             priorityLabel={priorityLabel}
             salePercentOff={salePercentOff}
             showDiscountPrice={Boolean(item.has_discount)}
-            endAction={<ItemReportButton onPress={() => setReportOpen(true)} />}
+            overlayAction={<ItemReportButton onPress={() => setReportOpen(true)} />}
             size="detail"
           />
 

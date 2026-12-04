@@ -1,3 +1,5 @@
+import { useRef as useSheetScrollRef } from "react";
+import type { ScrollView as SheetScrollViewType } from "react-native";
 import { BottomSheet, BottomSheetHeader, type BottomSheetRef } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -12,8 +14,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Download, Gift, Lock } from "l
 import { useGT, useLocale } from "gt-react-native";
 import * as React from "react";
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
-
-const WEEKDAY_LABELS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] as const;
+import { getDateTimeFormat } from "@/lib/intl";
 
 type CalendarCell = {
   key: string;
@@ -30,10 +31,12 @@ export function EventsCalendarSheet({
   onClose: () => void;
 }) {
   const t = useGT();
+  const weekdayLabels = [t("Mo"), t("Tu"), t("We"), t("Th"), t("Fr"), t("Sa"), t("Su")];
   const locale = useLocale();
   const router = useRouter();
   const { isGated, openPaywall } = useProGate();
   const sheetRef = React.useRef<BottomSheetRef>(null);
+  const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
   const sortedEvents = React.useMemo(
     () =>
       [...events].sort(
@@ -68,7 +71,7 @@ export function EventsCalendarSheet({
   const selectedDateLabel = selectedDateKey
     ? formatLongDate(selectedDateKey, locale ?? "en")
     : t("No events selected");
-  const monthLabel = new Intl.DateTimeFormat(locale ?? "en", {
+  const monthLabel = getDateTimeFormat(locale ?? "en", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -125,7 +128,7 @@ export function EventsCalendarSheet({
   return (
     <BottomSheet
       ref={sheetRef}
-      scrollable
+      scrollableRef={sheetScrollRef}
       detents={[0.9, 1]}
       onDidDismiss={onClose}
       scrollableOptions={{ scrollingExpandsSheet: false }}
@@ -151,7 +154,11 @@ export function EventsCalendarSheet({
         />
       }
     >
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="gap-4 px-4">
+      <ScrollView
+        ref={sheetScrollRef}
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="gap-4 px-4"
+      >
         <View className="rounded-2xl border border-border-subtle bg-card-bg p-3 shadow-sm">
           <View className="mb-3 flex-row items-center justify-between">
             <Button
@@ -176,9 +183,9 @@ export function EventsCalendarSheet({
           </View>
 
           <View className="mb-1 flex-row">
-            {WEEKDAY_LABELS.map((weekday) => (
-              <View key={weekday} className="flex-1 items-center py-1">
-                <Text className="text-xs font-bold text-text-muted">{t(weekday)}</Text>
+            {weekdayLabels.map((weekday, index) => (
+              <View key={index} className="flex-1 items-center py-1">
+                <Text className="text-xs font-bold text-text-muted">{weekday}</Text>
               </View>
             ))}
           </View>
@@ -357,7 +364,7 @@ function toDateKey(value?: string | Date) {
 
 function formatLongDate(dateKey: string, locale: string) {
   const [year, month, day] = dateKey.split("-").map(Number);
-  return new Intl.DateTimeFormat(locale, {
+  return getDateTimeFormat(locale, {
     weekday: "long",
     month: "long",
     day: "numeric",

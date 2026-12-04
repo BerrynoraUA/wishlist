@@ -1,6 +1,6 @@
 import { normalizeSearchQuery } from "@/lib/wishlists";
-import { notifySecretSantaInvites } from "@/lib/create-notification";
-import { generateSecretSantaAssignment } from "@/lib/secret-santa-assignment";
+import { notifySecretSantaInvites, notifySecretSantaStarted } from "@/lib/create-notification";
+import { generateSecretSantaAssignment } from "@wishlist/backend/lib/secret-santa-assignment";
 import { removeOwnedStorageImage } from "@/lib/storage";
 import { supabase } from "@wishlist/backend/supabase/native";
 import type {
@@ -88,15 +88,14 @@ async function getSecretSantaImageField(eventId: string) {
     .eq("id", eventId)
     .maybeSingle();
 
-  if (error) {
-    return null;
-  }
+  if (error) throw error;
 
-  return data as { image_url?: string | null } | null;
+  return data;
 }
 
 export async function createSecretSantaEvent(
   input: CreateSecretSantaEventInput,
+  id?: string,
 ): Promise<SecretSantaEvent> {
   const { image, imageUrl, ...restInput } = input;
   let finalImageUrl: string | null = null;
@@ -110,6 +109,7 @@ export async function createSecretSantaEvent(
   }
 
   const { data, error } = await supabase.rpc("create_secret_santa_event", {
+    ...(id ? { p_id: id } : {}),
     p_name: restInput.name,
     p_event_date: restInput.event_date,
     p_budget: restInput.budget,
@@ -120,9 +120,7 @@ export async function createSecretSantaEvent(
 
   if (error) {
     if (uploadedFile && finalImageUrl) {
-      await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, finalImageUrl).catch(
-        () => undefined,
-      );
+      await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, finalImageUrl);
     }
 
     throw error;
@@ -196,18 +194,14 @@ export async function updateSecretSantaEvent(
 
   if (error) {
     if (uploadedImageUrl) {
-      await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, uploadedImageUrl).catch(
-        () => undefined,
-      );
+      await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, uploadedImageUrl);
     }
 
     throw error;
   }
 
   if (previousImageUrlToDelete) {
-    await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, previousImageUrlToDelete).catch(
-      () => undefined,
-    );
+    await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, previousImageUrlToDelete);
   }
 
   return data as SecretSantaEvent;
@@ -215,6 +209,8 @@ export async function updateSecretSantaEvent(
 
 export async function deleteSecretSantaEvent(eventId: string): Promise<void> {
   const currentFields = await getSecretSantaImageField(eventId);
+  // A previous attempt may have deleted it before its response was lost.
+  if (!currentFields) return;
 
   const { error } = await supabase.rpc("delete_secret_santa_event", {
     p_event_id: eventId,
@@ -223,9 +219,7 @@ export async function deleteSecretSantaEvent(eventId: string): Promise<void> {
   if (error) throw error;
 
   if (currentFields?.image_url) {
-    await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, currentFields.image_url).catch(
-      () => undefined,
-    );
+    await removeOwnedStorageImage(SECRET_SANTA_IMAGE_BUCKET, currentFields.image_url);
   }
 }
 
@@ -269,36 +263,20 @@ export async function inviteSecretSantaUsers(
 
   // Mirrors what create_secret_santa_event does for invites: upsert the invite
   // rows (re-inviting resets a declined invite) and notify each receiver.
-  const { data: invites, error } = await supabase
-    .from("secret_santa_invites")
-    .upsert(
-      receiverIds.map((receiverId) => ({
-        event_id: eventId,
-        sender_id: user.id,
-        receiver_id: receiverId,
-        status: 0,
-        responded_at: null,
-      })),
-      { onConflict: "event_id,receiver_id" },
-    )
-    .select("id, receiver_id");
-
-  if (error) throw error;
-  if (!invites || invites.length === 0) return;
-
-  const { error: notificationError } = await supabase.from("notifications").insert(
-    invites.map((invite) => ({
+  const { error } = await supabase.from("secret_santa_invites").upsert(
+    receiverIds.map((receiverId) => ({
+      event_id: eventId,
       sender_id: user.id,
-      receiver_id: invite.receiver_id as string,
-      text: `You have been invited to Secret Santa "${eventName}"`,
-      icon_type: 0,
-      type: 0,
-      entity_id: invite.id as string,
-      is_read: false,
+      receiver_id: receiverId,
+      status: 0,
+      responded_at: null,
     })),
+    { onConflict: "event_id,receiver_id" },
   );
 
-  if (notificationError) throw notificationError;
+  if (error) throw error;
+
+  void notifySecretSantaInvites(eventId, eventName, receiverIds);
 }
 
 export async function acceptSecretSantaInvite(inviteId: string): Promise<void> {
@@ -318,13 +296,7 @@ export async function declineSecretSantaInvite(inviteId: string): Promise<void> 
 }
 
 export async function joinSecretSantaEvent(eventId: string): Promise<void> {
-  const user = await getCurrentUser();
-
-  if (!user) throw new Error("Not authenticated");
-
-  const { error } = await supabase
-    .from("secret_santa_participants")
-    .upsert({ event_id: eventId, user_id: user.id }, { onConflict: "event_id,user_id" });
+  const { error } = await supabase.rpc("join_secret_santa_event", { p_event_id: eventId });
 
   if (error) throw error;
 }
@@ -334,7 +306,9 @@ export async function removeSecretSantaParticipant(eventId: string, userId: stri
     .from("secret_santa_participants")
     .delete()
     .eq("event_id", eventId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("user_id")
+    .single();
 
   if (error) throw error;
 }
@@ -376,6 +350,10 @@ export async function launchSecretSanta(input: LaunchSecretSantaInput): Promise<
   });
 
   if (error) throw error;
+
+  // Fire-and-forget so the organizer sees the draw right away. create_notification skips the
+  // caller, so the organizer is not notified about their own draw.
+  void notifySecretSantaStarted(input.event_id, participantIds);
 }
 
 export async function getUserVisibleItemsByMaxPrice(

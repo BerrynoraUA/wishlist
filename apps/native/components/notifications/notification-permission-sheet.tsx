@@ -1,3 +1,5 @@
+import { useRef as useSheetScrollRef } from "react";
+import type { ScrollView as SheetScrollViewType } from "react-native";
 import {
   NotificationPreferenceToggles,
   type NotificationPreferences,
@@ -11,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { useUserGuide } from "@/components/user-guide/user-guide-provider";
 import { getNotificationPermission, registerPushNotifications } from "@/hooks/use-notifications";
 import { useSettings, useUpdateSettings } from "@/hooks/use-settings";
 import {
@@ -26,9 +29,13 @@ import { ActivityIndicator, View } from "react-native";
 export function NotificationPermissionSheet({ userId }: { userId: string }) {
   const t = useGT();
   const sheetRef = React.useRef<BottomSheetRef>(null);
+  const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
   const promptDecisionRef = React.useRef<"allowed" | "skipped" | null>(null);
   const settingsQuery = useSettings();
   const updateSettings = useUpdateSettings();
+  const userGuide = useUserGuide();
+  // A sheet over the first-run guide hides its steps, so ask once the guide is done.
+  const guideBusy = userGuide.active || userGuide.loading;
   const [eligible, setEligible] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -56,10 +63,10 @@ export function NotificationPermissionSheet({ userId }: { userId: string }) {
   }, [userId]);
 
   React.useEffect(() => {
-    if (!eligible || settingsQuery.isLoading) return;
+    if (!eligible || settingsQuery.isLoading || guideBusy) return;
     setPreferences(getPreferences(settingsQuery.data));
     setOpen(true);
-  }, [eligible, settingsQuery.data, settingsQuery.isLoading]);
+  }, [eligible, guideBusy, settingsQuery.data, settingsQuery.isLoading]);
 
   function setPreference(key: keyof NotificationPreferences, value: boolean) {
     setPreferences((current) => ({ ...current, [key]: value }));
@@ -114,8 +121,7 @@ export function NotificationPermissionSheet({ userId }: { userId: string }) {
       ref={sheetRef}
       initialDetentIndex={0}
       initialDetentAnimated
-      scrollable
-      footerInsetMode="scroll-content"
+      scrollableRef={sheetScrollRef}
       scrollableOptions={{ scrollingExpandsSheet: false }}
       onDidDismiss={handleDismissed}
       header={<BottomSheetHeader title={t("Stay in the loop")} />}
@@ -140,8 +146,9 @@ export function NotificationPermissionSheet({ userId }: { userId: string }) {
       }
     >
       <BottomSheetScrollView
+        ref={sheetScrollRef}
         className="max-h-full"
-        contentContainerClassName="gap-4 px-5"
+        contentContainerClassName="gap-4 px-5 pb-3"
         showsVerticalScrollIndicator={false}
       >
         <View className="flex-row items-start gap-2 rounded-xl border border-border-subtle bg-bg-muted p-3">

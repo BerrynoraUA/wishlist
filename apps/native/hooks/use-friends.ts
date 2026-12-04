@@ -1,11 +1,14 @@
+import { useQueuedWrite } from "@/hooks/use-queued-write";
+import { findLocalRecord } from "@/lib/local-write-cache";
+import { newRecordId } from "@/lib/record-id";
+import type { FriendGroup, FriendWithDetails } from "@wishlist/backend/types/friends";
+import { hapticError, hapticSuccess } from "@/lib/haptics";
 import {
   acceptFriendRequest,
   blockUser,
   cancelFriendRequest,
   getBlockedUsers,
   checkFriendship,
-  createFriendGroup,
-  deleteFriendGroup,
   getFriendGroups,
   getFriendGroupMembers,
   getFriendGroupsWithoutWishlistAccess,
@@ -15,16 +18,14 @@ import {
   getOutgoingFriendRequests,
   getProfilesByIds,
   getWishlistAccessList,
-  grantWishlistGroupAccess,
   rejectFriendRequest,
   removeFriend,
-  revokeWishlistGroupAccess,
   searchProfilesByNickname,
   sendFriendRequest,
   unblockUser,
-  updateFriendGroup,
 } from "@/api/friends";
-import { useSkipTakeInfiniteQuery } from "@/hooks/use-infinite-page";
+import { animateCardRemoval } from "@/lib/card-motion";
+import { skipTakeInfiniteQueryOptions, useSkipTakeInfiniteQuery } from "@/hooks/use-infinite-page";
 import {
   friendKeys,
   type FriendPaginationParams as PaginationParams,
@@ -36,7 +37,13 @@ import type {
   FriendGroupPayload,
   GetFriendsWithoutWishlistAccessParams,
 } from "@wishlist/backend/types/friends";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import * as React from "react";
 
 /** Lets a caller keep a query idle while the UI that needs it is not on screen. */
@@ -119,21 +126,17 @@ export function useSearchProfilesByNickname(query: string, params?: PaginationPa
   });
 }
 
-export function useInfiniteFriends(
+export function friendsQueryOptions(
+  authUserId: string | undefined,
   params: PaginationParams,
   pageSize: number,
-  { enabled = true }: QueryGate = {},
 ) {
-  const { user } = useAuth();
-  const normalizedParams = React.useMemo(
-    () => ({
-      search: normalizeSearchQuery(params.search) || undefined,
-    }),
-    [params.search],
-  );
+  const normalizedParams = {
+    search: normalizeSearchQuery(params.search) || undefined,
+  };
 
-  return useSkipTakeInfiniteQuery({
-    queryKey: friendKeys.list(user?.id, { ...normalizedParams, take: pageSize }),
+  return skipTakeInfiniteQueryOptions({
+    queryKey: friendKeys.list(authUserId, { ...normalizedParams, take: pageSize }),
     fetchPage: ({ skip, take }) =>
       getFriends({
         ...normalizedParams,
@@ -141,7 +144,38 @@ export function useInfiniteFriends(
         take,
       }),
     pageSize,
+  });
+}
+
+export function useInfiniteFriends(
+  params: PaginationParams,
+  pageSize: number,
+  { enabled = true }: QueryGate = {},
+) {
+  const { user } = useAuth();
+  const client = useQueryClient();
+
+  return useInfiniteQuery({
+    ...friendsQueryOptions(user?.id, params, pageSize),
     enabled: enabled && Boolean(user?.id),
+    placeholderData: () => {
+      const rows = client
+        .getQueriesData<InfiniteData<FriendWithDetails[]>>({
+          queryKey: friendKeys.list(user?.id).slice(0, 3),
+        })
+        .flatMap(([, data]) => data?.pages.flat() ?? []);
+      if (!rows.length) return undefined;
+      const unique = [...new Map(rows.map((row) => [row.friend_id, row])).values()];
+      const search = normalizeSearchQuery(params.search).toLowerCase();
+      return {
+        pages: [
+          unique.filter((row) =>
+            `${row.display_name} ${row.nickname ?? ""}`.toLowerCase().includes(search),
+          ),
+        ],
+        pageParams: [0],
+      };
+    },
   });
 }
 
@@ -151,26 +185,22 @@ export function useInfiniteFriendGroups(
   { enabled = true }: QueryGate = {},
 ) {
   const { user } = useAuth();
-  const normalizedParams = React.useMemo(
-    () => ({
-      search: normalizeSearchQuery(params.search) || undefined,
-    }),
-    [params.search],
-  );
-
-  return useSkipTakeInfiniteQuery({
-    queryKey: friendKeys.groupList(user?.id, {
-      ...normalizedParams,
-      take: pageSize,
-    }),
-    fetchPage: ({ skip, take }) =>
-      getFriendGroups({
-        ...normalizedParams,
-        skip,
-        take,
-      }),
-    pageSize,
+  return useInfiniteQuery({
+    ...friendGroupsQueryOptions(user?.id, params, pageSize),
     enabled: enabled && Boolean(user?.id),
+  });
+}
+
+export function friendGroupsQueryOptions(
+  userId: string | undefined,
+  params: PaginationParams,
+  pageSize: number,
+) {
+  const search = normalizeSearchQuery(params.search) || undefined;
+  return skipTakeInfiniteQueryOptions({
+    queryKey: friendKeys.groupList(userId, { search, take: pageSize }),
+    fetchPage: ({ skip, take }) => getFriendGroups({ search, skip, take }),
+    pageSize,
   });
 }
 
@@ -200,10 +230,13 @@ export function useAcceptFriendRequest() {
 
   return useMutation({
     mutationFn: (requestId: string) => acceptFriendRequest(requestId),
-    onSuccess: async () => {
+    onSuccess: async (_, requestId) => {
+      hapticSuccess();
+      await animateCardRemoval("request", requestId, true);
       await queryClient.invalidateQueries({ queryKey: friendKeys.requests() });
       await queryClient.invalidateQueries({ queryKey: friendKeys.lists() });
     },
+    onError: hapticError,
   });
 }
 
@@ -212,9 +245,12 @@ export function useRejectFriendRequest() {
 
   return useMutation({
     mutationFn: (requestId: string) => rejectFriendRequest(requestId),
-    onSuccess: async () => {
+    onSuccess: async (_, requestId) => {
+      hapticSuccess();
+      await animateCardRemoval("request", requestId);
       await queryClient.invalidateQueries({ queryKey: friendKeys.requests() });
     },
+    onError: hapticError,
   });
 }
 
@@ -224,8 +260,10 @@ export function useCancelFriendRequest() {
   return useMutation({
     mutationFn: (requestId: string) => cancelFriendRequest(requestId),
     onSuccess: async () => {
+      hapticSuccess();
       await queryClient.invalidateQueries({ queryKey: friendKeys.requests() });
     },
+    onError: hapticError,
   });
 }
 
@@ -235,9 +273,13 @@ export function useRemoveFriend() {
   return useMutation({
     mutationFn: (friendId: string) => removeFriend(friendId),
     onSuccess: async () => {
+      hapticSuccess();
+      // Not awaited: refetching every wishlist feed would keep the mutation (and the
+      // confirm sheet's loader) pending long after the friend is gone.
+      void queryClient.invalidateQueries({ queryKey: wishlistKeys.all });
       await queryClient.invalidateQueries({ queryKey: friendKeys.lists() });
-      await queryClient.invalidateQueries({ queryKey: wishlistKeys.all });
     },
+    onError: hapticError,
   });
 }
 
@@ -260,11 +302,13 @@ export function useBlockUser() {
   return useMutation({
     mutationFn: (userId: string) => blockUser(userId),
     onSuccess: async () => {
+      hapticSuccess();
       // The block drops the friendship and any pending request, so every
       // friends list can be stale afterwards.
+      void queryClient.invalidateQueries({ queryKey: wishlistKeys.all });
       await queryClient.invalidateQueries({ queryKey: friendKeys.all });
-      await queryClient.invalidateQueries({ queryKey: wishlistKeys.all });
     },
+    onError: hapticError,
   });
 }
 
@@ -273,47 +317,59 @@ export function useUnblockUser() {
 
   return useMutation({
     mutationFn: (userId: string) => unblockUser(userId),
-    onSuccess: async () => {
+    onSuccess: async (_, userId) => {
+      hapticSuccess();
+      await animateCardRemoval("blocked", userId);
       await queryClient.invalidateQueries({ queryKey: friendKeys.all });
       await queryClient.invalidateQueries({ queryKey: wishlistKeys.all });
     },
+    onError: hapticError,
   });
 }
 
 export function useCreateFriendGroup() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (payload: FriendGroupPayload) => createFriendGroup(payload),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: friendKeys.groups() });
-    },
+  return useQueuedWrite((payload: FriendGroupPayload, userId) => {
+    const id = newRecordId();
+    const local: FriendGroup = {
+      id,
+      ...payload,
+      description: payload.description ?? null,
+      member_count: payload.memberIds.length,
+      created_at: new Date().toISOString(),
+    };
+    return { entity: "group", action: "create", id, userId, payload, local };
   });
 }
 
 export function useUpdateFriendGroup() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ groupId, payload }: { groupId: string; payload: FriendGroupPayload }) =>
-      updateFriendGroup(groupId, payload),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: friendKeys.groups() });
-      await queryClient.invalidateQueries({ queryKey: friendKeys.groupMembersRoot() });
+  return useQueuedWrite(
+    (
+      { groupId: id, payload }: { groupId: string; payload: FriendGroupPayload },
+      userId,
+      client,
+    ) => {
+      const previous = findLocalRecord<FriendGroup>(client, "group", id);
+      const local: FriendGroup = {
+        ...previous,
+        id,
+        ...payload,
+        description: payload.description ?? null,
+        member_count: payload.memberIds.length,
+      };
+      return { entity: "group", action: "update", id, userId, payload, local };
     },
-  });
+  );
 }
 
 export function useDeleteFriendGroup() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (groupId: string) => deleteFriendGroup(groupId),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: friendKeys.groups() });
-      await queryClient.invalidateQueries({ queryKey: ["wishlist-access-list"] });
-    },
-  });
+  return useQueuedWrite((id: string, userId) => ({
+    entity: "group",
+    action: "delete",
+    id,
+    userId,
+    payload: {},
+    local: undefined,
+  }));
 }
 
 export function useInfiniteFriendsWithoutWishlistAccess(
@@ -379,39 +435,27 @@ export function useWishlistAccessList(wishlistId?: string, { enabled = true }: Q
 }
 
 export function useGrantWishlistGroupAccess() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ wishlistId, groupId }: { wishlistId: string; groupId: string }) =>
-      grantWishlistGroupAccess(wishlistId, groupId),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: wishlistKeys.all });
-      await queryClient.invalidateQueries({
-        queryKey: ["wishlist-access-list"],
-        exact: false,
-      });
-      await queryClient.invalidateQueries({
-        queryKey: friendKeys.withoutWishlistAccess(),
-      });
-    },
-  });
+  return useQueuedWrite(
+    ({ wishlistId: id, groupId: targetId }: { wishlistId: string; groupId: string }, userId) => ({
+      entity: "access",
+      action: "update",
+      id,
+      userId,
+      payload: { targetId, group: true },
+      local: undefined,
+    }),
+  );
 }
 
 export function useRevokeWishlistGroupAccess() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ wishlistId, groupId }: { wishlistId: string; groupId: string }) =>
-      revokeWishlistGroupAccess(wishlistId, groupId),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: wishlistKeys.all });
-      await queryClient.invalidateQueries({
-        queryKey: ["wishlist-access-list"],
-        exact: false,
-      });
-      await queryClient.invalidateQueries({
-        queryKey: friendKeys.withoutWishlistAccess(),
-      });
-    },
-  });
+  return useQueuedWrite(
+    ({ wishlistId: id, groupId: targetId }: { wishlistId: string; groupId: string }, userId) => ({
+      entity: "access",
+      action: "delete",
+      id,
+      userId,
+      payload: { targetId, group: true },
+      local: undefined,
+    }),
+  );
 }

@@ -27,6 +27,8 @@ export interface AnimatedGradientBackgroundButtonProps {
   onPress: () => void;
   title: string;
   variant?: "default" | "brand";
+  /** Round icon-only button; `title` then only serves as the accessibility label fallback. */
+  iconOnly?: boolean;
 }
 
 const HEIGHT = 44;
@@ -40,16 +42,13 @@ export const AnimatedGradientBackgroundButton = ({
   onPress,
   title,
   variant = "default",
+  iconOnly = false,
 }: AnimatedGradientBackgroundButtonProps) => {
   const transition = useSharedValue(0);
   const [outerContainerWidth, setOuterContainerWidth] = useState(0);
 
   useEffect(() => {
-    transition.value = withRepeat(
-      withTiming(1, { duration: 2000, easing: Easing.linear }),
-      -1,
-      true,
-    );
+    transition.set(withRepeat(withTiming(1, { duration: 2000, easing: Easing.linear }), -1, true));
 
     return () => {
       cancelAnimation(transition);
@@ -57,13 +56,13 @@ export const AnimatedGradientBackgroundButton = ({
   }, [transition]);
 
   const translateX = useDerivedValue(() =>
-    interpolate(transition.value, [0, 1], [-2 * outerContainerWidth, 0]),
+    interpolate(transition.get(), [0, 1], [-2 * outerContainerWidth, 0]),
   );
 
   const animatedGradientContainerStyle = useAnimatedStyle(() => ({
     transform: [
       {
-        translateX: translateX.value,
+        translateX: translateX.get(),
       },
     ],
   }));
@@ -71,7 +70,7 @@ export const AnimatedGradientBackgroundButton = ({
   return (
     <AnimatedPressable
       accessibilityHint={accessibilityHint}
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? (iconOnly ? title : undefined)}
       accessibilityRole="button"
       accessibilityState={{
         busy: isLoading,
@@ -90,6 +89,7 @@ export const AnimatedGradientBackgroundButton = ({
             variant === "brand"
               ? "rounded-lg border border-brand/25 bg-brand-lighter"
               : "rounded-md bg-primary",
+            iconOnly && "w-11 rounded-full",
             isDisabled && animatedButtonDisabledClassName,
           )}
         >
@@ -98,7 +98,7 @@ export const AnimatedGradientBackgroundButton = ({
               "absolute bg-linear-135",
               variant === "brand"
                 ? "from-brand-lighter via-brand/25 to-brand-lighter"
-                : "from-primary via-accent-foreground to-brand",
+                : "from-primary via-accent-foreground to-brand dark:via-brand",
             )}
             style={[
               animatedGradientContainerStyle,
@@ -112,6 +112,7 @@ export const AnimatedGradientBackgroundButton = ({
             className={cn(
               "h-11 flex-row items-center justify-center gap-2 px-4 py-2",
               variant === "brand" ? "rounded-lg" : "rounded-md",
+              iconOnly && "rounded-full px-0",
               pressed && (variant === "brand" ? "bg-brand/10" : "bg-primary/20"),
             )}
           >
@@ -123,12 +124,14 @@ export const AnimatedGradientBackgroundButton = ({
             ) : (
               <>
                 {Icon}
-                <Text
-                  numberOfLines={1}
-                  className={variant === "brand" ? "text-brand" : animatedButtonTextClassName}
-                >
-                  {title}
-                </Text>
+                {iconOnly ? null : (
+                  <Text
+                    numberOfLines={1}
+                    className={variant === "brand" ? "text-brand" : animatedButtonTextClassName}
+                  >
+                    {title}
+                  </Text>
+                )}
               </>
             )}
           </View>

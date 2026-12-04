@@ -1,3 +1,4 @@
+import { PendingSync } from "@/components/shared/pending-sync";
 import { AnimatedPressable } from "@/components/ui/animated-pressable";
 import {
   DropdownMenu,
@@ -17,25 +18,35 @@ import { View } from "react-native";
 
 export function FriendGroupCard({
   group,
+  onOpen,
   onEdit,
   onDelete,
 }: {
   group: FriendGroup;
+  onOpen: (group: FriendGroup) => void;
   onEdit: (group: FriendGroup) => void;
   onDelete: (group: FriendGroup) => void;
 }) {
   const t = useGT();
-  const menuPreview = useDropdownMenuPreview();
+  const {
+    cardRef: menuCardRef,
+    triggerRef: menuTriggerRef,
+    openMenu,
+    onOpenChange: onMenuOpenChange,
+    preview: menuPreview,
+  } = useDropdownMenuPreview();
   const GroupIcon = getFriendGroupIcon(group.icon);
   const colorClassName = getFriendGroupColorClass(group.color);
 
   return (
-    <DropdownMenu className="relative" onOpenChange={menuPreview.onOpenChange}>
-      <View ref={menuPreview.cardRef} collapsable={false}>
+    <DropdownMenu className="relative" onOpenChange={onMenuOpenChange}>
+      <View ref={menuCardRef} collapsable={false}>
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel={t("Group actions")}
-          onLongPress={menuPreview.openMenu}
+          accessibilityLabel={group.name}
+          accessibilityHint={t("Shows the group members")}
+          onPress={() => onOpen(group)}
+          onLongPress={openMenu}
           pressedScale={0.98}
           className="rounded-xl border border-border-subtle bg-card-bg p-4 shadow-sm"
         >
@@ -53,6 +64,7 @@ export function FriendGroupCard({
               <Text className="text-base font-extrabold text-text" numberOfLines={1}>
                 {group.name}
               </Text>
+              <PendingSync id={group.id} />
               {group.description ? (
                 <Text className="text-sm text-text-muted" numberOfLines={2}>
                   {group.description}
@@ -70,8 +82,9 @@ export function FriendGroupCard({
               accessibilityLabel={t("Group actions")}
               onPress={(event) => {
                 event.stopPropagation();
-                void menuPreview.openMenu();
+                void openMenu();
               }}
+              hitSlop={4}
               className="size-10 items-center justify-center rounded-full active:bg-bg-muted"
             >
               <Icon as={MoreHorizontal} className="size-5 text-text-muted" />
@@ -81,12 +94,12 @@ export function FriendGroupCard({
       </View>
       <DropdownMenuTrigger asChild>
         <AnimatedPressable
-          ref={menuPreview.triggerRef}
+          ref={menuTriggerRef}
           pointerEvents="none"
           className="absolute inset-0 opacity-0"
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent backdrop="blur" preview={menuPreview.preview} sideOffset={10}>
+      <DropdownMenuContent backdrop="blur" preview={menuPreview} sideOffset={10}>
         <DropdownMenuItem layout="action" onPress={() => onEdit(group)}>
           <Text className="flex-1">{t("Edit")}</Text>
           <Icon as={Pencil} className="ms-auto size-4 text-text-muted" />

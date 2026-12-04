@@ -1,3 +1,6 @@
+import { hapticError, hapticSuccess } from "@/lib/haptics";
+import { useRef as useSheetScrollRef } from "react";
+import type { ScrollView as SheetScrollViewType } from "react-native";
 import { AnimatedPressable } from "@/components/ui/animated-pressable";
 import {
   BottomSheet,
@@ -7,7 +10,10 @@ import {
 } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { GuideTarget } from "@/components/user-guide/guide-target";
-import { useUserGuideStepCompletion } from "@/components/user-guide/user-guide-provider";
+import {
+  useUserGuideStepCompletion,
+  useUserGuideTargetRegistration,
+} from "@/components/user-guide/user-guide-provider";
 import { USER_GUIDE_STEP_IDS } from "@/components/user-guide/user-guide-config";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Icon } from "@/components/ui/icon";
@@ -26,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
+import { TouchTarget } from "@/components/ui/touch-target";
 import { useCreateWishlist, useMyStatistics, useUpdateWishlist } from "@/hooks/use-wishlists";
 import { useProGate } from "@/hooks/use-pro-gate";
 import {
@@ -39,6 +46,7 @@ import {
 } from "@/lib/wishlists";
 import type { TranslateFn } from "@/lib/translate-fn";
 import { cn } from "@/lib/utils";
+import { errorMessage } from "@/lib/errors";
 import { useImageUploadField } from "@/lib/image-upload";
 import { motionDuration } from "@/lib/motion";
 import {
@@ -52,7 +60,7 @@ import {
   type Wishlist,
   type WishlistFormValues,
 } from "@wishlist/backend/types/wishlist";
-import { FREE_LIMITS } from "@wishlist/backend/types/subscription";
+import { FREE_LIMITS, isPlanLimitError } from "@wishlist/backend/types/subscription";
 import { CalendarDays, Lock, X } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import * as React from "react";
@@ -97,15 +105,22 @@ export function WishlistCreateEditSheet({
   mode,
   open,
   wishlist,
+  initialTitle,
   onOpenChange,
+  onCreated,
 }: {
   mode: "create" | "edit";
   open: boolean;
   wishlist?: Wishlist;
+  /** Create-mode title to start from, e.g. what was typed into a wishlist search. */
+  initialTitle?: string;
   onOpenChange: (open: boolean) => void;
+  onCreated?: (wishlist: Wishlist) => void;
 }) {
   const sheetRef = React.useRef<BottomSheetRef>(null);
+  const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
   const t = useGT();
+  const { requestLayoutMeasure } = useUserGuideTargetRegistration();
   const { isGated, openPaywall } = useProGate();
   const completeCreateWishlistStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.createWishlist);
   const visibilityOptions = React.useMemo(() => getWishlistVisibilityOptions(t), [t]);
@@ -145,11 +160,17 @@ export function WishlistCreateEditSheet({
 
     const nextValues = toWishlistFormValues(wishlist);
     reset(
-      mode === "create" && isGated ? { ...nextValues, accent: WishlistAccent.Pink } : nextValues,
+      mode === "create"
+        ? {
+            ...nextValues,
+            title: initialTitle ?? nextValues.title,
+            ...(isGated ? { accent: WishlistAccent.Pink } : null),
+          }
+        : nextValues,
     );
     imageUpload.reset();
     setDescriptionInputHeight(estimateDescriptionInputHeight(wishlist?.description));
-  }, [imageUpload.reset, isGated, mode, open, reset, wishlist]);
+  }, [imageUpload.reset, initialTitle, isGated, mode, open, reset, wishlist]);
 
   if (!open) return null;
 
@@ -178,6 +199,12 @@ export function WishlistCreateEditSheet({
     }
   }
 
+  // Outside the catch block: React Compiler skips a component with a conditional inside one.
+  function showSubmitError(error: unknown) {
+    if (isPlanLimitError(error)) openPaywall();
+    else selectedAccess.setError(errorMessage(error, t("Could not save selected access.")));
+  }
+
   async function submitForm(formValues: WishlistFormValues) {
     if (!canSubmit) return;
     if (
@@ -199,10 +226,13 @@ export function WishlistCreateEditSheet({
 
     try {
       if (mode === "edit" && wishlist) {
-        await updateMutation.mutateAsync({ id: wishlist.id, values: valuesToSave });
+        await updateMutation.mutateAsync({
+          id: wishlist.id,
+          values: valuesToSave,
+        });
         await imageUpload.commitPendingUpload(wishlist.image_url);
         await selectedAccess.syncAfterSave(wishlist.id, formValues.visibility);
-
+        hapticSuccess();
         handleClose();
         return;
       }
@@ -210,13 +240,14 @@ export function WishlistCreateEditSheet({
       const createdWishlist = await createMutation.mutateAsync(valuesToSave);
       await imageUpload.commitPendingUpload();
       await selectedAccess.grantSelectedAccess(createdWishlist.id);
+      hapticSuccess();
       completeCreateWishlistStep();
+      onCreated?.(createdWishlist);
       handleClose();
     } catch (submitError) {
+      hapticError();
       await imageUpload.discardPendingUpload();
-      selectedAccess.setError(
-        submitError instanceof Error ? submitError.message : t("Could not save selected access."),
-      );
+      showSubmitError(submitError);
     } finally {
       selectedAccess.setIsSaving(false);
     }
@@ -225,9 +256,10 @@ export function WishlistCreateEditSheet({
   return (
     <BottomSheet
       ref={sheetRef}
-      scrollable
+      scrollableRef={sheetScrollRef}
       detents={[0.75, 0.94]}
-      footerInsetMode="scroll-content"
+      onDidPresent={requestLayoutMeasure}
+      onDetentChange={requestLayoutMeasure}
       onDidDismiss={() => onOpenChange(false)}
       header={
         <BottomSheetHeader title={mode === "edit" ? t("Edit wishlist") : t("Create a wishlist")} />
@@ -242,7 +274,12 @@ export function WishlistCreateEditSheet({
           >
             <Text>{t("Cancel")}</Text>
           </Button>
-          <GuideTarget id="create-wishlist-submit" portalTooltipAnchor="footer" style={{ flex: 1 }}>
+          <GuideTarget
+            id="create-wishlist-submit"
+            borderRadius={6}
+            portalTooltipAnchor="footer"
+            style={{ flex: 1 }}
+          >
             <Button
               className="min-w-0 flex-1"
               disabled={!canSubmit}
@@ -258,9 +295,10 @@ export function WishlistCreateEditSheet({
       }
     >
       <BottomSheetScrollView
+        ref={sheetScrollRef}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerClassName="gap-5 px-5"
+        contentContainerClassName="gap-5 px-5 pb-3"
       >
         <Field label={t("Name")}>
           <Controller
@@ -617,33 +655,38 @@ function EventDatePicker({
   return (
     <DatePicker value={value || null} onChange={(nextValue) => onChange(nextValue ?? "")}>
       {({ displayValue, openPicker }) => (
-        <View className="gap-2">
+        <View className="relative justify-center">
           <AnimatedPressable
             accessibilityRole="button"
             accessibilityLabel={t("Select event date")}
             onPress={openPicker}
-            className="h-10 flex-row items-center gap-3 rounded-lg border border-border-subtle bg-background px-3 sm:h-9 dark:bg-input/30"
+            className={cn(
+              "h-10 flex-row items-center gap-3 rounded-lg border border-border-subtle bg-background px-3 sm:h-9 dark:bg-input/30",
+              value && "pe-11",
+            )}
           >
             <Icon as={CalendarDays} className="size-4 text-text-muted" />
             <View className="min-w-0 flex-1">
-              <Text className={cn("font-semibold", value ? "text-text" : "text-text-muted")}>
+              <Text
+                numberOfLines={1}
+                className={cn("font-semibold", value ? "text-text" : "text-text-muted")}
+              >
                 {value ? displayValue : t("Select a date")}
               </Text>
             </View>
-            {value ? (
-              <AnimatedPressable
-                accessibilityRole="button"
-                accessibilityLabel={t("Clear event date")}
-                onPress={(event) => {
-                  event.stopPropagation();
-                  onChange("");
-                }}
-                className="size-8 items-center justify-center rounded-full bg-bg-muted"
-              >
-                <Icon as={X} className="size-3.5 text-text-muted" />
-              </AnimatedPressable>
-            ) : null}
           </AnimatedPressable>
+          {value ? (
+            <TouchTarget
+              accessibilityRole="button"
+              accessibilityLabel={t("Clear event date")}
+              onPress={() => onChange("")}
+              slop={8}
+              className="absolute end-1.5"
+              contentClassName="size-7 items-center justify-center rounded-full bg-bg-muted"
+            >
+              <Icon as={X} className="size-3.5 text-text-muted" />
+            </TouchTarget>
+          ) : null}
         </View>
       )}
     </DatePicker>
@@ -747,7 +790,10 @@ function WishlistAccessPicker({
                         name: target.nickname,
                         group:
                           target.target_type === "group"
-                            ? { icon: target.icon ?? "users", color: target.color ?? "pink" }
+                            ? {
+                                icon: target.icon ?? "users",
+                                color: target.color ?? "pink",
+                              }
                             : undefined,
                       }}
                     />
@@ -758,6 +804,7 @@ function WishlistAccessPicker({
                       <Button
                         variant="ghost"
                         size="icon"
+                        hitSlop={8}
                         className="size-8 rounded-full"
                         disabled={revoking}
                         accessibilityLabel={t("Remove access for {name}", {

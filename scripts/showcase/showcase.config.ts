@@ -8,6 +8,12 @@ export type { ShowcaseScene };
 
 export type ShowcaseAppearance = "light" | "dark";
 
+/**
+ * The hardware cut into the top of the screen, which the frame draws because a simulator
+ * capture does not include it. Android phones get a punch-hole camera.
+ */
+export type ShowcaseCameraCutout = "dynamic-island" | "notch" | "punch-hole";
+
 export interface ShowcaseStoreAssetSpec {
   readonly store: "apple" | "google-play";
   /** Device directory relative to ShowcaseConfig.outputDirectory. */
@@ -28,6 +34,7 @@ export interface ShowcaseIosDevice {
   readonly simulatorDeviceType?: string;
   /** Appearance used when the CLI does not pass --appearance. */
   readonly appearance: ShowcaseAppearance;
+  readonly cutout: Exclude<ShowcaseCameraCutout, "punch-hole">;
   readonly scenes: readonly ShowcaseScene[];
   readonly storeAsset: ShowcaseStoreAssetSpec;
 }
@@ -53,52 +60,49 @@ export interface ShowcaseAndroidDevice {
 export type ShowcaseDevice = ShowcaseIosDevice | ShowcaseAndroidDevice;
 
 /**
- * A speech cloud pointing at something on the screen behind it. Each one names a visible
- * element and then says what it *means* — "3 Reserved" is a number the reader can already
- * count, but that it stops two people buying the same present is the part the screenshot
- * cannot tell them. Restating a visible label teaches nothing.
+ * A frame is the headline and the phone, nothing else. Store galleries are browsed at
+ * thumbnail size, where a 30 px annotation on a 1080 px canvas shrinks to about 5 px: only
+ * the headline survives, so each scene says its one thing there and lets the real screen
+ * be the proof.
  */
-export interface ShowcaseCallout {
-  /** Pre-broken, so the cloud never has to guess where a line should wrap. */
-  readonly lines: readonly string[];
-  /** Which edge the cloud hangs off, so it breaks the device outline rather than floating inside it. */
-  readonly side: "left" | "right";
-  /**
-   * The element this explains, in 0–1 screen coordinates. Aim at the blank space beside
-   * it, never at its middle: the tail ends in a dot, and a dot on top of the label hides
-   * the very thing the cloud is drawing attention to.
-   */
-  readonly anchor: { readonly x: number; readonly y: number };
-  /**
-   * Where the cloud sits relative to its anchor, in fractions of the screen height.
-   * Negative is above. Per callout so tails point up as often as down and the clouds land
-   * at different heights across the gallery.
-   */
-  readonly lift: number;
-}
-
 export interface ShowcaseSceneFrame {
   /**
    * Broken by hand: the highlighter marks the last line, so where the break falls decides
    * what gets emphasised. Headlines name the outcome the reader gets, not the feature that
-   * produces it — a listing is read in about a second, and "never guess a present again"
-   * lands in that second where "friends list sync" does not.
+   * produces it — a listing is read in about a second, and "save any gift from any shop"
+   * lands in that second where "link metadata scraping" does not.
    */
   readonly headline: readonly string[];
-  readonly callouts: readonly ShowcaseCallout[];
+}
+
+/**
+ * Google Play's listing banner. Required for every Play listing and, unlike the
+ * screenshots, not something a device can be photographed for — it is drawn from the
+ * same tokens as the framed captions. See apps/native/store/RELEASE-CHECKLIST.md §5.
+ */
+export interface ShowcaseFeatureGraphicSpec {
+  /** Output path relative to ShowcaseFrameConfig.outputDirectory. */
+  readonly path: string;
+  readonly width: number;
+  readonly height: number;
+  readonly maximumFileSizeBytes: number;
+  /** The app name, set under the highlighter swash. */
+  readonly wordmark: string;
+  readonly tagline: string;
 }
 
 export interface ShowcaseFrameConfig {
   /** Framed output directory relative to the repository root. */
   readonly outputDirectory: string;
   readonly scenes: Readonly<Record<ShowcaseScene, ShowcaseSceneFrame>>;
+  readonly featureGraphic: ShowcaseFeatureGraphicSpec;
   readonly background: Readonly<Record<ShowcaseAppearance, readonly [string, string]>>;
   readonly captionColor: Readonly<Record<ShowcaseAppearance, string>>;
   /** Highlighter swash drawn under the headline's last line. */
   readonly accentColor: Readonly<Record<ShowcaseAppearance, string>>;
   /** Heavy display face for the headline. */
   readonly headlineFontFamily: string;
-  /** Text face for the callout clouds. */
+  /** Text face for the feature graphic's tagline and cards. */
   readonly fontFamily: string;
 }
 
@@ -125,6 +129,13 @@ export function resolveShowcaseAndroidAbi(
 }
 
 const SCENES = [...SHOWCASE_SCENES];
+
+/**
+ * The share scene photographs Chrome's share sheet on the emulator. The iOS runner has no
+ * way to drive Safari's share sheet from `simctl`, so the App Store gallery goes without
+ * it rather than showing a sheet that is not the real one.
+ */
+const IOS_SCENES = SCENES.filter((scene) => scene !== "share");
 
 /**
  * Tablets are not a supported form factor yet, so their store slots stay unfilled and
@@ -199,13 +210,15 @@ const config: ShowcaseConfig = {
       simulator: "iPhone 17 Pro Max",
       simulatorDeviceType: "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max",
       appearance: "light",
-      scenes: SCENES,
+      cutout: "dynamic-island",
+      scenes: IOS_SCENES,
       storeAsset: {
         store: "apple",
         directory: "apple/iphone-6.9",
         width: 1320,
         height: 2868,
-        minimumUploadCount: 1,
+        // App Store Connect takes 3–10 per size — see apps/native/store/RELEASE-CHECKLIST.md §4.
+        minimumUploadCount: 3,
         maximumUploadCount: 10,
       },
     },
@@ -215,13 +228,15 @@ const config: ShowcaseConfig = {
       simulator: "Wishlane Showcase iPhone 14 Plus",
       simulatorDeviceType: "com.apple.CoreSimulator.SimDeviceType.iPhone-14-Plus",
       appearance: "light",
-      scenes: SCENES,
+      // The 14 Plus predates the Dynamic Island.
+      cutout: "notch",
+      scenes: IOS_SCENES,
       storeAsset: {
         store: "apple",
         directory: "apple/iphone-6.5",
         width: 1284,
         height: 2778,
-        minimumUploadCount: 1,
+        minimumUploadCount: 3,
         maximumUploadCount: 10,
       },
     },
@@ -247,130 +262,24 @@ const config: ShowcaseConfig = {
   ],
   frames: {
     outputDirectory: "apps/native/artifacts/framed",
-    // Anchors are fractions of the captured screen, so they survive a change of upload
-    // size — but they were tuned against the 9:16 Android capture. The iPhone slots are
-    // 9:19.5, where the app lays out with more vertical room, so those frames want an
-    // anchor pass of their own once iOS captures exist to check them against.
+    // The opening three carry the pitch: what Wishlane is, that it works from any app,
+    // and what it does for the people you buy for. See SHOWCASE_SCENES for the order.
     scenes: {
-      wishlists: {
-        headline: ["Never lose a", "gift idea again"],
-        callouts: [
-          {
-            lines: ["Taken items show up —", "no double gifts"],
-            side: "left",
-            anchor: { x: 0.3, y: 0.352 },
-            lift: 0.14,
-          },
-          {
-            lines: ["You choose who", "gets to see it"],
-            side: "right",
-            anchor: { x: 0.675, y: 0.702 },
-            lift: -0.086,
-          },
-        ],
-      },
-      "item-link": {
-        headline: ["Paste a link.", "It fills itself in."],
-        // Both anchors sit in the empty right-hand end of their field. Pointing at the
-        // left end would drag the bubble trail across the value meant to be read.
-        callouts: [
-          {
-            lines: ["Drop a link —", "that's it"],
-            side: "right",
-            anchor: { x: 0.72, y: 0.338 },
-            lift: -0.16,
-          },
-          {
-            lines: ["Photo and price,", "pulled in for you"],
-            side: "left",
-            anchor: { x: 0.3, y: 0.866 },
-            lift: -0.125,
-          },
-        ],
-      },
-      discover: {
-        headline: ["Know exactly", "what to buy them"],
-        callouts: [
-          {
-            lines: ["Never miss a date —", "we remind you in time"],
-            side: "left",
-            anchor: { x: 0.72, y: 0.2405 },
-            lift: -0.094,
-          },
-          {
-            lines: ["Mark the gift you're giving —", "no one else will take it"],
-            side: "right",
-            anchor: { x: 0.88, y: 0.66 },
-            lift: 0.152,
-          },
-        ],
-      },
-      "secret-santa": {
-        headline: ["Secret Santa that", "runs itself"],
-        callouts: [
-          {
-            lines: ["Date, budget, people —", "it runs itself"],
-            side: "left",
-            anchor: { x: 0.235, y: 0.431 },
-            lift: 0.1,
-          },
-          {
-            lines: ["Same budget", "for everyone"],
-            side: "right",
-            anchor: { x: 0.632, y: 0.738 },
-            lift: -0.152,
-          },
-        ],
-      },
-      "secret-santa-event": {
-        headline: ["Names drawn.", "Nobody knows."],
-        // One cloud only. The screen is already a stack of cards with nothing spare to
-        // cover, and the match secrecy is the single claim worth making here.
-        callouts: [
-          {
-            lines: ["Your match.", "Just for your eyes"],
-            side: "right",
-            anchor: { x: 0.62, y: 0.323 },
-            lift: -0.115,
-          },
-        ],
-      },
-      wishlist: {
-        headline: ["Get the exact", "one you wanted"],
-        callouts: [
-          {
-            lines: ["Mark what you", "want most"],
-            side: "right",
-            anchor: { x: 0.775, y: 0.453 },
-            lift: -0.09,
-          },
-          {
-            lines: ["Only you decide", "who can see it"],
-            side: "left",
-            anchor: { x: 0.253, y: 0.2563 },
-            lift: 0.2317,
-          },
-        ],
-      },
-      friends: {
-        headline: ["Never guess a", "present again"],
-        callouts: [
-          {
-            lines: ["Lists stay closed", "until you confirm"],
-            side: "right",
-            anchor: { x: 0.85, y: 0.1083 },
-            lift: 0.1337,
-          },
-          // Right again, unusually: every row here puts its avatar and name hard against
-          // the left edge, so a left-hanging cloud can only land on top of a name.
-          {
-            lines: ["See what your friends", "actually want"],
-            side: "right",
-            anchor: { x: 0.52, y: 0.604 },
-            lift: -0.105,
-          },
-        ],
-      },
+      "item-link": { headline: ["Save any gift", "from any shop"] },
+      share: { headline: ["Share to Wishlane", "from any app"] },
+      discover: { headline: ["Gifts they want.", "No duplicates."] },
+      wishlists: { headline: ["A wishlist for", "every occasion"] },
+      wishlist: { headline: ["You choose", "who sees it"] },
+      "secret-santa-event": { headline: ["Secret Santa,", "sorted."] },
+    },
+    // Wordmark and tagline track apps/native/store/listings/en.json.
+    featureGraphic: {
+      path: "google-play/feature-graphic.png",
+      width: 1024,
+      height: 500,
+      maximumFileSizeBytes: 15 * 1024 * 1024,
+      wordmark: "Wishlane",
+      tagline: "Save anything from any shop",
     },
     background: {
       light: ["#FFFCFD", "#FFE6F1"],

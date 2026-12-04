@@ -1,3 +1,7 @@
+import { SyncNotice } from "@/components/shared/sync-notice";
+import { registerWriteQueue } from "@/lib/write-queue";
+import { sendQueuedWrite } from "@/lib/send-queued-write";
+import { reapplyPendingWrites } from "@/lib/local-write-cache";
 import { ensureIntlLocale } from "@/polyfills/gtIntlPolyfills";
 import "@/global.css";
 
@@ -6,8 +10,13 @@ import {
   useRegisterPushNotifications,
 } from "@/hooks/use-notifications";
 import { NotificationPermissionSheet } from "@/components/notifications/notification-permission-sheet";
+import { SecretSantaLaunchWatcher } from "@/components/secret-santa/secret-santa-launch-watcher";
+import { ToastHost } from "@/components/ui/toast";
 import { AppBlurTarget } from "@/components/ui/app-blur-target";
-import { useEnsureDefaultAvatar, useSettings } from "@/hooks/use-settings";
+import { useEnsureDefaultAvatar, useSettings, useUpdateSettings } from "@/hooks/use-settings";
+import { useOfflinePrefetch } from "@/hooks/use-offline-prefetch";
+import { registerQueuedItemMutations } from "@/hooks/use-items";
+import { rejectMutationWhileOffline, shouldPersistMutation } from "@/lib/offline-mutations";
 import {
   applyNativeThemeSettings,
   type CachedNativeThemeSettings,
@@ -31,15 +40,24 @@ import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { SubscriptionProvider } from "@/providers/subscription-provider";
 import { UserGuideProvider } from "@/components/user-guide/user-guide-provider";
 import { AppStateLifecycle } from "@/components/providers/native-query-lifecycle";
+import {
+  QUERY_CACHE_BUSTER,
+  QUERY_CACHE_MAX_AGE,
+  queryCachePersister,
+  shouldPersistQuery,
+} from "@/lib/query-persister";
 import { ScraperSandbox } from "@/components/scraper/scraper-sandbox";
 import { ThemeProvider } from "expo-router/react-navigation";
 import { ReanimatedTrueSheetProvider } from "@lodev09/react-native-true-sheet/reanimated";
 import { ShareIntentProvider } from "expo-share-intent";
 import { PostHogEventProperties } from "@posthog/core";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { Stack, useGlobalSearchParams, usePathname, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { GTProvider, useLocale, useSetLocale } from "gt-react-native";
+import { GTProvider, useLocale, useLocales, useSetLocale } from "gt-react-native";
+import { determineLocale } from "generaltranslation";
+import { getLocales } from "expo-localization";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PostHogProvider, usePostHog } from "posthog-react-native";
 import { ActivityIndicator, DevSettings, useColorScheme, View } from "react-native";
@@ -48,8 +66,6 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useUniwind } from "uniwind";
 import { DEFAULT_SETTINGS } from "@wishlist/backend/types/settings";
 import { syncLayoutDirection } from "@/lib/rtl";
-import gtConfig from "../gt.config.json";
-import { loadTranslations } from "../loadTranslations";
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -71,19 +87,25 @@ const bootThemeSettings = readBootThemeSettings(readBootLastUserId());
 if (bootThemeSettings) applyNativeThemeSettings(bootThemeSettings);
 
 export default function RootLayout() {
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 1000 * 60,
-            retry: 2,
-            refetchOnReconnect: true,
-            refetchOnWindowFocus: false,
-          },
+  const [queryClient] = useState(() => {
+    const client = new QueryClient({
+      queryCache: new QueryCache({ onSuccess: () => reapplyPendingWrites(client) }),
+      mutationCache: new MutationCache({ onMutate: rejectMutationWhileOffline }),
+      defaultOptions: {
+        queries: {
+          staleTime: 1000 * 60,
+          // Kept in memory as long as the on-device copy is valid, or it is never saved.
+          gcTime: QUERY_CACHE_MAX_AGE,
+          retry: 2,
+          refetchOnReconnect: true,
+          refetchOnWindowFocus: false,
         },
-      }),
-  );
+      },
+    });
+    registerQueuedItemMutations(client);
+    registerWriteQueue(client, sendQueuedWrite);
+    return client;
+  });
   const { theme } = useUniwind();
   const themeMode = getThemeMode(theme);
   const navigationTheme = useNavigationTheme(theme);
@@ -106,18 +128,24 @@ export default function RootLayout() {
           }}
           autocapture={{ captureScreens: false }}
         >
-          <GTProvider
-            config={gtConfig}
-            devApiKey={process.env.EXPO_PUBLIC_GT_DEV_API_KEY}
-            loadTranslations={loadTranslations}
-            projectId={process.env.EXPO_PUBLIC_GT_PROJECT_ID}
-            renderSettings={{
-              method: "skeleton",
-            }}
-          >
+          <GTProvider>
             <IntlLocaleGate />
             <RtlDirectionGate />
-            <QueryClientProvider client={queryClient}>
+            <PersistQueryClientProvider
+              client={queryClient}
+              persistOptions={{
+                persister: queryCachePersister,
+                maxAge: Infinity,
+                buster: QUERY_CACHE_BUSTER,
+                dehydrateOptions: {
+                  shouldDehydrateQuery: shouldPersistQuery,
+                  shouldDehydrateMutation: shouldPersistMutation,
+                },
+              }}
+              // Replays writes queued offline in an earlier session; a no-op while offline,
+              // in which case they run on reconnect.
+              onSuccess={() => queryClient.resumePausedMutations()}
+            >
               <AppStateLifecycle />
               <AuthProvider>
                 <SubscriptionProvider>
@@ -135,7 +163,7 @@ export default function RootLayout() {
                   </ThemeProvider>
                 </SubscriptionProvider>
               </AuthProvider>
-            </QueryClientProvider>
+            </PersistQueryClientProvider>
           </GTProvider>
         </PostHogProvider>
       </AnimatedSplash>
@@ -208,10 +236,12 @@ function AuthGate() {
       <AuthenticatedThemeGate key={session.user.id}>
         <AuthRedirector />
         <ProfileBootstrap />
-        <NotificationPushBootstrap />
+        <OfflinePrefetchBootstrap />
         {/* Inside the per-account subtree so the guide reads the right account's state,
             and never mounts at all on the auth screens. */}
         <UserGuideProvider>
+          {/* Inside the guide so the permission prompt can wait for the guide to finish. */}
+          <NotificationPushBootstrap />
           <RootStack initialRouteName="(tabs)" />
         </UserGuideProvider>
       </AuthenticatedThemeGate>
@@ -274,6 +304,15 @@ function ProfileBootstrap() {
   return null;
 }
 
+function OfflinePrefetchBootstrap() {
+  const appReady = useAppReady();
+
+  // Dozens of requests the first screen does not need, so they wait for the splash to go.
+  useOfflinePrefetch({ enabled: appReady && !SHOWCASE_ENABLED });
+
+  return null;
+}
+
 function NotificationPushBootstrap() {
   const { user } = useAuth();
   const appReady = useAppReady();
@@ -287,8 +326,14 @@ function NotificationPushBootstrap() {
   useNotificationResponseObserver();
 
   if (SHOWCASE_ENABLED) return null;
+  if (!user?.id) return null;
 
-  return user?.id ? <NotificationPermissionSheet userId={user.id} /> : null;
+  return (
+    <>
+      <NotificationPermissionSheet userId={user.id} />
+      {appReady ? <SecretSantaLaunchWatcher userId={user.id} /> : null}
+    </>
+  );
 }
 
 function AuthenticatedThemeGate({ children }: { children: ReactNode }) {
@@ -298,28 +343,26 @@ function AuthenticatedThemeGate({ children }: { children: ReactNode }) {
   // Read synchronously, during the first render: the MMKV cache is what keeps the network
   // `useSettings()` query off the first-paint path. The in-memory snapshot wins when
   // present (it is the most recent), but it is always null on a cold start.
-  const initialSnapshot = userId
-    ? (getActiveNativeThemeSettingsSnapshot(userId) ?? readBootThemeSettings(userId))
-    : null;
   const { data: settings, error: settingsError } = useSettings();
-  const [cachedSettings, setCachedSettings] = useState<CachedNativeThemeSettings | null>(
-    () => initialSnapshot,
+  const [cachedSettings, setCachedSettings] = useState<CachedNativeThemeSettings | null>(() =>
+    userId ? (getActiveNativeThemeSettingsSnapshot(userId) ?? readBootThemeSettings(userId)) : null,
   );
   const [themeApplied, setThemeApplied] = useState(false);
   const themeSettings = settings ?? cachedSettings ?? DEFAULT_SETTINGS;
+  const { theme: themePreference, default_accent: themeAccent } = themeSettings;
+  const adaptiveColorScheme =
+    themePreference === "light" || themePreference === "dark" ? undefined : systemColorScheme;
   const ready = Boolean(settings || cachedSettings || settingsError);
   const locale = useLocale();
   const setLocale = useSetLocale();
+  const supportedLocales = useLocales();
+  const updateSettings = useUpdateSettings();
   const localeSyncedRef = useRef(false);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || cachedSettings) return;
 
     let active = true;
-
-    setCachedSettings(
-      getActiveNativeThemeSettingsSnapshot(userId) ?? readBootThemeSettings(userId),
-    );
 
     // Migration path for users upgrading from the SecureStore-only cache, who have no
     // MMKV copy yet. Never downgrades a value we already have. Remove this — along with
@@ -334,7 +377,7 @@ function AuthenticatedThemeGate({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, cachedSettings]);
 
   useEffect(() => {
     if (!userId || !settings) return;
@@ -359,20 +402,36 @@ function AuthenticatedThemeGate({ children }: { children: ReactNode }) {
   // Sync the UI language to the account's preferred_locale once per mount. This component
   // remounts (key={session.user.id} in AuthGate) on every account switch, so the ref
   // naturally resets — matching the once-per-load guard used on web.
+  // An account with no language yet (e.g. just created) takes the device language and
+  // saves it, so the first sign-in decides it once.
   useEffect(() => {
     if (localeSyncedRef.current) return;
     if (!settings) return;
     localeSyncedRef.current = true;
-    if (!settings.preferred_locale) return;
+
+    if (!settings.preferred_locale) {
+      const deviceLocale =
+        determineLocale(
+          getLocales().map((entry) => entry.languageTag),
+          [...supportedLocales],
+        ) ?? locale;
+      if (deviceLocale !== locale) setLocale(deviceLocale);
+      updateSettings.mutate({ preferred_locale: deviceLocale });
+      return;
+    }
+
     if (settings.preferred_locale === locale) return;
     setLocale(settings.preferred_locale);
-  }, [settings?.preferred_locale, locale, setLocale]);
+  }, [settings, locale, setLocale, supportedLocales, updateSettings]);
 
   useLayoutEffect(() => {
     if (!ready) return;
-    applyNativeThemeSettings(themeSettings, systemColorScheme);
+    applyNativeThemeSettings(
+      { theme: themePreference, default_accent: themeAccent },
+      adaptiveColorScheme,
+    );
     setThemeApplied(true);
-  }, [ready, systemColorScheme, themeSettings]);
+  }, [ready, adaptiveColorScheme, themePreference, themeAccent]);
 
   if (!ready || !themeApplied) {
     return (
@@ -386,6 +445,8 @@ function AuthenticatedThemeGate({ children }: { children: ReactNode }) {
     <>
       <MarkAppReady />
       {children}
+      <ToastHost />
+      <SyncNotice />
       {/* Hidden WebViews used by the on-device product scraper. Mounted once
           per session, inside the authenticated tree — scraping only ever
           happens while adding or editing an item. */}

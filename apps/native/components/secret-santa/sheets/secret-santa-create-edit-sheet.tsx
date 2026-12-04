@@ -1,3 +1,5 @@
+import { useRef as useSheetScrollRef } from "react";
+import type { ScrollView as SheetScrollViewType } from "react-native";
 import {
   BottomSheet,
   BottomSheetHeader,
@@ -23,15 +25,17 @@ import {
 import { useSettings } from "@/hooks/use-settings";
 import type { NativePickedImage } from "@/lib/image-upload";
 import { getSecretSantaPersonName } from "@/lib/secret-santa";
+import { cn } from "@/lib/utils";
 import type {
   SecretSantaDetails,
   SecretSantaImageInput,
 } from "@wishlist/backend/types/secret-santa";
-import { FREE_LIMITS } from "@wishlist/backend/types/subscription";
+import { FREE_LIMITS, isPlanLimitError } from "@wishlist/backend/types/subscription";
 import { CalendarDays, X } from "lucide-react-native";
+import { router } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { ActivityIndicator, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, View } from "react-native";
 
 type SheetMode = "create" | "edit";
 
@@ -40,11 +44,6 @@ type SelectedImage = SecretSantaImageInput & {
 };
 
 const PARTICIPANT_PAGE_SIZE = 10;
-/** Used for the very first frame, before the form has reported its height. */
-const INITIAL_SHEET_DETENT = 0.75;
-const MIN_SHEET_DETENT = 0.4;
-const MAX_SHEET_DETENT = 0.94;
-
 export function SecretSantaCreateEditSheet({
   mode,
   open,
@@ -61,20 +60,7 @@ export function SecretSantaCreateEditSheet({
   const t = useGT();
   const { isGated, openPaywall } = useProGate();
   const sheetRef = React.useRef<BottomSheetRef>(null);
-  const { height: windowHeight } = useWindowDimensions();
-  const [contentHeight, setContentHeight] = React.useState(0);
-  // Edit mode remains scrollable and uses a single detent sized to the form, so the sheet
-  // can neither open with dead space nor be dragged past its content. Creation uses the
-  // native `auto` detent instead.
-  // Rounded to whole percents so typing in the description does not retrigger a resize
-  // on every keystroke.
-  const contentDetent =
-    contentHeight > 0
-      ? Math.round(
-          Math.min(MAX_SHEET_DETENT, Math.max(MIN_SHEET_DETENT, contentHeight / windowHeight)) *
-            100,
-        ) / 100
-      : INITIAL_SHEET_DETENT;
+  const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
   const { data: settings } = useSettings();
   const [participantSearch, setParticipantSearch] = React.useState("");
   const deferredParticipantSearch = React.useDeferredValue(participantSearch);
@@ -205,11 +191,15 @@ export function SecretSantaCreateEditSheet({
         invited_user_ids: participants.map((participant) => participant.id),
       },
       {
-        onSuccess: () => {
+        onSuccess: (event) => {
           onSaved?.();
           closeSheet();
+          router.push(`/secret-santa/${event.id}` as never);
         },
-        onError: (mutationError) => setError(mutationError.message),
+        onError: (mutationError) => {
+          if (isPlanLimitError(mutationError)) openPaywall();
+          else setError(mutationError.message);
+        },
       },
     );
   }
@@ -217,9 +207,8 @@ export function SecretSantaCreateEditSheet({
   return (
     <BottomSheet
       ref={sheetRef}
-      scrollable={mode === "edit"}
-      detents={mode === "create" ? ["auto"] : [contentDetent]}
-      footerInsetMode="scroll-content"
+      scrollableRef={sheetScrollRef}
+      detents={["auto"]}
       onDidDismiss={() => onOpenChange(false)}
       header={
         <BottomSheetHeader title={mode === "edit" ? t("Edit event") : t("Create an event")} />
@@ -250,11 +239,11 @@ export function SecretSantaCreateEditSheet({
       }
     >
       <BottomSheetScrollView
+        ref={sheetScrollRef}
         className="max-h-full"
-        contentContainerClassName="gap-5 px-5"
+        contentContainerClassName="gap-5 px-5 pb-3"
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
-        onContentSizeChange={(_width, height) => setContentHeight(height)}
         showsVerticalScrollIndicator={false}
       >
         <View className="gap-2">
@@ -266,11 +255,15 @@ export function SecretSantaCreateEditSheet({
           <Text className="text-sm font-semibold text-text">{t("Event Date")}</Text>
           <DatePicker value={eventDate || null} onChange={(value) => setEventDate(value ?? "")}>
             {({ displayValue, openPicker }) => (
-              <View className="flex-row gap-2">
-                <Button variant="outline" onPress={openPicker} className="flex-1 justify-between">
-                  <View className="flex-row items-center gap-2">
+              <View className="relative justify-center">
+                <Button
+                  variant="outline"
+                  onPress={openPicker}
+                  className={cn("justify-start", eventDate && "pe-12")}
+                >
+                  <View className="min-w-0 flex-1 flex-row items-center gap-2">
                     <Icon as={CalendarDays} className="size-4 text-text-muted" />
-                    <Text>{eventDate ? displayValue : t("Choose date")}</Text>
+                    <Text numberOfLines={1}>{eventDate ? displayValue : t("Choose date")}</Text>
                   </View>
                 </Button>
                 {eventDate ? (
@@ -279,6 +272,7 @@ export function SecretSantaCreateEditSheet({
                     size="icon"
                     accessibilityLabel={t("Clear event date")}
                     onPress={() => setEventDate("")}
+                    className="absolute end-0 rounded-full"
                   >
                     <Icon as={X} className="size-4 text-text-muted" />
                   </Button>

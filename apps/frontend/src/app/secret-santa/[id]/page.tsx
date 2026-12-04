@@ -4,6 +4,8 @@ import { useGT } from "gt-next";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { SecretSantaPageShell } from "@/app/secret-santa/components/secret-santa-page-shell/SecretSantaPageShell";
 import { SecretSantaDetailHero } from "@/app/secret-santa/components/detail/secret-santa-detail-hero/SecretSantaDetailHero";
 import { SecretSantaLaunchCard } from "@/app/secret-santa/components/detail/secret-santa-launch-card/SecretSantaLaunchCard";
@@ -15,6 +17,7 @@ import { EditSecretSantaModal } from "@/app/secret-santa/components/edit-secret-
 import { DeleteConfirmModal } from "@/components/ui/DeleteConfirmModal/DeleteConfirmModal";
 import {
   useDeleteSecretSantaEvent,
+  useLeaveSecretSantaEvent,
   useRemoveSecretSantaInvite,
   useRemoveSecretSantaParticipant,
 } from "@/hooks/use-secret-santa";
@@ -48,11 +51,14 @@ export default function SecretSantaDetailPage() {
     setDeleteOpen,
     copied,
     handleCopyLink,
+    canLeave,
   } = useSecretSantaDetailPage(eventId);
 
   const removeParticipant = useRemoveSecretSantaParticipant();
   const removeInvite = useRemoveSecretSantaInvite();
   const deleteEvent = useDeleteSecretSantaEvent();
+  const leaveEvent = useLeaveSecretSantaEvent();
+  const [leaveOpen, setLeaveOpen] = useState(false);
 
   if (isLoading) {
     return null;
@@ -109,6 +115,7 @@ export default function SecretSantaDetailPage() {
           onCopyLink={handleCopyLink}
           onEdit={isOwner ? () => setEditOpen(true) : undefined}
           onDelete={isOwner ? () => setDeleteOpen(true) : undefined}
+          onLeave={canLeave ? () => setLeaveOpen(true) : undefined}
         />
 
         <div className={styles.layout}>
@@ -197,6 +204,30 @@ export default function SecretSantaDetailPage() {
             $id: "secretSanta.detail.deleteModalConfirm",
           })}
           isPending={deleteEvent.isPending}
+        />
+
+        <DeleteConfirmModal
+          open={leaveOpen}
+          onClose={() => setLeaveOpen(false)}
+          onConfirm={() => {
+            leaveEvent.mutate(eventId, {
+              onSuccess: () => router.push("/secret-santa"),
+              onError: () => {
+                setLeaveOpen(false);
+                toast.error(
+                  t("Couldn't leave Secret Santa. Refresh the event and try again.", {
+                    $id: "secretSanta.detail.leaveError",
+                  }),
+                );
+              },
+            });
+          }}
+          title={t("Leave event", { $id: "secretSanta.detail.leaveModalTitle" })}
+          description={t("Leave this Secret Santa event?", {
+            $id: "secretSanta.detail.leaveModalDescription",
+          })}
+          confirmLabel={t("Leave event", { $id: "secretSanta.detail.leaveModalConfirm" })}
+          isPending={leaveEvent.isPending}
         />
       </div>
     </SecretSantaPageShell>

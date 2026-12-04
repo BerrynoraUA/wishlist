@@ -1,12 +1,19 @@
+import { hapticSuccess } from "@/lib/haptics";
+import { useRef as useSheetScrollRef } from "react";
+import type { ScrollView as SheetScrollViewType } from "react-native";
 import {
   BottomSheet,
   BottomSheetHeader,
   BottomSheetScrollView,
-  useSheetContentDetent,
   type BottomSheetRef,
 } from "@/components/ui/bottom-sheet";
 import { ItemImage } from "@/components/items/item-image";
-import { ItemReportButton } from "@/components/items/item-report-button";
+import {
+  PurchaseActionIcon,
+  PurchaseActionLabel,
+  PurchaseActionTint,
+  ReservationActionIcon,
+} from "@/components/items/status-action-icon";
 import { Button } from "@/components/ui/button";
 import {
   ActionBottomSheetConfirm,
@@ -34,22 +41,21 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  LockKeyhole,
+  Flag,
   MoreVertical,
   Pencil,
-  ShoppingCart,
   Trash2,
 } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { Linking, Pressable, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, View } from "react-native";
 
 /** Enough to read what the item is; anything longer hides behind "Show more". */
 const DESCRIPTION_COLLAPSED_LINES = 4;
 
 type Confirmation = {
   title: string;
-  message: string;
+  message?: string;
   confirmLabel: string;
   isPending?: boolean;
   tone?: ActionBottomSheetConfirmTone;
@@ -61,6 +67,7 @@ export function WishlistItemDetailSheet({
   currentUserId,
   isOwner,
   showOwnerReservation = false,
+  hideOthersReservation,
   reservedByName,
   reservePending,
   boughtPending,
@@ -75,6 +82,7 @@ export function WishlistItemDetailSheet({
   currentUserId: string;
   isOwner: boolean;
   showOwnerReservation?: boolean;
+  hideOthersReservation: boolean;
   reservedByName?: string | null;
   reservePending?: boolean;
   boughtPending?: boolean;
@@ -87,7 +95,7 @@ export function WishlistItemDetailSheet({
 }) {
   const t = useGT();
   const sheetRef = React.useRef<BottomSheetRef>(null);
-  const { detent, onContentSizeChange, onHeaderLayout } = useSheetContentDetent();
+  const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
   const [confirmation, setConfirmation] = React.useState<Confirmation | null>(null);
   const [reserverRevealed, setReserverRevealed] = React.useState(false);
   const [reportOpen, setReportOpen] = React.useState(false);
@@ -103,6 +111,7 @@ export function WishlistItemDetailSheet({
     status: selectedItem.status,
     reservedBy: selectedItem.reserved_by,
     currentUserId,
+    hideOthersReservation,
   });
   const reservationLabel = buildReservationLabel(
     {
@@ -112,8 +121,6 @@ export function WishlistItemDetailSheet({
     t,
     { revealName: reserverRevealed },
   );
-  // Owners only see the ribbon once they opt into the spoiler — except for a reservation
-  // they made themselves, which is their own doing and no surprise to spoil.
   const showStatusStamp =
     Boolean(reservationLabel) && (!isOwner || showOwnerReservation || reservation.reservedByMe);
   const canRevealReserver = showOwnerReservation && showStatusStamp && Boolean(reservedByName);
@@ -143,8 +150,10 @@ export function WishlistItemDetailSheet({
     if (!reservation.canToggleReservation || !onToggleReserve) return;
 
     setConfirmation({
-      title: reservation.isReserved ? t("Release reservation?") : t("Reserve this gift?"),
-      message: selectedItem.name,
+      title: reservation.isReserved
+        ? t("Release reservation?")
+        : t("Reserve {name}?", { name: selectedItem.name }),
+      message: reservation.isReserved ? selectedItem.name : undefined,
       confirmLabel: reservation.isReserved ? t("Release") : t("Reserve"),
       isPending: reservePending,
       tone: reservation.isReserved ? "default" : "brand",
@@ -159,8 +168,10 @@ export function WishlistItemDetailSheet({
     if (!reservation.canToggleBought || !onToggleBought) return;
 
     setConfirmation({
-      title: reservation.isPurchased ? t("Mark as not purchased?") : t("Mark as purchased?"),
-      message: selectedItem.name,
+      title: reservation.isPurchased
+        ? t("Mark as not purchased?")
+        : t("Mark {name} as purchased?", { name: selectedItem.name }),
+      message: reservation.isPurchased ? selectedItem.name : undefined,
       confirmLabel: reservation.isPurchased ? t("Undo") : t("Buy"),
       isPending: boughtPending,
       tone: reservation.isPurchased ? "destructive" : "buy",
@@ -180,6 +191,7 @@ export function WishlistItemDetailSheet({
     const link = url?.trim();
     if (!link) return;
     await Clipboard.setStringAsync(link);
+    hapticSuccess();
   }
 
   // Actions stay visible but are locked when the viewer can't perform them. "Undo" only
@@ -191,17 +203,21 @@ export function WishlistItemDetailSheet({
   // A purchased gift is reserved too, so both buttons report the state they are locked in.
   const showAsReserved = reservation.isReserved || reservation.isPurchased;
   const ownerActions = isOwner ? Boolean(onEdit) || Boolean(onDelete) : false;
-  // Saving a copy of the item to your own wishlist stays pointless on a list you own.
-  const guestActions = !isOwner && Boolean(onSaveToWishlist);
-  const hasActions = ownerActions || guestActions || itemUrl.length > 0;
-  // Reserve and buy are for everyone, the owner included, but they read as secondary to
-  // edit and delete — they live in the overflow menu on the image, not in the footer.
-  const hasGiftActions = Boolean(onToggleReserve) || Boolean(onToggleBought);
+  const showGiftActions = !hideOthersReservation || reservation.reservedByMe;
+  const hasGiftActions = showGiftActions && (Boolean(onToggleReserve) || Boolean(onToggleBought));
+  // Reserve and buy are what a guest came for, so they sit in the footer. For the owner
+  // they read as secondary to edit and delete and stay in the overflow menu instead.
+  const guestGiftActions = !isOwner && hasGiftActions;
+  const hasActions = ownerActions || guestGiftActions || itemUrl.length > 0;
+  // Saving a copy and reporting are rare, out-of-band guest actions — they ride in the
+  // overflow menu. Saving to your own wishlist stays pointless on a list you own.
+  const canSaveToWishlist = !isOwner && Boolean(onSaveToWishlist);
+  const hasMenuActions = isOwner ? hasGiftActions : true;
 
-  const giftActionsTrigger = hasGiftActions ? (
+  const giftActionsTrigger = hasMenuActions ? (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t("Gift actions")}
+      accessibilityLabel={t("More actions")}
       accessibilityState={{ expanded: giftMenuOpen }}
       hitSlop={8}
       onPress={() => setGiftMenuOpen((open) => !open)}
@@ -224,7 +240,34 @@ export function WishlistItemDetailSheet({
         className="absolute inset-0"
       />
       <View className="absolute start-3 top-14 min-w-56 rounded-xl border border-border bg-card-bg p-1 shadow-xl shadow-black/15">
-        {onToggleReserve ? (
+        {canSaveToWishlist && onSaveToWishlist ? (
+          <Pressable
+            accessibilityRole="menuitem"
+            onPress={() => {
+              setGiftMenuOpen(false);
+              onSaveToWishlist(selectedItem);
+              handleClose();
+            }}
+            className="min-h-11 flex-row items-center gap-3 rounded-lg px-3 py-2 active:bg-bg-muted"
+          >
+            <Icon as={Bookmark} className="size-4 text-text" />
+            <Text className="text-sm text-text">{t("Save to wishlist")}</Text>
+          </Pressable>
+        ) : null}
+        {!isOwner ? (
+          <Pressable
+            accessibilityRole="menuitem"
+            onPress={() => {
+              setGiftMenuOpen(false);
+              setReportOpen(true);
+            }}
+            className="min-h-11 flex-row items-center gap-3 rounded-lg px-3 py-2 active:bg-bg-muted"
+          >
+            <Icon as={Flag} className="size-4 text-destructive" />
+            <Text className="text-sm text-destructive">{t("Report this item")}</Text>
+          </Pressable>
+        ) : null}
+        {isOwner && showGiftActions && onToggleReserve ? (
           <Pressable
             accessibilityRole="menuitem"
             disabled={!canReserve || reservePending}
@@ -237,7 +280,10 @@ export function WishlistItemDetailSheet({
               (!canReserve || reservePending) && "opacity-50",
             )}
           >
-            <Icon as={LockKeyhole} className="size-4 text-brand" />
+            <ReservationActionIcon
+              reserved={reservation.isReserved}
+              className="size-4 text-brand"
+            />
             <Text className="text-sm text-brand">
               {reservedByMe
                 ? t("Release reservation")
@@ -247,7 +293,7 @@ export function WishlistItemDetailSheet({
             </Text>
           </Pressable>
         ) : null}
-        {onToggleBought ? (
+        {isOwner && showGiftActions && onToggleBought ? (
           <Pressable
             accessibilityRole="menuitem"
             disabled={!canBuy || boughtPending}
@@ -260,13 +306,10 @@ export function WishlistItemDetailSheet({
               (!canBuy || boughtPending) && "opacity-50",
             )}
           >
-            <Icon
-              as={ShoppingCart}
-              className={canUndoPurchase ? "size-4 text-destructive" : "size-4 text-buy"}
-            />
-            <Text className={cn("text-sm", canUndoPurchase ? "text-destructive" : "text-buy")}>
+            <PurchaseActionIcon purchased={reservation.isPurchased} />
+            <PurchaseActionLabel purchased={reservation.isPurchased} className="text-sm">
               {canUndoPurchase ? t("Undo") : reservation.isPurchased ? t("Purchased") : t("Buy")}
-            </Text>
+            </PurchaseActionLabel>
           </Pressable>
         ) : null}
       </View>
@@ -280,8 +323,7 @@ export function WishlistItemDetailSheet({
       {itemUrl ? (
         <View className="flex-row gap-2">
           <Button
-            variant="ghost"
-            size="lg"
+            variant="outline"
             onPress={() => openLink(itemUrl)}
             className="min-w-0 flex-1 justify-start"
           >
@@ -290,7 +332,7 @@ export function WishlistItemDetailSheet({
           </Button>
           <Button
             variant="outline"
-            size="icon"
+            size="icon-lg"
             accessibilityLabel={t("Copy link")}
             onPress={() => void copyLink(itemUrl)}
           >
@@ -327,19 +369,61 @@ export function WishlistItemDetailSheet({
           ) : null}
         </View>
       ) : null}
-      {!isOwner && onSaveToWishlist ? (
-        <Button
-          variant="outline"
-          size="lg"
-          className="w-full"
-          onPress={() => {
-            onSaveToWishlist(selectedItem);
-            handleClose();
-          }}
-        >
-          <Icon as={Bookmark} className="size-4 text-text" />
-          <Text>{t("Save to wishlist")}</Text>
-        </Button>
+      {guestGiftActions ? (
+        <View className="flex-row gap-2">
+          {onToggleReserve ? (
+            <Button
+              variant="ghost"
+              size="lg"
+              disabled={!canReserve || reservePending}
+              onPress={confirmReservation}
+              accessibilityLabel={reservedByMe ? t("Release reservation") : t("Reserve this gift")}
+              className={
+                reservedByMe
+                  ? "min-w-0 flex-1 rounded-lg border border-brand bg-brand"
+                  : "min-w-0 flex-1 rounded-lg border border-brand/25 bg-brand-lighter"
+              }
+            >
+              {reservePending ? (
+                <ActivityIndicator colorClassName="accent-primary-foreground" />
+              ) : null}
+              <ReservationActionIcon
+                reserved={reservation.isReserved}
+                className={reservedByMe ? "size-4 text-primary-foreground" : "size-4 text-brand"}
+              />
+              <Text
+                numberOfLines={1}
+                className={reservedByMe ? "text-primary-foreground" : "text-brand"}
+              >
+                {reservedByMe ? t("Release") : showAsReserved ? t("Reserved") : t("Reserve")}
+              </Text>
+            </Button>
+          ) : null}
+          {onToggleBought ? (
+            <Button
+              variant="ghost"
+              size="lg"
+              disabled={!canBuy || boughtPending}
+              onPress={confirmBought}
+              className="min-w-0 flex-1 rounded-lg border border-transparent"
+            >
+              <PurchaseActionTint
+                purchased={reservation.isPurchased}
+                buyBorderClassName="border-buy/70"
+              />
+              {boughtPending ? (
+                <ActivityIndicator colorClassName="accent-primary-foreground" />
+              ) : null}
+              <PurchaseActionIcon purchased={reservation.isPurchased} />
+              <PurchaseActionLabel
+                purchased={reservation.isPurchased}
+                className="text-sm font-medium"
+              >
+                {canUndoPurchase ? t("Undo") : reservation.isPurchased ? t("Purchased") : t("Buy")}
+              </PurchaseActionLabel>
+            </Button>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -348,23 +432,16 @@ export function WishlistItemDetailSheet({
     <>
       <BottomSheet
         ref={sheetRef}
-        scrollable
-        // A single detent measured from the content keeps the sheet as tall as the item —
-        // no empty gap under a short one — and caps at nearly full screen, where it scrolls.
-        detents={[detent]}
-        footerInsetMode="scroll-content"
+        scrollableRef={sheetScrollRef}
+        detents={["auto"]}
         onDidDismiss={onClose}
-        header={
-          <View onLayout={onHeaderLayout}>
-            <BottomSheetHeader title={t("Item details")} />
-          </View>
-        }
+        header={<BottomSheetHeader title={t("Item details")} />}
         footer={actions ?? undefined}
       >
         <BottomSheetScrollView
+          ref={sheetScrollRef}
           showsVerticalScrollIndicator={false}
-          contentContainerClassName="px-5"
-          onContentSizeChange={onContentSizeChange}
+          contentContainerClassName="px-5 pb-3"
         >
           <View className="relative gap-5">
             <ItemImage
@@ -401,7 +478,6 @@ export function WishlistItemDetailSheet({
               priorityLabel={priorityLabel}
               salePercentOff={salePercentOff}
               showDiscountPrice={hasActiveDiscount}
-              endAction={isOwner ? null : <ItemReportButton onPress={() => setReportOpen(true)} />}
               size="detail"
             />
 

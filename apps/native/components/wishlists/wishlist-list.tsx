@@ -1,3 +1,4 @@
+import { PendingSync } from "@/components/shared/pending-sync";
 import { AnimatedPressable } from "@/components/ui/animated-pressable";
 import { InlineState } from "@/components/shared/inline-state";
 import { Badge } from "@/components/ui/badge";
@@ -9,12 +10,15 @@ import {
   useDropdownMenuPreview,
 } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
+import { GLASS_CAPSULE_STYLE, HAS_LIQUID_GLASS } from "@/components/ui/liquid-glass";
 import { PinnedListHeader, usePinnedListHeaderPadding } from "@/components/ui/pinned-list-header";
 import { CardGridSkeleton } from "@/components/ui/list-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SlideOutSpacer } from "@/components/ui/slide-out-filter-panel";
 import { StyledFlashList } from "@/components/ui/styled-flash-list";
 import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
+import { ZoomLink } from "@/components/ui/zoom-link";
 import { GuideTarget } from "@/components/user-guide/guide-target";
 import {
   useUserGuideStepCompletion,
@@ -22,6 +26,7 @@ import {
 } from "@/components/user-guide/user-guide-provider";
 import { USER_GUIDE_STEP_IDS } from "@/components/user-guide/user-guide-config";
 import { useMyStatistics } from "@/hooks/use-wishlists";
+import { AnimatedListCard, useListCardRemoval } from "@/lib/card-motion";
 import { FEED_GRID_GAPS, chunkRows, useContentLayout, useTabBarContentPadding } from "@/lib/layout";
 import { motionDuration, useReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -32,7 +37,8 @@ import {
 } from "@/lib/wishlists";
 import { wishlistCardFadeIn } from "@/components/wishlists/wishlist-grid-animations";
 import type { Wishlist } from "@wishlist/backend/types/wishlist";
-import { Link } from "expo-router";
+import type { FlashListRef } from "@shopify/flash-list";
+import { GlassView } from "expo-glass-effect";
 import {
   Gift,
   Link2,
@@ -47,7 +53,14 @@ import {
 } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { I18nManager, type LayoutChangeEvent, Pressable, type TextStyle, View } from "react-native";
+import {
+  I18nManager,
+  type LayoutChangeEvent,
+  Pressable,
+  type TextStyle,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, {
   Easing,
   Extrapolation,
@@ -67,16 +80,23 @@ type SheetState =
 type WishlistListRow = Wishlist[];
 const AnimatedPressableContainer = Animated.createAnimatedComponent(Pressable);
 
+function getWishlistRowKey(row: WishlistListRow) {
+  return row.map((entry) => entry.id).join(":");
+}
+
 export function WishlistList({
   query,
   wishlists,
   filtersActive,
   FilterHeaderComponent,
+  FilterPanelComponent,
+  filterPanel,
   ListHeaderComponent,
   onEndReached,
   onOpenSheet,
 }: {
   query: {
+    refetch: () => Promise<unknown>;
     isLoading: boolean;
     isFetchingNextPage?: boolean;
     isError: boolean;
@@ -84,15 +104,20 @@ export function WishlistList({
   wishlists: Wishlist[];
   filtersActive: boolean;
   FilterHeaderComponent: React.ReactElement;
+  /** A `SlideOutFilterPanel` shown under the filter row inside the pinned header. */
+  FilterPanelComponent?: React.ReactElement;
+  /** Drives the list spacer that makes room for `FilterPanelComponent`. */
+  filterPanel?: { progress: SharedValue<number>; height: SharedValue<number> };
   ListHeaderComponent: React.ReactElement;
   onEndReached: () => void;
   onOpenSheet: (sheet: Exclude<SheetState, null>) => void;
 }) {
   const t = useGT();
+  const statisticsQuery = useMyStatistics();
   const completeOpenDetailStep = useUserGuideStepCompletion(
     USER_GUIDE_STEP_IDS.openWishlistDetails,
   );
-  const { requestMeasure } = useUserGuideTargetRegistration();
+  const { activeTargetId, requestMeasure } = useUserGuideTargetRegistration();
   const { paddingTop, onHeaderLayout } = usePinnedListHeaderPadding();
   const paddingBottom = useTabBarContentPadding();
   const { contentWidth, contentStyle, gridGap, columns, cardWidth } = useContentLayout({
@@ -101,10 +126,32 @@ export function WishlistList({
     maxColumns: 3,
     gaps: FEED_GRID_GAPS,
   });
-  const rows = React.useMemo(() => chunkRows(wishlists, columns), [columns, wishlists]);
+  const listRef = React.useRef<FlashListRef<WishlistListRow>>(null);
+  const visibleIds = React.useMemo(() => wishlists.map((wishlist) => wishlist.id), [wishlists]);
+  const { exitingIds, removedIds } = useListCardRemoval(
+    "wishlist",
+    () => listRef.current?.prepareForLayoutAnimationRender(),
+    visibleIds,
+  );
+  const rows = React.useMemo(
+    () =>
+      chunkRows(
+        wishlists.filter((wishlist) => !removedIds.has(wishlist.id)),
+        columns,
+      ),
+    [columns, removedIds, wishlists],
+  );
   const data = React.useMemo<WishlistListRow[]>(
     () => (query.isLoading ? [] : rows),
     [query.isLoading, rows],
+  );
+  const listExtraData = React.useMemo(
+    () => ({ cardWidth, contentStyle, exitingIds, gridGap }),
+    [cardWidth, contentStyle, exitingIds, gridGap],
+  );
+  const contentContainerStyle = React.useMemo(
+    () => ({ paddingTop, paddingBottom }),
+    [paddingTop, paddingBottom],
   );
   const renderRow = React.useCallback(
     ({ item, index }: { item: WishlistListRow; index: number }) => (
@@ -112,13 +159,20 @@ export function WishlistList({
         {item.map((entry, entryIndex) => {
           const isFirstWishlistCard = index === 0 && entryIndex === 0;
           const card = (
-            <WishlistCard
+            <AnimatedListCard
+              kind="wishlist"
+              id={entry.id}
               key={entry.id}
-              wishlist={entry}
-              width={cardWidth}
-              onOpen={isFirstWishlistCard ? completeOpenDetailStep : undefined}
-              onOpenSheet={onOpenSheet}
-            />
+              exiting={exitingIds.has(entry.id)}
+              style={{ width: cardWidth }}
+            >
+              <WishlistCard
+                wishlist={entry}
+                width={cardWidth}
+                onOpen={isFirstWishlistCard ? completeOpenDetailStep : undefined}
+                onOpenSheet={onOpenSheet}
+              />
+            </AnimatedListCard>
           );
 
           return isFirstWishlistCard ? (
@@ -128,7 +182,6 @@ export function WishlistList({
               id="home-wishlist-card"
               style={{ width: cardWidth }}
               tooltipHorizontalOffset={-24}
-              tooltipPlacementOverride="top"
             >
               {card}
             </GuideTarget>
@@ -138,31 +191,48 @@ export function WishlistList({
         })}
       </View>
     ),
-    [cardWidth, contentStyle, gridGap, onOpenSheet, completeOpenDetailStep],
+    [cardWidth, contentStyle, exitingIds, gridGap, onOpenSheet, completeOpenDetailStep],
   );
 
   return (
     <View className="flex-1">
-      <PinnedListHeader onLayout={onHeaderLayout}>
-        <View className="max-w-300" style={{ alignSelf: "center", width: contentWidth }}>
+      <PinnedListHeader
+        onLayout={onHeaderLayout}
+        panel={
+          FilterPanelComponent ? (
+            <View className="max-w-300 self-center" style={{ width: contentWidth }}>
+              {FilterPanelComponent}
+            </View>
+          ) : undefined
+        }
+      >
+        <View className="max-w-300 self-center" style={{ width: contentWidth }}>
           {FilterHeaderComponent}
         </View>
       </PinnedListHeader>
       <StyledFlashList
+        onRefresh={() => Promise.all([query.refetch(), statisticsQuery.refetch()])}
+        progressViewOffset={paddingTop}
+        listRef={listRef}
         data={data}
         renderItem={renderRow}
-        keyExtractor={(row) => row.map((entry) => entry.id).join(":")}
+        keyExtractor={getWishlistRowKey}
         className="flex-1"
-        contentContainerStyle={{ paddingTop, paddingBottom }}
+        contentContainerStyle={contentContainerStyle}
         ItemSeparatorComponent={RowSeparator}
         onEndReached={onEndReached}
         isLoadingMore={query.isFetchingNextPage}
-        onScroll={requestMeasure}
-        scrollEventThrottle={16}
+        onScroll={activeTargetId && !activeTargetId.startsWith("nav-") ? requestMeasure : undefined}
+        scrollEventThrottle={activeTargetId && !activeTargetId.startsWith("nav-") ? 16 : undefined}
         ListHeaderComponent={
-          <View className="max-w-300 pb-4" style={contentStyle}>
-            {ListHeaderComponent}
-          </View>
+          <>
+            {filterPanel ? (
+              <SlideOutSpacer progress={filterPanel.progress} height={filterPanel.height} />
+            ) : null}
+            <View className="max-w-300 pb-4" style={contentStyle}>
+              {ListHeaderComponent}
+            </View>
+          </>
         }
         ListFooterComponent={
           <View className="gap-5" style={contentStyle}>
@@ -180,25 +250,21 @@ export function WishlistList({
             {!query.isLoading && !query.isError && wishlists.length === 0 && !filtersActive ? (
               <InlineState
                 width={contentWidth}
-                mascot="sad-alone"
+                mascot="gift-in-hands"
                 message={t("No wishlists yet.")}
                 pointToCreateButton
               />
             ) : null}
           </View>
         }
-        extraData={{
-          cardWidth,
-          contentStyle,
-          gridGap,
-          paddingTop,
-        }}
+        extraData={listExtraData}
       />
     </View>
   );
 }
 
 const STATS_EXPANDED_GAP = 12;
+const STATS_MIN_WIDE_CARD_WIDTH = 170;
 const STATS_COMPACT_GAP = 8;
 const STATS_COMPACT_HEIGHT = 56;
 const STATS_EXPANDED_HEIGHT_FALLBACK = 84;
@@ -219,6 +285,7 @@ type StatEntry = {
 };
 
 export function WishlistListStatsRow() {
+  const { fontScale } = useWindowDimensions();
   const { contentWidth } = useContentLayout({ maxWidth: 1200 });
   const { data, isError, isLoading } = useMyStatistics();
   const t = useGT();
@@ -226,9 +293,15 @@ export function WishlistListStatsRow() {
   const progress = useSharedValue(0);
   const [compact, setCompact] = React.useState(false);
   const [expandedHeight, setExpandedHeight] = React.useState(STATS_EXPANDED_HEIGHT_FALLBACK);
-  const expandedWidth = (contentWidth - STATS_EXPANDED_GAP) / 2;
+  const wideCardWidth = (contentWidth - STATS_EXPANDED_GAP * 3) / 4;
+  const expandedColumns =
+    wideCardWidth >= STATS_MIN_WIDE_CARD_WIDTH * Math.max(1, fontScale) ? 4 : 2;
+  const expandedWidth =
+    (contentWidth - STATS_EXPANDED_GAP * (expandedColumns - 1)) / expandedColumns;
   const compactWidth = (contentWidth - STATS_COMPACT_GAP * 3) / 4;
-  const expandedGridHeight = expandedHeight * 2 + STATS_EXPANDED_GAP;
+  const expandedRows = 4 / expandedColumns;
+  const expandedGridHeight =
+    expandedHeight * expandedRows + STATS_EXPANDED_GAP * (expandedRows - 1);
   const stats: StatEntry[] = [
     {
       key: "wishlists",
@@ -260,7 +333,7 @@ export function WishlistListStatsRow() {
   // fold, so shrinking it pulls the list content below up in the same frame.
   const gridStyle = useAnimatedStyle(
     () => ({
-      height: expandedGridHeight + (STATS_COMPACT_HEIGHT - expandedGridHeight) * progress.value,
+      height: expandedGridHeight + (STATS_COMPACT_HEIGHT - expandedGridHeight) * progress.get(),
     }),
     [expandedGridHeight],
   );
@@ -272,10 +345,12 @@ export function WishlistListStatsRow() {
   const toggle = React.useCallback(() => {
     const next = !compact;
     setCompact(next);
-    progress.value = withTiming(next ? 1 : 0, {
-      duration: reducedMotion ? 0 : motionDuration.normal,
-      easing: STATS_FOLD_EASING,
-    });
+    progress.set(
+      withTiming(next ? 1 : 0, {
+        duration: reducedMotion ? 0 : motionDuration.normal,
+        easing: STATS_FOLD_EASING,
+      }),
+    );
   }, [compact, progress, reducedMotion]);
 
   if (isLoading) {
@@ -315,6 +390,7 @@ export function WishlistListStatsRow() {
           index={index}
           compact={compact}
           progress={progress}
+          expandedColumns={expandedColumns}
           expandedWidth={expandedWidth}
           expandedHeight={expandedHeight}
           compactWidth={compactWidth}
@@ -336,6 +412,7 @@ function StatCard({
   index,
   compact,
   progress,
+  expandedColumns,
   expandedWidth,
   expandedHeight,
   compactWidth,
@@ -345,18 +422,20 @@ function StatCard({
   index: number;
   compact: boolean;
   progress: SharedValue<number>;
+  expandedColumns: number;
   expandedWidth: number;
   expandedHeight: number;
   compactWidth: number;
   onExpandedHeight?: (height: number) => void;
 }) {
-  const expandedX = index % 2 === 0 ? 0 : expandedWidth + STATS_EXPANDED_GAP;
-  const expandedY = index < 2 ? 0 : expandedHeight + STATS_EXPANDED_GAP;
-  const compactX = STATS_COMPACT_SLOTS[index] * (compactWidth + STATS_COMPACT_GAP);
+  const expandedX = (index % expandedColumns) * (expandedWidth + STATS_EXPANDED_GAP);
+  const expandedY = Math.floor(index / expandedColumns) * (expandedHeight + STATS_EXPANDED_GAP);
+  const compactSlot = expandedColumns === 4 ? index : STATS_COMPACT_SLOTS[index];
+  const compactX = compactSlot * (compactWidth + STATS_COMPACT_GAP);
   const travelX = (compactX - expandedX) * (I18nManager.isRTL ? -1 : 1);
 
   const boxStyle = useAnimatedStyle(() => {
-    const value = progress.value;
+    const value = progress.get();
     return {
       width: expandedWidth + (compactWidth - expandedWidth) * value,
       height: expandedHeight + (STATS_COMPACT_HEIGHT - expandedHeight) * value,
@@ -365,11 +444,11 @@ function StatCard({
   }, [compactWidth, expandedHeight, expandedWidth, expandedY, travelX]);
 
   const expandedContentStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 0.45], [1, 0], Extrapolation.CLAMP),
+    opacity: interpolate(progress.get(), [0, 0.45], [1, 0], Extrapolation.CLAMP),
   }));
 
   const compactContentStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0.55, 1], [0, 1], Extrapolation.CLAMP),
+    opacity: interpolate(progress.get(), [0.55, 1], [0, 1], Extrapolation.CLAMP),
   }));
 
   const handleLayout = React.useCallback(
@@ -449,18 +528,27 @@ function WishlistCard({
   const sharedLabel = ownerNickname
     ? t("Shared by @{nickname}", { nickname: ownerNickname })
     : t("Shared wishlist");
-  const menuPreview = useDropdownMenuPreview();
+  const {
+    cardRef: menuCardRef,
+    triggerRef: menuTriggerRef,
+    openMenu,
+    onOpenChange: onMenuOpenChange,
+    preview: menuPreview,
+  } = useDropdownMenuPreview();
   return (
     <Animated.View entering={wishlistCardFadeIn} style={{ width }}>
-      <DropdownMenu className="relative" onOpenChange={menuPreview.onOpenChange}>
-        <View ref={menuPreview.cardRef} collapsable={false}>
-          <Link href={{ pathname: "/wishlists/[id]", params: { id: wishlist.id } }} asChild>
+      <DropdownMenu className="relative" onOpenChange={onMenuOpenChange}>
+        <View ref={menuCardRef} collapsable={false}>
+          <ZoomLink
+            href={{ pathname: "/wishlists/[id]", params: { id: wishlist.id } }}
+            accessibilityLabel={t('Open "{title}"', { title: wishlist.title })}
+          >
             <AnimatedPressable
               accessibilityRole="button"
               accessibilityLabel={t('Open "{title}"', {
                 title: wishlist.title,
               })}
-              onLongPress={showMenu ? menuPreview.openMenu : undefined}
+              onLongPress={showMenu ? openMenu : undefined}
               onPress={onOpen}
               className="overflow-hidden rounded-xl border border-border-subtle bg-card-bg shadow-sm"
               pressedScale={0.98}
@@ -495,53 +583,77 @@ function WishlistCard({
 
               <View className="gap-3 px-4 pb-4 pt-3">
                 <View className="min-h-11 flex-row items-start justify-between gap-3">
-                  <Text
-                    className="flex-1 text-[15px] font-bold leading-5 text-text"
-                    numberOfLines={2}
-                  >
-                    {wishlist.title}
-                  </Text>
+                  <View className="min-w-0 flex-1 gap-1">
+                    <Text className="text-base font-bold leading-5 text-text" numberOfLines={2}>
+                      {wishlist.title}
+                    </Text>
+                    <PendingSync id={wishlist.id} />
+                  </View>
 
-                  {canEdit ? (
-                    <AnimatedPressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t("Add item")}
-                      onPress={() => onOpenSheet({ type: "addItem", wishlist })}
-                      className="size-10 items-center justify-center rounded-full bg-brand-lighter active:bg-brand-alpha-12"
-                    >
-                      <Icon as={Plus} className="size-4 text-brand" />
-                    </AnimatedPressable>
-                  ) : null}
+                  {/* Holds the row's room for the add button drawn over the card below. */}
+                  {canEdit ? <View className="size-10" /> : null}
                 </View>
 
                 <View className="flex-row items-center justify-between gap-3">
-                  <Text className="text-sm font-semibold text-text-muted">
+                  <Text className="text-sm text-text-muted">
                     {itemsCount === 1 ? t("1 item") : t("{count} items", { count: itemsCount })}
                   </Text>
                   <View className="flex-row items-center gap-1.5">
                     <Icon as={VisibilityIcon} className="size-3.5 text-text-muted" />
-                    <Text className="text-sm font-semibold text-text-muted">
-                      {visibilityLabels[visibility]}
-                    </Text>
+                    <Text className="text-sm text-text-muted">{visibilityLabels[visibility]}</Text>
                   </View>
                 </View>
               </View>
             </AnimatedPressable>
-          </Link>
+          </ZoomLink>
+          {/* A sibling of the card's link, not a child, so screen readers reach it on its
+              own. Sits where the placeholder in the title row leaves room. */}
+          {canEdit ? (
+            <View className="absolute end-4 top-[132px]">
+              {HAS_LIQUID_GLASS ? (
+                <GlassView isInteractive glassEffectStyle="regular" style={GLASS_CAPSULE_STYLE}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Add item to "{title}"', { title: wishlist.title })}
+                    onPress={() => onOpenSheet({ type: "addItem", wishlist })}
+                    hitSlop={4}
+                    className="size-10 items-center justify-center"
+                  >
+                    <Icon as={Plus} className="size-5 text-brand" />
+                  </Pressable>
+                </GlassView>
+              ) : (
+                <AnimatedPressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Add item to "{title}"', { title: wishlist.title })}
+                  onPress={() => onOpenSheet({ type: "addItem", wishlist })}
+                  hitSlop={4}
+                  className="size-10 items-center justify-center rounded-full bg-brand-lighter active:bg-brand-alpha-12"
+                >
+                  <Icon as={Plus} className="size-5 text-brand" />
+                </AnimatedPressable>
+              )}
+            </View>
+          ) : null}
         </View>
         {showMenu ? (
           <DropdownMenuTrigger asChild>
             <AnimatedPressable
-              ref={menuPreview.triggerRef}
+              ref={menuTriggerRef}
               pointerEvents="none"
+              // Only anchors the long-press menu: nothing for a screen reader to land on.
+              accessible={false}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
               className="absolute inset-0 opacity-0"
             />
           </DropdownMenuTrigger>
         ) : null}
-        <DropdownMenuContent backdrop="blur" preview={menuPreview.preview} sideOffset={10}>
+        <DropdownMenuContent backdrop="blur" preview={menuPreview} sideOffset={10}>
           {canEdit ? (
             <DropdownMenuItem
               layout="action"
+              textValue={t("Edit")}
               onPress={() => onOpenSheet({ type: "edit", wishlist })}
             >
               <Text className="flex-1">{t("Edit")}</Text>
@@ -552,6 +664,7 @@ function WishlistCard({
             <DropdownMenuItem
               layout="action"
               variant="destructive"
+              textValue={t("Delete")}
               onPress={() => onOpenSheet({ type: "delete", wishlist })}
             >
               <Text className="flex-1">{t("Delete")}</Text>

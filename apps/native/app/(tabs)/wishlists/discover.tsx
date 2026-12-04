@@ -9,14 +9,17 @@ import { DiscoverItemDetailSheet } from "@/components/discover/sheets/discover-i
 import { UpcomingEventsCard } from "@/components/discover/upcoming-events-card";
 import { InlineState } from "@/components/shared/inline-state";
 import { FloatingBackButton } from "@/components/ui/floating-back-button";
+import { useScrollChrome } from "@/hooks/use-scroll-chrome";
 import { PinnedListHeader, usePinnedListHeaderPadding } from "@/components/ui/pinned-list-header";
 import {
   ITEM_FILTER_PANEL_HEIGHT,
   SlideOutFilterPanel,
+  SlideOutSpacer,
+  useSlideOutPanel,
 } from "@/components/ui/slide-out-filter-panel";
 import { StyledFlashList } from "@/components/ui/styled-flash-list";
 import { useUserGuideTargetRegistration } from "@/components/user-guide/user-guide-provider";
-import { useContentLayout, useTabBarContentPadding } from "@/lib/layout";
+import { chunkRows, useContentLayout, useFloatingBackButtonContentPadding } from "@/lib/layout";
 import { useDiscoverFeed } from "@/hooks/use-discover-feed";
 import { useToggleItemBought, useToggleItemReservation } from "@/hooks/use-items";
 import {
@@ -25,18 +28,32 @@ import {
   updateItemIfSelected,
 } from "@/lib/items";
 import { useAuth } from "@/providers/auth-provider";
-import type { DiscoverSection as DiscoverSectionType } from "@wishlist/backend/types/discover";
+import type {
+  DiscoverSection as DiscoverSectionType,
+  ReservedItem,
+} from "@wishlist/backend/types/discover";
 import type { Item } from "@wishlist/backend/types/item";
 import { Stack } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { View } from "react-native";
+import { type TextInput, View } from "react-native";
+import { resetFilters } from "@/lib/reset-filters";
 import { CardGridSkeleton } from "@/components/ui/list-skeletons";
 
 type DiscoverRow =
   | DiscoverSectionType
   | { id: "discover-intro"; type: "discover-intro" }
-  | { id: "reserved-grid"; type: "reserved-grid" };
+  | { id: string; type: "reserved-item"; sources: ReservedItem[] };
+
+const DISCOVER_INTRO_ROW = { id: "discover-intro", type: "discover-intro" } as const;
+
+function getRowType(row: DiscoverRow) {
+  return "type" in row ? row.type : "discover-section";
+}
+
+function getRowKey(row: DiscoverRow) {
+  return row.id;
+}
 
 type SelectedDiscoverItem = {
   item: Item;
@@ -47,13 +64,22 @@ export default function DiscoverScreen() {
   const t = useGT();
   const { user } = useAuth();
   const feed = useDiscoverFeed();
+  const searchInputRef = React.useRef<TextInput>(null);
+  const priceMinInputRef = React.useRef<TextInput>(null);
+  const priceMaxInputRef = React.useRef<TextInput>(null);
   const toggleReservation = useToggleItemReservation();
   const toggleBought = useToggleItemBought();
-  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const {
+    open: filtersOpen,
+    setOpen: setFiltersOpen,
+    progress: filtersProgress,
+    height: filtersHeight,
+  } = useSlideOutPanel(false, ITEM_FILTER_PANEL_HEIGHT);
   const [selection, setSelection] = React.useState<SelectedDiscoverItem | null>(null);
-  const { requestMeasure } = useUserGuideTargetRegistration();
+  const { activeTargetId, requestMeasure } = useUserGuideTargetRegistration();
   const { paddingTop, onHeaderLayout } = usePinnedListHeaderPadding();
-  const paddingBottom = useTabBarContentPadding();
+  const paddingBottom = useFloatingBackButtonContentPadding();
+  const { backButtonHidden, onScroll: onChromeScroll } = useScrollChrome();
 
   // Reserved / purchased items scroll down in a grid: one card per row on phones.
   const { contentWidth, contentStyle, gridGap, columns, cardWidth } = useContentLayout({
@@ -120,91 +146,130 @@ export default function DiscoverScreen() {
     });
   }
 
-  function openItem(item: Item, reservedByName?: string | null) {
+  const openItem = React.useCallback((item: Item, reservedByName?: string | null) => {
     setSelection({ item, reservedByName });
-  }
+  }, []);
 
   const rows = React.useMemo<DiscoverRow[]>(() => {
     const contentRows: DiscoverRow[] = feed.sectionTab
       ? feed.activeSections
-      : [{ id: "reserved-grid", type: "reserved-grid" }];
+      : chunkRows(feed.activeItems, columns).map((sources) => ({
+          id: sources.map((source) => source.item_id).join(":"),
+          type: "reserved-item",
+          sources,
+        }));
 
-    return [{ id: "discover-intro", type: "discover-intro" }, ...contentRows];
-  }, [feed.activeSections, feed.sectionTab]);
+    return [DISCOVER_INTRO_ROW, ...contentRows];
+  }, [columns, feed.activeItems, feed.activeSections, feed.sectionTab]);
 
-  function renderRow({ item }: { item: DiscoverRow }) {
-    if ("type" in item && item.type === "discover-intro") {
-      return (
-        <View className="pb-4" style={contentStyle}>
-          <UpcomingEventsCard
-            events={feed.upcomingQuery.data ?? []}
-            isLoading={feed.upcomingQuery.isLoading}
-            isError={feed.upcomingQuery.isError}
-          />
-        </View>
-      );
-    }
+  const upcomingEvents = feed.upcomingQuery.data;
+  const upcomingLoading = feed.upcomingQuery.isLoading;
+  const upcomingError = feed.upcomingQuery.isError;
+  const purchased = feed.tab === "purchased";
+  const currentUserId = user?.id;
+  const listExtraData = React.useMemo(
+    () => ({
+      contentStyle,
+      gridGap,
+      sectionCardWidth,
+      cardWidth,
+      columns,
+      upcomingEvents,
+      upcomingLoading,
+      upcomingError,
+      purchased,
+      currentUserId,
+    }),
+    [
+      contentStyle,
+      gridGap,
+      sectionCardWidth,
+      cardWidth,
+      columns,
+      upcomingEvents,
+      upcomingLoading,
+      upcomingError,
+      purchased,
+      currentUserId,
+    ],
+  );
+  const contentContainerStyle = React.useMemo(
+    () => ({ paddingTop, paddingBottom }),
+    [paddingTop, paddingBottom],
+  );
 
-    if ("type" in item && item.type === "reserved-grid") {
+  const renderRow = React.useCallback(
+    ({ item }: { item: DiscoverRow }) => {
+      if ("type" in item && item.type === "discover-intro") {
+        return (
+          <View className="pb-4" style={contentStyle}>
+            <UpcomingEventsCard
+              events={upcomingEvents ?? []}
+              isLoading={upcomingLoading}
+              isError={upcomingError}
+            />
+          </View>
+        );
+      }
+
+      if ("type" in item && item.type === "reserved-item") {
+        return (
+          <View style={contentStyle}>
+            <ReservedItemsGrid
+              items={item.sources}
+              columns={columns}
+              cardWidth={cardWidth}
+              gridGap={gridGap}
+              currentUserId={currentUserId}
+              purchased={purchased}
+              onOpenItem={openItem}
+            />
+          </View>
+        );
+      }
+
       return (
         <View style={contentStyle}>
-          <ReservedItemsGrid
-            items={feed.activeItems}
-            columns={columns}
-            cardWidth={cardWidth}
+          <DiscoverSection
+            section={item}
+            cardWidth={sectionCardWidth}
             gridGap={gridGap}
-            currentUserId={user?.id}
-            purchased={feed.tab === "purchased"}
+            currentUserId={currentUserId}
+            avatarUrl={item.avatar_url}
             headerAccessory={null}
             onOpenItem={openItem}
           />
         </View>
       );
-    }
-
-    return (
-      <View style={contentStyle}>
-        <DiscoverSection
-          section={item}
-          cardWidth={sectionCardWidth}
-          gridGap={gridGap}
-          currentUserId={user?.id}
-          avatarUrl={item.avatar_url}
-          headerAccessory={null}
-          onOpenItem={openItem}
-        />
-      </View>
-    );
-  }
+    },
+    [
+      cardWidth,
+      columns,
+      contentStyle,
+      currentUserId,
+      gridGap,
+      openItem,
+      purchased,
+      sectionCardWidth,
+      upcomingError,
+      upcomingEvents,
+      upcomingLoading,
+    ],
+  );
 
   return (
     <View className="flex-1 bg-bg">
       <Stack.Screen options={{ title: t("Discover") }} />
-      <PinnedListHeader contentWidth={contentWidth} onLayout={onHeaderLayout}>
-        <View>
-          <View className="flex-row items-center gap-3">
-            <DiscoverFilterActions
-              filtersOpen={filtersOpen}
-              filtersActive={feed.filtersActive}
-              onFiltersOpenChange={setFiltersOpen}
-              onResetFilters={feed.resetFilters}
-            />
-            <View className="min-w-0 flex-1">
-              <DiscoverTabs
-                value={feed.tab}
-                onChange={(value) => {
-                  feed.setTab(value);
-                  setSelection(null);
-                }}
-              />
-            </View>
-          </View>
-          <SlideOutFilterPanel
-            open={filtersOpen}
-            className="pb-1 pt-4"
-            maxHeight={ITEM_FILTER_PANEL_HEIGHT}
-          >
+      <PinnedListHeader
+        contentWidth={contentWidth}
+        onLayout={onHeaderLayout}
+        panel={
+          <SlideOutFilterPanel open={filtersOpen} progress={filtersProgress} height={filtersHeight}>
             <DiscoverFiltersPanel
+              searchInputRef={searchInputRef}
+              priceMinInputRef={priceMinInputRef}
+              priceMaxInputRef={priceMaxInputRef}
+              open={filtersOpen}
               search={feed.search}
               priorityIds={feed.priorityIds}
               priceMin={feed.priceMin}
@@ -217,20 +282,52 @@ export default function DiscoverScreen() {
               onSortChange={feed.setSort}
             />
           </SlideOutFilterPanel>
+        }
+      >
+        <View>
+          <View className="flex-row items-center gap-3">
+            <DiscoverFilterActions
+              filtersOpen={filtersOpen}
+              filtersActive={feed.filtersActive}
+              onFiltersOpenChange={setFiltersOpen}
+              onResetFilters={() =>
+                resetFilters(feed.resetFilters, [
+                  searchInputRef.current,
+                  priceMinInputRef.current,
+                  priceMaxInputRef.current,
+                ])
+              }
+            />
+            <View className="min-w-0 flex-1">
+              <DiscoverTabs
+                value={feed.tab}
+                onChange={(value) => {
+                  feed.setTab(value);
+                  setSelection(null);
+                }}
+              />
+            </View>
+          </View>
         </View>
       </PinnedListHeader>
       <StyledFlashList
+        onRefresh={() => Promise.all([feed.activeQuery.refetch(), feed.upcomingQuery.refetch()])}
+        progressViewOffset={paddingTop}
         data={rows}
         renderItem={renderRow}
-        keyExtractor={(row) => ("type" in row ? row.id : row.id)}
+        keyExtractor={getRowKey}
         className="flex-1"
-        contentContainerStyle={{ paddingTop, paddingBottom }}
-        onScroll={requestMeasure}
+        contentContainerStyle={contentContainerStyle}
+        onScroll={(event) => {
+          onChromeScroll(event);
+          if (activeTargetId && !activeTargetId.startsWith("nav-")) requestMeasure();
+        }}
         scrollEventThrottle={16}
         ItemSeparatorComponent={RowSeparator}
         onEndReached={feed.loadMore}
         isLoadingMore={feed.activeQuery.isFetchingNextPage}
-        getItemType={(row) => ("type" in row ? row.type : "discover-section")}
+        getItemType={getRowType}
+        ListHeaderComponent={<SlideOutSpacer progress={filtersProgress} height={filtersHeight} />}
         ListFooterComponent={
           <View className="gap-4" style={contentStyle}>
             {feed.activeQuery.isLoading ? (
@@ -254,18 +351,9 @@ export default function DiscoverScreen() {
             ) : null}
           </View>
         }
-        extraData={{
-          tab: feed.tab,
-          sectionCardWidth,
-          cardWidth,
-          columns,
-          contentStyle,
-          gridGap,
-          activeItems: feed.activeItems,
-          loading: feed.activeQuery.isLoading,
-        }}
+        extraData={listExtraData}
       />
-      <FloatingBackButton />
+      <FloatingBackButton scrolledAway={backButtonHidden} />
 
       {selection ? (
         <DiscoverItemDetailSheet
@@ -284,9 +372,9 @@ export default function DiscoverScreen() {
 }
 
 function RowSeparator({ leadingItem }: { leadingItem?: DiscoverRow }) {
-  if (leadingItem && "type" in leadingItem) {
+  if (leadingItem && "type" in leadingItem && leadingItem.type === "discover-intro") {
     return null;
   }
 
-  return <View className="h-6" />;
+  return <View className={leadingItem && "type" in leadingItem ? "h-4" : "h-6"} />;
 }

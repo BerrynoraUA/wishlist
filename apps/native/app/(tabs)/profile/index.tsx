@@ -23,6 +23,7 @@ import {
   NAV_TAB_BAR_BACKDROP_OFFSET,
   NAV_TAB_BAR_HEIGHT,
   useHorizontalSafeArea,
+  useTabBarContentPadding,
 } from "@/lib/layout";
 
 const SETTINGS_SECTIONS = [
@@ -65,10 +66,11 @@ export default function ProfileScreen() {
         NAV_TAB_BAR_BACKDROP_OFFSET +
         Math.max(insets.bottom, MIN_BOTTOM_INSET)
       : 0;
+  const iosContentBottomPadding = useTabBarContentPadding(SETTINGS_BOTTOM_SPACING);
   const contentBottomPadding =
     process.env.EXPO_OS === "android"
       ? NAV_TAB_BAR_HEIGHT / 2 + NAV_TAB_BAR_BACKDROP_OFFSET + SETTINGS_BOTTOM_SPACING
-      : insets.bottom + SETTINGS_BOTTOM_SPACING;
+      : iosContentBottomPadding;
 
   function setThemePreference(value: ThemePreference) {
     updateSettings.mutate({ theme: value });
@@ -111,7 +113,7 @@ export default function ProfileScreen() {
   ]);
 
   async function handleSignOut() {
-    await signOut();
+    if (!(await signOut())) return;
     router.replace("/(auth)/sign-in" as never);
   }
 
@@ -132,12 +134,7 @@ export default function ProfileScreen() {
       case "notifications":
         return <NotificationSettings settings={settings} />;
       case "preferences":
-        return (
-          <PreferencesSettings
-            selectedPriorities={settings?.selected_priorities}
-            selectedCurrency={settings?.display_currency ?? "USD"}
-          />
-        );
+        return <PreferencesSettings />;
       case "appearance":
         return (
           <AppearanceSettings

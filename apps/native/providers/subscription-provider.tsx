@@ -1,3 +1,4 @@
+import { hapticError, hapticSuccess } from "@/lib/haptics";
 import { syncSubscription } from "@/api/subscription";
 import { subscriptionKeys, useSubscriptionStatus } from "@/hooks/use-subscription";
 import { configureRevenueCat } from "@/lib/revenuecat";
@@ -109,10 +110,9 @@ async function getProductChangeInfo(
   const customerInfo = await Purchases.getCustomerInfo();
   const activeSubscription = getActiveAndroidSubscription(customerInfo);
 
-  if (
-    !activeSubscription ||
-    getProductId(activeSubscription) === selectedPackage.product.identifier
-  ) {
+  // Play reports both as `subscriptionId:basePlanId`, so compare them whole — stripping the
+  // base plan makes every plan look different and requests a change to the plan already owned.
+  if (!activeSubscription || activeSubscription === selectedPackage.product.identifier) {
     return null;
   }
 
@@ -154,8 +154,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   const activeProductId = useMemo(() => {
     if (!customerInfo) return null;
 
-    const activeSubscription = getActiveAndroidSubscription(customerInfo);
-    return activeSubscription ? getProductId(activeSubscription) : null;
+    return getActiveAndroidSubscription(customerInfo) ?? null;
   }, [customerInfo]);
   const activeEntitlementStore = useMemo(() => {
     const proEntitlement = customerInfo?.entitlements.active[RC_PRO_ENTITLEMENT_ID];
@@ -187,10 +186,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       const configured = Boolean(await configureRevenueCat(user.id));
       setIsConfigured(configured);
 
-      if (!configured) {
-        setError("RevenueCat is not configured for this build.");
-        return;
-      }
+      if (!configured) return;
 
       const info = await Purchases.getCustomerInfo();
       updateCustomerInfo(info);
@@ -237,10 +233,14 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       );
       updateCustomerInfo(result.customerInfo);
       await syncServerStatus();
+      hapticSuccess();
       return true;
     } catch (err) {
       const message = formatError(err);
-      if (message) setError(message);
+      if (message) {
+        hapticError();
+        setError(message);
+      }
       return false;
     } finally {
       setState("idle");
@@ -255,10 +255,14 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       const info = await Purchases.restorePurchases();
       updateCustomerInfo(info);
       await syncServerStatus();
+      hapticSuccess();
       return true;
     } catch (err) {
       const message = formatError(err);
-      if (message) setError(message);
+      if (message) {
+        hapticError();
+        setError(message);
+      }
       return false;
     } finally {
       setState("idle");

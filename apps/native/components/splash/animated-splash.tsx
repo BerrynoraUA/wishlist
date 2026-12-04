@@ -26,9 +26,10 @@ import Animated, {
 
 const IS_ANDROID = process.env.EXPO_OS === "android";
 
-// Keep the OS splash on screen until our identical overlay is rendered,
-// so the native -> JS handoff is invisible. iOS only: on Android the native
-// splash already stays up until the first frame is drawn (which is this
+// Keep the iOS splash on screen until our identical overlay is rendered,
+// so the native -> JS handoff is invisible. Android's native splash uses only
+// the matching background to avoid its circular icon mask; it already stays
+// up until the first frame is drawn (which is this
 // overlay), while preventAutoHideAsync suppresses window drawing entirely
 // and is prone to leaving the app stuck on a gray frozen window
 // (expo/expo#30643, #33762).
@@ -37,10 +38,10 @@ if (!IS_ANDROID) {
 }
 
 // Must match the expo-splash-screen config in app.json exactly (light/dark
-// backgrounds), so the native -> JS handoff is pixel-identical.
+// backgrounds), so the native -> JS handoff keeps the same background.
 const SPLASH_BACKGROUND_LIGHT = "#ffffff";
 const SPLASH_BACKGROUND_DARK = "#000000";
-// splash-mascot.png source canvas. The native splash renders it at imageWidth
+// splash-mascot.png source canvas. The iOS native splash renders it at imageWidth
 // (app.json) and derives height from this aspect ratio, so the overlay must
 // derive its height the same way or the mascot visibly resizes at handoff.
 const MASCOT_SOURCE_WIDTH = 486;
@@ -50,7 +51,7 @@ const MASCOT_VISIBLE_WIDTH = 438;
 // Keep in sync with imageWidth in app.json.
 const ICON_WIDTH = 240;
 const ICON_HEIGHT = ICON_WIDTH * (MASCOT_SOURCE_HEIGHT / MASCOT_SOURCE_WIDTH);
-const ICON_SOURCE = require("@/assets/images/splash-mascot.png");
+const ICON_SOURCE = require("@/assets/images/splash-mascot.webp");
 
 // Safety net in case the image onDisplay event never fires.
 const NATIVE_SPLASH_FALLBACK_MS = 600;
@@ -113,19 +114,6 @@ export function AnimatedSplash({ children }: { children: ReactNode }) {
   const zoomScale =
     (Math.hypot(width, height) / (ICON_WIDTH * (MASCOT_VISIBLE_WIDTH / MASCOT_SOURCE_WIDTH))) * 1.4;
 
-  // Single teardown path: stop every running animation (the pulse loop repeats
-  // forever otherwise), make sure the app content is at rest, then drop the
-  // overlay. Safe to call from any exit — normal reveal or failsafe.
-  const finish = useCallback(() => {
-    cancelAnimation(pulse);
-    cancelAnimation(iconScale);
-    cancelAnimation(iconOpacity);
-    cancelAnimation(backdropOpacity);
-    cancelAnimation(contentScale);
-    contentScale.value = 1;
-    setDone(true);
-  }, [backdropOpacity, contentScale, iconOpacity, iconScale, pulse]);
-
   const nativeSplashHidden = useRef(false);
   const hideNativeSplash = useCallback(() => {
     if (nativeSplashHidden.current) return;
@@ -137,26 +125,44 @@ export function AnimatedSplash({ children }: { children: ReactNode }) {
     // the pulse now would fight the zoom and never get cancelled again.
     if (revealStarted.current) return;
     // Idle heartbeat: a soft breathing pulse while the app boots.
-    pulse.value = withRepeat(
-      withSequence(
-        withTiming(1.06, { duration: 850, easing: Easing.inOut(Easing.quad) }),
-        withTiming(1, { duration: 850, easing: Easing.inOut(Easing.quad) }),
+    pulse.set(
+      withRepeat(
+        withSequence(
+          withTiming(1.06, { duration: 850, easing: Easing.inOut(Easing.quad) }),
+          withTiming(1, { duration: 850, easing: Easing.inOut(Easing.quad) }),
+        ),
+        -1,
       ),
-      -1,
     );
   }, [pulse]);
+
+  // Every exit also hides the native splash: fast boots (especially with reduced
+  // motion) can unmount the image before onDisplay fires.
+  const finish = useCallback(() => {
+    revealStarted.current = true;
+    hideNativeSplash();
+    cancelAnimation(pulse);
+    cancelAnimation(iconScale);
+    cancelAnimation(iconOpacity);
+    cancelAnimation(backdropOpacity);
+    cancelAnimation(contentScale);
+    contentScale.set(1);
+    setDone(true);
+  }, [backdropOpacity, contentScale, hideNativeSplash, iconOpacity, iconScale, pulse]);
 
   const markReady = useCallback(() => setRevealRequested(true), []);
 
   useEffect(() => {
+    if (done) return;
     const timeout = setTimeout(hideNativeSplash, NATIVE_SPLASH_FALLBACK_MS);
     return () => clearTimeout(timeout);
-  }, [hideNativeSplash]);
+  }, [done, hideNativeSplash]);
 
   useEffect(() => {
+    if (done) return;
     const timeout = setTimeout(finish, OVERLAY_FAILSAFE_MS);
     return () => clearTimeout(timeout);
-  }, [finish]);
+  }, [done, finish]);
 
   useEffect(() => {
     if (!revealRequested || revealStarted.current) return;
@@ -172,29 +178,31 @@ export function AnimatedSplash({ children }: { children: ReactNode }) {
     }
 
     cancelAnimation(pulse);
-    pulse.value = withTiming(1, { duration: 100 });
+    pulse.set(withTiming(1, { duration: 100, easing: Easing.inOut(Easing.quad) }));
 
     // Anticipation squash, then zoom straight through the viewer. Timings are tuned so
     // the backdrop — whose callback ends the whole sequence — lands at ~420ms.
-    iconScale.value = withSequence(
-      withTiming(0.86, { duration: 130, easing: Easing.bezier(0.3, 0, 0.6, 1) }),
-      withTiming(zoomScale, { duration: 300, easing: Easing.bezier(0.7, 0, 0.84, 0) }),
+    iconScale.set(
+      withSequence(
+        withTiming(0.86, { duration: 130, easing: Easing.bezier(0.3, 0, 0.6, 1) }),
+        withTiming(zoomScale, { duration: 300, easing: Easing.bezier(0.7, 0, 0.84, 0) }),
+      ),
     );
-    iconOpacity.value = withDelay(
-      300,
-      withTiming(0, { duration: 160, easing: Easing.out(Easing.quad) }),
+    iconOpacity.set(
+      withDelay(300, withTiming(0, { duration: 160, easing: Easing.out(Easing.quad) })),
     );
-    backdropOpacity.value = withDelay(
-      160,
-      withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) }, (finished) => {
-        if (finished) runOnJS(finish)();
-      }),
+    backdropOpacity.set(
+      withDelay(
+        160,
+        withTiming(0, { duration: 260, easing: Easing.out(Easing.cubic) }, (finished) => {
+          if (finished) runOnJS(finish)();
+        }),
+      ),
     );
     // The page underneath settles from a slight over-scale, like an app launch.
     if (!IS_ANDROID) {
-      contentScale.value = withDelay(
-        140,
-        withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) }),
+      contentScale.set(
+        withDelay(140, withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) })),
       );
     }
   }, [
@@ -210,16 +218,16 @@ export function AnimatedSplash({ children }: { children: ReactNode }) {
   ]);
 
   const contentStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: contentScale.value }],
+    transform: [{ scale: contentScale.get() }],
   }));
 
   const backdropStyle = useAnimatedStyle(() => ({
-    opacity: backdropOpacity.value,
+    opacity: backdropOpacity.get(),
   }));
 
   const iconStyle = useAnimatedStyle(() => ({
-    opacity: iconOpacity.value,
-    transform: [{ scale: iconScale.value * pulse.value }],
+    opacity: iconOpacity.get(),
+    transform: [{ scale: iconScale.get() * pulse.get() }],
   }));
 
   const appReady = useMemo(() => ({ markReady, ready: done }), [markReady, done]);

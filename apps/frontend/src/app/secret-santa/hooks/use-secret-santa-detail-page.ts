@@ -83,6 +83,9 @@ export function useSecretSantaDetailPage(eventId: string) {
   const participants = data?.participants ?? [];
   const pendingInvites = data?.pending_invites ?? [];
   const totalPeople = participants.length + pendingInvites.length;
+  // Participants can leave until the draw; the owner deletes the event instead.
+  const canLeave =
+    !isOwner && !isStarted && participants.some((person) => person.id === currentUserId);
   const canLaunch =
     pendingInvites.length === 0 && participants.length >= MIN_PARTICIPANTS_TO_LAUNCH;
 
@@ -106,5 +109,6 @@ export function useSecretSantaDetailPage(eventId: string) {
     setDeleteOpen,
     copied,
     handleCopyLink,
+    canLeave,
   };
 }

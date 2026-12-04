@@ -1,3 +1,5 @@
+import { hapticError, hapticSelection } from "@/lib/haptics";
+import type { FlashListRef } from "@shopify/flash-list";
 import { AnimatedPressable } from "@/components/ui/animated-pressable";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BottomSheet, BottomSheetHeader, type BottomSheetRef } from "@/components/ui/bottom-sheet";
@@ -156,9 +158,16 @@ export function PeoplePickerField({
   );
 }
 
-function PeoplePickerSheet({
+/**
+ * The picker sheet on its own, for flows where picking people is the whole task. With
+ * `onConfirm` the confirm button runs that action (e.g. sending invites) and closes the
+ * sheet once it succeeds, instead of handing the selection back to a host form.
+ */
+export function PeoplePickerSheet({
   title,
   onClose,
+  confirmLabel,
+  onConfirm,
   items,
   selected,
   onChange,
@@ -175,9 +184,17 @@ function PeoplePickerSheet({
   errorLabel,
   isFetchingMore = false,
   onEndReached,
-}: PeoplePickerSource & { title: string; onClose: () => void }) {
+}: PeoplePickerSource & {
+  title: string;
+  onClose: () => void;
+  confirmLabel?: string;
+  onConfirm?: (selected: PeoplePickerItem[]) => Promise<void>;
+}) {
   const t = useGT();
+  const [confirmPending, setConfirmPending] = React.useState(false);
+  const [confirmError, setConfirmError] = React.useState<string | null>(null);
   const sheetRef = React.useRef<BottomSheetRef>(null);
+  const sheetScrollRef = React.useRef<FlashListRef<PeoplePickerItem>>(null);
   const searchInputRef = React.useRef<TextInput>(null);
   // Edited as a draft so Cancel — and a swipe-down, which is the same gesture — leaves
   // the host form exactly as it was.
@@ -194,7 +211,7 @@ function PeoplePickerSheet({
     hasDraftSelection ? 0 : COLLAPSED_FOOTER_SURFACE_OFFSET,
   );
   const footerSurfaceStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: footerSurfaceOffset.value }],
+    transform: [{ translateY: footerSurfaceOffset.get() }],
   }));
 
   React.useEffect(() => {
@@ -205,9 +222,9 @@ function PeoplePickerSheet({
 
   React.useEffect(() => {
     const nextOffset = hasDraftSelection ? 0 : COLLAPSED_FOOTER_SURFACE_OFFSET;
-    footerSurfaceOffset.value = reduceMotion
-      ? nextOffset
-      : withTiming(nextOffset, { duration: motionDuration.normal });
+    footerSurfaceOffset.set(
+      reduceMotion ? nextOffset : withTiming(nextOffset, { duration: motionDuration.normal }),
+    );
   }, [footerSurfaceOffset, hasDraftSelection, reduceMotion]);
 
   React.useEffect(() => {
@@ -230,7 +247,27 @@ function PeoplePickerSheet({
     void sheetRef.current?.dismiss();
   }
 
+  async function confirm() {
+    if (!onConfirm) {
+      commit(draft);
+      return;
+    }
+
+    setConfirmPending(true);
+    setConfirmError(null);
+    try {
+      await onConfirm(draft);
+      void sheetRef.current?.dismiss();
+    } catch (error) {
+      hapticError();
+      setConfirmError(error instanceof Error ? error.message : t("Something went wrong."));
+    } finally {
+      setConfirmPending(false);
+    }
+  }
+
   function toggle(item: PeoplePickerItem) {
+    if (!single || !draftIds.has(item.id)) hapticSelection();
     // A single-select picker has nothing left to confirm once a row is tapped.
     if (single) {
       commit([item]);
@@ -264,14 +301,9 @@ function PeoplePickerSheet({
   return (
     <BottomSheet
       ref={sheetRef}
-      scrollable
-      // Single detent: this sheet exists to be full screen, and `auto` cannot be combined
-      // with `scrollable` anyway.
+      scrollableRef={sheetScrollRef}
       detents={[0.94]}
       scrollableOptions={{ keyboardScrollOffset: 16 }}
-      dismissKeyboardOnTouch={false}
-      // Focusing on present rather than with `autoFocus`, which TrueSheet does not
-      // support inside a sheet.
       onDidPresent={autoFocusSearch ? () => searchInputRef.current?.focus() : undefined}
       onDidDismiss={onClose}
       header={
@@ -284,6 +316,7 @@ function PeoplePickerSheet({
                 size="sm"
                 accessibilityLabel={t("Clear selection")}
                 onPress={() => setDraft([])}
+                hitSlop={8}
                 className="h-8 rounded-full px-2"
               >
                 <Text className="text-xs font-bold text-brand">
@@ -300,7 +333,7 @@ function PeoplePickerSheet({
         // the search field and the actions all stay reachable while typing.
         // Its measured height stays fixed while only the surface moves; this avoids the
         // native footer resize that otherwise makes the pinned controls jitter.
-        <View className="relative w-full gap-3 overflow-hidden px-5 pb-3 pt-3">
+        <View className="relative w-full gap-3 overflow-hidden px-5 pt-3">
           <Animated.View
             pointerEvents="none"
             className="absolute inset-0 border-t border-border-subtle bg-bg-elevated"
@@ -333,6 +366,7 @@ function PeoplePickerSheet({
                 size="icon"
                 accessibilityLabel={t("Clear search")}
                 onPress={() => onQueryChange("")}
+                hitSlop={6}
                 className="size-9 shrink-0 rounded-full"
               >
                 <Icon as={X} className="size-4 text-destructive" />
@@ -340,22 +374,33 @@ function PeoplePickerSheet({
             ) : null}
           </View>
 
+          {confirmError ? (
+            <Text className="text-sm font-semibold text-destructive">{confirmError}</Text>
+          ) : null}
+
           <View className="flex-row items-stretch gap-2">
             <Button
               className="min-w-0 flex-1"
               variant="outline"
+              disabled={confirmPending}
               onPress={() => void sheetRef.current?.dismiss()}
             >
               <Text>{t("Cancel")}</Text>
             </Button>
-            <Button className="min-w-0 flex-1" onPress={() => commit(draft)}>
-              <Text>{t("Done")}</Text>
+            <Button
+              className="min-w-0 flex-1"
+              disabled={confirmPending || (Boolean(onConfirm) && draft.length === 0)}
+              onPress={() => void confirm()}
+            >
+              {confirmPending ? <ActivityIndicator colorClassName="accent-white" /> : null}
+              <Text>{confirmLabel ?? t("Done")}</Text>
             </Button>
           </View>
         </View>
       }
     >
       <StyledFlashList
+        listRef={sheetScrollRef}
         data={showsResults ? visibleItems : []}
         renderItem={({ item }) => (
           <PersonRow item={item} selected={draftIds.has(item.id)} onPress={() => toggle(item)} />
@@ -551,7 +596,7 @@ function PickerStatus({ label, tone }: { label: string; tone?: "destructive" }) 
   return (
     <Text
       className={cn(
-        "rounded-xl bg-bg-muted p-3 text-sm font-semibold",
+        "px-1 py-1 text-center text-sm font-medium",
         tone === "destructive" ? "text-destructive" : "text-text-muted",
       )}
     >

@@ -15,6 +15,9 @@
 // the whole route tree had already been pulled in. Here execution order is the point.
 
 require("./polyfills/gtIntlPolyfills");
+// Supabase PKCE needs secure randomness and SHA-256 before auth starts.
+require("./polyfills/crypto");
+require("./lib/i18n");
 
 // Start restoring the session now rather than waiting for `AuthProvider`'s effect, which
 // only runs once the whole provider chain has rendered. The keychain read — and any token
@@ -22,7 +25,7 @@ require("./polyfills/gtIntlPolyfills");
 // following it, which matters because `AuthGate` blocks the route tree until it resolves.
 //
 // This does not replace `onAuthStateChange` in the provider: supabase-js dedupes against
-// its internal `_initialize()` promise and the configured `processLock`, so
+// its internal initialization promise and in-flight token refresh, so
 // `INITIAL_SESSION` still fires there as usual. This only starts the clock earlier.
 const { supabase } = require("@wishlist/backend/supabase/native");
 

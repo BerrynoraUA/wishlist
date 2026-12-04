@@ -10,6 +10,9 @@
     },
     "development": {
       "extends": "base",
+      "env": {
+        "APP_VARIANT": "development"
+      },
       "developmentClient": true,
       "distribution": "internal",
       "channel": "development",
@@ -20,6 +23,9 @@
     },
     "staging": {
       "extends": "base",
+      "env": {
+        "APP_VARIANT": "staging"
+      },
       "distribution": "store",
       "channel": "staging",
       "environment": "preview",
@@ -53,6 +59,7 @@
       },
       "ios": {
         "ascAppId": "6792105704",
+        "appleTeamId": "U538D62BBJ",
         "metadataPath": "store.config.js"
       }
     },
@@ -62,7 +69,8 @@
         "releaseStatus": "completed"
       },
       "ios": {
-        "ascAppId": "6792105704"
+        "ascAppId": "6792105704",
+        "appleTeamId": "U538D62BBJ"
       }
     },
     "beta": {
@@ -71,7 +79,8 @@
         "releaseStatus": "completed"
       },
       "ios": {
-        "ascAppId": "6792105704"
+        "ascAppId": "6792105704",
+        "appleTeamId": "U538D62BBJ"
       }
     }
   }

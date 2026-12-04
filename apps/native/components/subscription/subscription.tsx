@@ -4,6 +4,7 @@ import { Text } from "@/components/ui/text";
 import { openLegalPage } from "@/lib/legal-links";
 import { cn } from "@/lib/utils";
 import { useSubscriptionManager } from "@/providers/subscription-provider";
+import { hapticSelection } from "@/lib/haptics";
 import { useGT } from "gt-react-native";
 import { Check, X } from "lucide-react-native";
 import React from "react";
@@ -12,18 +13,9 @@ import { PACKAGE_TYPE, type PurchasesPackage } from "react-native-purchases";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHorizontalSafeArea } from "@/lib/layout";
 import type { TranslateFn } from "@/lib/translate-fn";
+import { getDateTimeFormat } from "@/lib/intl";
 
 const background = require("@/assets/images/subscription-premium-bg.jpg");
-
-// Every bullet must be a feature that actually ships — advertising an absent one is an
-// App Store 2.3.1 rejection. Cross-check against docs/premium-features.md, which derives
-// the Free/Pro matrix from the code rather than from marketing copy.
-const PREMIUM_FEATURES = [
-  "Unlimited lists & items",
-  "Collaborator access",
-  "Secret Santa exclusions",
-  "Custom colors & priorities",
-] as const;
 
 function getPlanName(plan: PurchasesPackage, t: TranslateFn) {
   switch (plan.packageType) {
@@ -154,6 +146,15 @@ export function Subscription({
   const t = useGT();
   const insets = useSafeAreaInsets();
   const horizontal = useHorizontalSafeArea();
+  // Every bullet must be a feature that actually ships — advertising an absent one is an
+  // App Store 2.3.1 rejection. Cross-check against docs/premium-features.md, which derives
+  // the Free/Pro matrix from the code rather than from marketing copy.
+  const premiumFeatures = [
+    t("Unlimited lists & items"),
+    t("Collaborator access"),
+    t("Secret Santa exclusions"),
+    t("Custom colors & priorities"),
+  ];
   const {
     packages,
     selectedPackage,
@@ -180,10 +181,11 @@ export function Subscription({
   const hasMobileSubscription = Boolean(activeProductId);
   const isCurrentSelection =
     Boolean(activeProductId) && activeProductId === selectedPackage?.product.identifier;
+  const storeUnavailable = !isLoading && (!isConfigured || packages.length === 0);
   const isPurchaseDisabled =
     !isConfigured || !selectedPackage || isCurrentSelection || hasExternalSubscription || isBusy;
   const renewalLabel = expiresAt
-    ? new Intl.DateTimeFormat(undefined, {
+    ? getDateTimeFormat(undefined, {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -220,15 +222,15 @@ export function Subscription({
             className="flex-row items-center justify-between px-6"
             style={{ paddingTop: insets.top + 24 }}
           >
-            <Pressable
-              disabled={!isConfigured || isBusy}
-              hitSlop={12}
-              onPress={() => void handleRestore()}
-            >
-              <Text className="text-sm font-medium text-white/70">
-                {isRestoring ? t("Restoring purchases...") : t("Restore purchases")}
-              </Text>
-            </Pressable>
+            {isConfigured ? (
+              <Pressable disabled={isBusy} hitSlop={12} onPress={() => void handleRestore()}>
+                <Text className="text-sm font-medium text-white/70">
+                  {isRestoring ? t("Restoring purchases...") : t("Restore purchases")}
+                </Text>
+              </Pressable>
+            ) : (
+              <View />
+            )}
             {onClose ? (
               <Pressable
                 accessibilityLabel={t("Close")}
@@ -245,19 +247,17 @@ export function Subscription({
 
           <View className="gap-5 px-6">
             <View className="gap-2">
-              <Text className="text-3xl font-bold tracking-tight text-white">
-                {t("Wishlane Pro")}
-              </Text>
+              <Text className="text-3xl font-bold text-white">{t("Wishlane Pro")}</Text>
               <Text className="text-base text-white/75">
                 {t("More room, smarter lists, and better sharing.")}
               </Text>
             </View>
 
             <View className="flex-row flex-wrap gap-y-2">
-              {PREMIUM_FEATURES.map((feature) => (
+              {premiumFeatures.map((feature) => (
                 <View className="w-1/2 flex-row items-center gap-2" key={feature}>
                   <Icon as={Check} className="size-4 text-white/80" strokeWidth={3} />
-                  <Text className="text-xs font-medium text-white/80">{t(feature)}</Text>
+                  <Text className="text-xs font-medium text-white/80">{feature}</Text>
                 </View>
               ))}
             </View>
@@ -267,40 +267,34 @@ export function Subscription({
                 <ActivityIndicator accessibilityLabel={t("Loading plans")} size="large" />
               ) : null}
 
-              {!isLoading && !isConfigured ? (
+              {storeUnavailable ? (
                 <View className="gap-2 rounded-xl border border-white/15 bg-black/35 p-4">
                   <Text className="font-semibold text-white">{t("Pro plans unavailable")}</Text>
-                  <Text selectable className="text-sm leading-5 text-white/70">
-                    {error ??
-                      t("Add the RevenueCat public SDK key for this platform to load Pro plans.")}
+                  <Text className="text-sm leading-5 text-white/70">
+                    {t("Purchases aren't available right now. Please try again later.")}
                   </Text>
                 </View>
               ) : null}
 
-              {isConfigured && !isLoading && packages.length === 0 ? (
-                <View className="gap-2 rounded-xl border border-white/15 bg-black/35 p-4">
-                  <Text className="font-semibold text-white">{t("No plans found")}</Text>
-                  <Text selectable className="text-sm leading-5 text-white/70">
-                    {t("Add products to the current RevenueCat offering to display them here.")}
-                  </Text>
-                </View>
-              ) : null}
+              {isConfigured &&
+                packages.map((plan) => {
+                  const isSelected = selectedPackageId === plan.identifier;
+                  const isCurrent = activeProductId === plan.product.identifier;
 
-              {packages.map((plan) => {
-                const isSelected = selectedPackageId === plan.identifier;
-                const isCurrent = activeProductId === plan.product.identifier;
-
-                return (
-                  <PlanOption
-                    key={plan.identifier}
-                    plan={plan}
-                    isSelected={isSelected}
-                    isCurrent={isCurrent}
-                    savingsBadge={getSavingsBadge(plan, packages, t)}
-                    onPress={() => selectPackage(plan.identifier)}
-                  />
-                );
-              })}
+                  return (
+                    <PlanOption
+                      key={plan.identifier}
+                      plan={plan}
+                      isSelected={isSelected}
+                      isCurrent={isCurrent}
+                      savingsBadge={getSavingsBadge(plan, packages, t)}
+                      onPress={() => {
+                        if (!isSelected) hapticSelection();
+                        selectPackage(plan.identifier);
+                      }}
+                    />
+                  );
+                })}
             </View>
 
             {hasExternalSubscription ? (
@@ -326,26 +320,33 @@ export function Subscription({
             ) : null}
 
             <View className="gap-3">
-              <Button
-                size="lg"
-                className="h-14 rounded-xl bg-white active:bg-white/90"
-                disabled={isPurchaseDisabled}
-                onPress={() => void handlePurchase()}
-              >
-                {isBusy ? <ActivityIndicator color="black" /> : null}
-                <Text className="text-black">
-                  {isPurchasing
-                    ? t("Completing purchase...")
-                    : hasExternalSubscription
-                      ? t("Subscription active")
-                      : isPro
-                        ? t("Switch plan")
-                        : t("Continue")}
-                </Text>
-              </Button>
+              {!storeUnavailable ? (
+                <Button
+                  size="lg"
+                  className="h-14 rounded-xl bg-white active:bg-white/90"
+                  disabled={isPurchaseDisabled}
+                  onPress={() => void handlePurchase()}
+                >
+                  {isBusy ? <ActivityIndicator color="black" /> : null}
+                  <Text className="text-black">
+                    {isPurchasing
+                      ? t("Completing purchase...")
+                      : hasExternalSubscription
+                        ? t("Subscription active")
+                        : isPro
+                          ? t("Switch plan")
+                          : t("Continue")}
+                  </Text>
+                </Button>
+              ) : null}
 
               {hasMobileSubscription || (isPro && hasManageableSubscription) ? (
-                <Pressable className="py-2" disabled={isBusy} onPress={() => void openManagement()}>
+                <Pressable
+                  hitSlop={8}
+                  className="py-2"
+                  disabled={isBusy}
+                  onPress={() => void openManagement()}
+                >
                   <Text className="text-center text-sm font-medium text-red-300">
                     {t("Manage subscription")}
                   </Text>

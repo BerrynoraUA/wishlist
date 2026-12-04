@@ -8,6 +8,9 @@ import sharp from "sharp";
 import {
   parseShowcaseRequest,
   SHOWCASE_CONTROL_PORT,
+  SHOWCASE_ITEM_LINK_URL,
+  SHOWCASE_SCRAPED_PRODUCT,
+  SHOWCASE_SHOP_PAGE_PATH,
   type ShowcasePage,
   type ShowcaseRequest,
 } from "../../packages/backend/supabase/showcase/constants.ts";
@@ -24,6 +27,13 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
 };
 
 export interface ShowcaseControlServer {
+  /**
+   * Hand the channel to the launch this capture is about to make. Devices captured
+   * earlier stay booted with their app still polling, so without this the device the
+   * runner has finished with answers for the next one and the capture photographs a
+   * screen that is still booting.
+   */
+  beginDevice(): void;
   /** Ask the app to navigate to a scene and forget any previous readiness. */
   requestScene(scene: ShowcasePage): void;
   /** Resolves once the app reports that scene is rendered and idle. */
@@ -135,9 +145,74 @@ export async function renderShowcaseAvatar(
   return await sharp(Buffer.from(svg)).png().toBuffer();
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(
+    /[&<>"']/gu,
+    (character) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ??
+      character,
+  );
+}
+
+/**
+ * The product page the `share` scene shares from. It stands in for any shop, so it
+ * carries no retailer's branding — only the product the next scene fills in, priced the
+ * same. Tapping anywhere opens the browser's share sheet on the product link, which is
+ * the real system sheet with the real Wishlane target in it.
+ *
+ * Only its top is ever photographed, above the sheet. The browser toolbar would show the
+ * loopback address there, so the page snaps its gallery to the top of the viewport after
+ * one scroll — which is also what makes Chrome collapse the toolbar.
+ */
+export function buildShowcaseShopPage(): string {
+  const product = SHOWCASE_SCRAPED_PRODUCT;
+  const share = JSON.stringify({ title: product.title, url: SHOWCASE_ITEM_LINK_URL });
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(product.title)}</title>
+<style>
+  html { scroll-snap-type: y mandatory; }
+  body { margin: 0; font-family: Roboto, system-ui, sans-serif; color: #141414; background: #fff; }
+  .top { scroll-snap-align: start; height: 260px; padding: 18px 20px; box-sizing: border-box; }
+  .bar { display: flex; align-items: center; justify-content: space-between; font-size: 22px; }
+  .search { margin-top: 22px; height: 46px; border-radius: 23px; background: #f1f1f3; }
+  .crumbs { margin-top: 26px; font-size: 14px; color: #6b6b72; }
+  .gallery { scroll-snap-align: start; background: #f4f4f6; }
+  .gallery img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; mix-blend-mode: multiply; }
+  .info { padding: 20px; }
+  h1 { font-size: 24px; line-height: 1.25; margin: 0 0 8px; }
+  .price { font-size: 26px; font-weight: 800; margin: 14px 0; }
+  .buy { background: #141414; color: #fff; border-radius: 28px; padding: 17px; text-align: center; font-weight: 700; }
+  .rest { height: 1400px; }
+</style>
+</head>
+<body>
+<section class="top">
+  <div class="bar"><span>&#9776;</span><span>&#128717;</span></div>
+  <div class="search"></div>
+  <div class="crumbs">Audio &#8250; Headphones</div>
+</section>
+<section class="gallery"><img alt="" src="${escapeHtml(new URL(product.image).pathname)}"></section>
+<section class="info">
+  <h1>${escapeHtml(product.title)}</h1>
+  <div>${escapeHtml(product.description)}</div>
+  <div class="price">$${escapeHtml(product.price)}</div>
+  <div class="buy">Add to cart</div>
+</section>
+<div class="rest"></div>
+<script>
+  document.addEventListener("click", () => navigator.share(${share}).catch(() => {}));
+</script>
+</body>
+</html>`;
+}
+
 /**
  * Hands a scene to the app, reads readiness back, and serves the fixture imagery the
- * showcase rows point at. An HTTP channel needs no native code and behaves identically
+ * showcase rows point at, plus the product page the `share` scene opens. An HTTP channel needs no native code and behaves identically
  * on the iOS Simulator (shared loopback) and the Android emulator (`adb reverse`).
  */
 export async function startShowcaseControlServer(
@@ -147,11 +222,25 @@ export async function startShowcaseControlServer(
   let nextRequestId = Date.now();
   let requested: ShowcaseRequest | null = null;
   let readyId: number | null = null;
+  let activeClient: string | null = null;
+  const seenClients = new Set<string>();
+
+  /**
+   * The first client id the server has never seen takes the channel. The runner
+   * restarts the app for every capture, so an unknown id is always the launch it is
+   * waiting on, while an id already on file belongs to a device it has finished with.
+   */
+  const noteClient = (client: string | null): void => {
+    if (!client || seenClients.has(client)) return;
+    seenClients.add(client);
+    activeClient = client;
+  };
 
   const server = NodeHttp.createServer((request, response) => {
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
 
     if (request.method === "GET" && url.pathname === "/scene") {
+      noteClient(url.searchParams.get("client"));
       response.writeHead(200, { "content-type": "application/json" });
       response.end(JSON.stringify(requested));
       return;
@@ -161,14 +250,28 @@ export async function startShowcaseControlServer(
       request.on("data", (chunk) => (body += String(chunk)));
       request.on("end", () => {
         try {
-          const report = parseShowcaseRequest(JSON.parse(body));
-          if (report && report.id === requested?.id) readyId = report.id;
+          const payload: unknown = JSON.parse(body);
+          const client =
+            typeof (payload as { client?: unknown } | null)?.client === "string"
+              ? (payload as { client: string }).client
+              : null;
+          noteClient(client);
+          const report = parseShowcaseRequest(payload);
+          // Only the app this capture launched may answer, and only for the current request.
+          if (client !== null && client === activeClient && report && report.id === requested?.id) {
+            readyId = report.id;
+          }
         } catch {
           // A malformed report just leaves the scene un-ready until the app retries.
         }
         response.writeHead(200, { "content-type": "application/json" });
         response.end(JSON.stringify({ ok: true }));
       });
+      return;
+    }
+    if (request.method === "GET" && url.pathname === SHOWCASE_SHOP_PAGE_PATH) {
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      response.end(buildShowcaseShopPage());
       return;
     }
     if (request.method === "GET" && url.pathname.startsWith("/avatars/")) {
@@ -212,6 +315,10 @@ export async function startShowcaseControlServer(
   });
 
   return {
+    beginDevice() {
+      activeClient = null;
+      readyId = null;
+    },
     requestScene(scene) {
       requested = { scene, id: nextRequestId++ };
       readyId = null;
@@ -222,9 +329,16 @@ export async function startShowcaseControlServer(
         if (requested?.scene === scene && readyId === requested.id) return;
         await new Promise((resolve) => setTimeout(resolve, 250));
       }
-      throw new Error(`Showcase scene '${scene}' did not report ready within ${timeoutMs}ms.`);
+      throw new Error(
+        `Showcase scene '${scene}' did not report ready within ${timeoutMs}ms${
+          activeClient ? "" : " — no app claimed the control channel"
+        }.`,
+      );
     },
     async close() {
+      // The app polls over keep-alive, so a device left running would otherwise hold
+      // the server open and the runner would never exit.
+      server.closeAllConnections();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     },
   };

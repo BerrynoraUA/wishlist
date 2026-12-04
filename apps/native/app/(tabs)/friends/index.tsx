@@ -4,7 +4,9 @@ import { BlockedUserCard } from "@/components/friends/blocked-user-card";
 import { FriendsTabs, type FriendsTab } from "@/components/friends/friends-tabs";
 import { OutgoingRequestCard } from "@/components/friends/outgoing-request-card";
 import { RequestCard } from "@/components/friends/request-card";
+import { FriendGroupDetailsSheet } from "@/components/friends/sheets/friend-group-details-sheet";
 import { FriendGroupSheet } from "@/components/friends/sheets/friend-group-sheet";
+import { FriendInviteSheet } from "@/components/friends/sheets/friend-invite-sheet";
 import { InlineState } from "@/components/shared/inline-state";
 import { BottomSheet, BottomSheetHeader, type BottomSheetRef } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
@@ -29,20 +31,24 @@ import {
   useUpdateFriendGroup,
 } from "@/hooks/use-friends";
 import { useInfiniteListData } from "@/hooks/use-infinite-page";
+import { FRIENDS_PAGE_SIZE } from "@/lib/friend-query-keys";
 import { chunkRows, useContentLayout, useTabBarContentPadding } from "@/lib/layout";
+import { AnimatedListCard, useListCardRemoval } from "@/lib/card-motion";
 import type {
   BlockedUser,
   FriendGroup,
   FriendRequestWithDetails,
   FriendWithDetails,
 } from "@wishlist/backend/types/friends";
-import { Stack, useRouter } from "expo-router";
+import type { FlashListRef } from "@shopify/flash-list";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { ActivityIndicator, View } from "react-native";
 import { ListRowsSkeleton } from "@/components/ui/list-skeletons";
 
 type SheetState =
+  | { type: "groupDetails"; group: FriendGroup }
   | { type: "group"; group: FriendGroup }
   | { type: "removeFriend"; friendId: string }
   | { type: "blockUser"; userId: string }
@@ -52,7 +58,14 @@ type SheetState =
 
 type FriendEntry = FriendWithDetails | FriendGroup | FriendRequestWithDetails | BlockedUser;
 type FriendsRow = FriendEntry[];
-const FRIENDS_PAGE_SIZE = 20;
+
+function getFriendsRowKey(row: FriendsRow) {
+  return row.map((entry) => entry.id).join(":");
+}
+
+function RowSeparator() {
+  return <View className="h-4" />;
+}
 
 export default function FriendsScreen() {
   const t = useGT();
@@ -61,7 +74,16 @@ export default function FriendsScreen() {
   const [search, setSearch] = React.useState("");
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const [sheet, setSheet] = React.useState<SheetState>(null);
-  const { requestMeasure } = useUserGuideTargetRegistration();
+  // A friend invite link lands here as `?friendInvite=<userId>` (see +native-intent). Take it
+  // into state and clear the param, so going back to the tab never reopens the sheet.
+  const { friendInvite } = useLocalSearchParams<{ friendInvite?: string }>();
+  const [inviteUserId, setInviteUserId] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!friendInvite) return;
+    setInviteUserId(friendInvite);
+    router.setParams({ friendInvite: undefined } as never);
+  }, [friendInvite, router]);
+  const { activeTargetId, requestMeasure } = useUserGuideTargetRegistration();
   const { paddingTop, onHeaderLayout } = usePinnedListHeaderPadding();
   const paddingBottom = useTabBarContentPadding();
 
@@ -122,9 +144,62 @@ export default function FriendsScreen() {
     return friends;
   }, [blocked, friends, groups, outgoing, requests, tab]);
 
+  const listRef = React.useRef<FlashListRef<FriendsRow>>(null);
+  const visibleIds = React.useMemo(() => activeItems.map((entry) => entry.id), [activeItems]);
+  const requestRemoval = useListCardRemoval(
+    "request",
+    () => listRef.current?.prepareForLayoutAnimationRender(),
+    tab === "requests" ? visibleIds : [],
+  );
+  const blockedRemoval = useListCardRemoval(
+    "blocked",
+    () => listRef.current?.prepareForLayoutAnimationRender(),
+    tab === "blocked" ? visibleIds : [],
+  );
+  const displayedItems = React.useMemo(
+    () =>
+      activeItems.filter(
+        (entry) =>
+          !requestRemoval.removedIds.has(entry.id) && !blockedRemoval.removedIds.has(entry.id),
+      ),
+    [activeItems, blockedRemoval.removedIds, requestRemoval.removedIds],
+  );
+
   const rows = React.useMemo<FriendsRow[]>(
-    () => chunkRows(activeItems, columns),
-    [activeItems, columns],
+    () => chunkRows(displayedItems, columns),
+    [displayedItems, columns],
+  );
+  const contentContainerStyle = React.useMemo(
+    () => ({ paddingTop, paddingBottom }),
+    [paddingTop, paddingBottom],
+  );
+  const listExtraData = React.useMemo(
+    () => ({
+      tab,
+      cardWidth,
+      contentStyle,
+      gridGap,
+      acceptPending: acceptRequest.isPending,
+      rejectPending: rejectRequest.isPending,
+      cancelPending: cancelRequest.isPending,
+      unblockPending: unblockUser.isPending,
+      acceptedIds: requestRemoval.acceptedIds,
+      requestExitingIds: requestRemoval.exitingIds,
+      blockedExitingIds: blockedRemoval.exitingIds,
+    }),
+    [
+      tab,
+      cardWidth,
+      contentStyle,
+      gridGap,
+      acceptRequest.isPending,
+      rejectRequest.isPending,
+      cancelRequest.isPending,
+      unblockUser.isPending,
+      requestRemoval.acceptedIds,
+      requestRemoval.exitingIds,
+      blockedRemoval.exitingIds,
+    ],
   );
   const isLoading =
     tab === "groups"
@@ -166,17 +241,18 @@ export default function FriendsScreen() {
   function handleSubmitGroup(payload: Parameters<typeof updateGroup.mutateAsync>[0]["payload"]) {
     if (sheet?.type !== "group") return Promise.resolve();
 
-    return updateGroup.mutateAsync({ groupId: sheet.group.id, payload });
+    return updateGroup.mutateAsync({ groupId: sheet.group.id, payload }).then(() => undefined);
   }
 
-  function renderRow({ item }: { item: FriendsRow }) {
-    return (
+  const renderRow = React.useCallback(
+    ({ item }: { item: FriendsRow }) => (
       <View className="flex-row" style={[contentStyle, { gap: gridGap }]}>
-        {item.map((entry) => (
-          <View key={entry.id} style={{ width: cardWidth }}>
-            {tab === "groups" ? (
+        {item.map((entry) => {
+          const card =
+            tab === "groups" ? (
               <FriendGroupCard
                 group={entry as FriendGroup}
+                onOpen={(group) => setSheet({ type: "groupDetails", group })}
                 onEdit={(group) => setSheet({ type: "group", group })}
                 onDelete={(group) => setSheet({ type: "deleteGroup", group })}
               />
@@ -185,6 +261,7 @@ export default function FriendsScreen() {
                 request={entry as FriendRequestWithDetails}
                 accepting={acceptRequest.isPending}
                 rejecting={rejectRequest.isPending}
+                accepted={requestRemoval.acceptedIds.has(entry.id)}
                 onAccept={() => acceptRequest.mutate(entry.id)}
                 onReject={() =>
                   setSheet({
@@ -209,31 +286,68 @@ export default function FriendsScreen() {
             ) : (
               <FriendCard
                 friend={entry as FriendWithDetails}
-                onOpen={(friendId) =>
-                  router.push({ pathname: "/friends/[id]", params: { id: friendId } } as never)
-                }
+                href={{
+                  pathname: "/friends/[id]",
+                  params: { id: (entry as FriendWithDetails).friend_id },
+                }}
                 onRemove={(friendId) => setSheet({ type: "removeFriend", friendId })}
               />
-            )}
-          </View>
-        ))}
+            );
+          return tab === "requests" || tab === "blocked" ? (
+            <AnimatedListCard
+              kind={tab === "blocked" ? "blocked" : "request"}
+              id={entry.id}
+              key={entry.id}
+              exiting={
+                requestRemoval.exitingIds.has(entry.id) || blockedRemoval.exitingIds.has(entry.id)
+              }
+              style={{ width: cardWidth }}
+            >
+              {card}
+            </AnimatedListCard>
+          ) : (
+            <View key={entry.id} style={{ width: cardWidth }}>
+              {card}
+            </View>
+          );
+        })}
       </View>
-    );
-  }
+    ),
+    [
+      tab,
+      cardWidth,
+      contentStyle,
+      gridGap,
+      acceptRequest.isPending,
+      acceptRequest.mutate,
+      rejectRequest.isPending,
+      unblockUser.isPending,
+      unblockUser.mutate,
+      cancelRequest.isPending,
+      cancelRequest.mutate,
+      requestRemoval.acceptedIds,
+      requestRemoval.exitingIds,
+      blockedRemoval.exitingIds,
+    ],
+  );
 
   return (
     <>
       <Stack.Screen options={{ title: t("Friends") }} />
       <View className="flex-1 bg-bg">
         <PinnedListHeader contentWidth={contentWidth} onLayout={onHeaderLayout}>
-          {tab === "friends" || tab === "groups" ? (
-            <ExpandingSearchHeader
-              search={search}
-              onChangeSearch={handleSearchChange}
-              placeholder={tab === "groups" ? t("Search groups") : t("Search friends")}
-              contentWidth={contentWidth}
-            >
+          {/* One header for every tab, so switching between searchable and non-searchable
+              tabs animates the search button away instead of rebuilding the tabs. */}
+          <ExpandingSearchHeader
+            search={search}
+            onChangeSearch={handleSearchChange}
+            placeholder={tab === "groups" ? t("Search groups") : t("Search friends")}
+            contentWidth={contentWidth}
+            searchEnabled={tab === "friends" || tab === "groups"}
+          >
+            {(opacity) => (
               <FriendsTabs
+                opacity={opacity}
                 value={tab}
                 friendsCount={friends.length}
                 groupsCount={groups.length}
@@ -242,28 +356,25 @@ export default function FriendsScreen() {
                 blockedCount={blocked.length}
                 onChange={handleTabChange}
               />
-            </ExpandingSearchHeader>
-          ) : (
-            <FriendsTabs
-              value={tab}
-              friendsCount={friends.length}
-              groupsCount={groups.length}
-              requestsCount={requests.length}
-              sentCount={outgoing.length}
-              blockedCount={blocked.length}
-              onChange={handleTabChange}
-            />
-          )}
+            )}
+          </ExpandingSearchHeader>
         </PinnedListHeader>
         <StyledFlashList
+          onRefresh={() => (tab === "blocked" ? blockedQuery : activeQuery).refetch()}
+          progressViewOffset={paddingTop}
+          listRef={listRef}
           data={isLoading || isError ? [] : rows}
           renderItem={renderRow}
-          keyExtractor={(row) => row.map((entry) => entry.id).join(":")}
+          keyExtractor={getFriendsRowKey}
           className="flex-1"
-          contentContainerStyle={{ paddingTop, paddingBottom }}
-          onScroll={requestMeasure}
-          scrollEventThrottle={16}
-          ItemSeparatorComponent={() => <View className="h-4" />}
+          contentContainerStyle={contentContainerStyle}
+          onScroll={
+            activeTargetId && !activeTargetId.startsWith("nav-") ? requestMeasure : undefined
+          }
+          scrollEventThrottle={
+            activeTargetId && !activeTargetId.startsWith("nav-") ? 16 : undefined
+          }
+          ItemSeparatorComponent={RowSeparator}
           onEndReached={loadMore}
           isLoadingMore={activeQuery.isFetchingNextPage}
           ListFooterComponent={
@@ -274,30 +385,43 @@ export default function FriendsScreen() {
                 <InlineState
                   mascot={debouncedSearch ? "magnifying-glass" : "sad-alone"}
                   message={
-                    tab === "groups"
-                      ? t("No groups yet.")
-                      : tab === "requests"
-                        ? t("No incoming requests.")
-                        : tab === "sent"
-                          ? t("No sent requests.")
-                          : t("No friends yet.")
+                    debouncedSearch
+                      ? tab === "groups"
+                        ? t("No groups match your search.")
+                        : t("No friends match your search.")
+                      : tab === "groups"
+                        ? t("No groups yet.")
+                        : tab === "requests"
+                          ? t("No incoming requests.")
+                          : tab === "sent"
+                            ? t("No sent requests.")
+                            : t("No friends yet.")
                   }
                   pointToCreateButton={!debouncedSearch && (tab === "friends" || tab === "groups")}
                 />
               ) : null}
             </View>
           }
-          extraData={{
-            tab,
-            cardWidth,
-            contentStyle,
-            gridGap,
-            acceptPending: acceptRequest.isPending,
-            rejectPending: rejectRequest.isPending,
-            cancelPending: cancelRequest.isPending,
-          }}
+          extraData={listExtraData}
         />
 
+        {inviteUserId ? (
+          <FriendInviteSheet
+            key={inviteUserId}
+            userId={inviteUserId}
+            onClose={() => setInviteUserId(null)}
+          />
+        ) : null}
+        {sheet?.type === "groupDetails" ? (
+          <FriendGroupDetailsSheet
+            group={sheet.group}
+            onClose={() => setSheet(null)}
+            onEdit={(group) => setSheet({ type: "group", group })}
+            onOpenMember={(userId) =>
+              router.push({ pathname: "/friends/[id]", params: { id: userId } } as never)
+            }
+          />
+        ) : null}
         {sheet?.type === "group" ? (
           <FriendGroupSheet
             open

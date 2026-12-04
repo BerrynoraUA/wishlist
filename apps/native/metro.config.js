@@ -16,10 +16,17 @@ const LOCALE_DATA_ALIASES = {
 // derived-data tree — written inside the project root while Metro is running. Left
 // unblocked, Metro crawls and watches tens of thousands of build files. Expo's own
 // default blockList already excludes `android/app/build` and `ios/Pods` this way.
+//
+// In development Expo loads env files through `require.context` matching every `.env*` file
+// in the project root, but only parses `.env`, `.env.local` and the development/production
+// variants. Any other `.env.<name>.local`, such as the App Store review values in
+// `.env.store.local`, would be compiled as JavaScript and break the bundle. Those files are
+// read by Node tooling (`store.config.js`), never by the app.
 config.resolver.blockList = [
   ...config.resolver.blockList,
   /^artifacts[\\/]/,
   /[\\/]apps[\\/]native[\\/]artifacts[\\/]/,
+  /[\\/]apps[\\/]native[\\/]\.env\.(?!(?:development|production)\.local$)[^\\/]+\.local$/,
 ];
 
 const baseResolveRequest = config.resolver.resolveRequest;

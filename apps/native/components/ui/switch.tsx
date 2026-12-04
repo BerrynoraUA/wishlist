@@ -29,13 +29,15 @@ function Switch({ className, staticColors = false, onCheckedChange, ...props }: 
 
   React.useEffect(() => {
     const nextPosition = checked ? SWITCH_THUMB_TRANSLATE_X : 0;
-    thumbTranslateX.value = reduceMotion
-      ? withTiming(nextPosition, { duration: 0 })
-      : withSpring(nextPosition, motionSpring.navPill);
+    thumbTranslateX.set(
+      reduceMotion
+        ? withTiming(nextPosition, { duration: 0 })
+        : withSpring(nextPosition, motionSpring.navPill),
+    );
   }, [checked, reduceMotion, thumbTranslateX]);
 
   const thumbAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: thumbTranslateX.value }],
+    transform: [{ translateX: thumbTranslateX.get() }],
   }));
 
   return (
@@ -47,6 +49,8 @@ function Switch({ className, staticColors = false, onCheckedChange, ...props }: 
         className,
       )}
       onCheckedChange={handleCheckedChange}
+      // The 28pt-tall track gets a 48pt-tall touch target.
+      hitSlop={{ top: 10, bottom: 10 }}
       {...props}
     >
       <AnimatedSwitchThumb

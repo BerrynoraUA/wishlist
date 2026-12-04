@@ -9,7 +9,7 @@ import { useReducedMotion } from "@/lib/motion";
 import { CalendarDays, Gift } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -42,7 +42,7 @@ function CarouselCard({
     if (reduceMotion) return {};
 
     // Distance of this card from the left edge of the viewport, in "card" units.
-    const offset = index * snapInterval - scrollX.value;
+    const offset = index * snapInterval - scrollX.get();
     const progress = offset / snapInterval;
 
     return {
@@ -75,6 +75,9 @@ export function DiscoverSection({
   onOpenItem: (item: Item, reservedByName?: string | null) => void;
 }) {
   const t = useGT();
+  const { width: windowWidth } = useWindowDimensions();
+  // Matches the screen's centered content column, capped at 900.
+  const edgeBleed = (windowWidth - Math.min(windowWidth - 32, 900)) / 2;
   const items = React.useMemo(
     () =>
       section.items.map((source) => ({
@@ -88,7 +91,7 @@ export function DiscoverSection({
   const snapInterval = cardWidth + gridGap;
   const scrollX = useSharedValue(0);
   const scrollHandler = useAnimatedScrollHandler((event) => {
-    scrollX.value = event.contentOffset.x;
+    scrollX.set(event.contentOffset.x);
   });
 
   return (
@@ -122,7 +125,8 @@ export function DiscoverSection({
         <Animated.ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: gridGap, paddingEnd: gridGap }}
+          style={{ marginEnd: -edgeBleed }}
+          contentContainerStyle={{ gap: gridGap, paddingEnd: gridGap + edgeBleed }}
           onScroll={scrollHandler}
           scrollEventThrottle={16}
           snapToInterval={snapInterval}

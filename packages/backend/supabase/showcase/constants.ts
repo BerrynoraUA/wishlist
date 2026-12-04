@@ -37,33 +37,43 @@ export type ShowcasePage = (typeof SHOWCASE_PAGES)[number];
  * Declaration order is the store gallery order, and the capture filenames are numbered
  * from it — App Store Connect and Play Console both take screenshots in file order, so
  * this array is the single place that decides what a browsing user sees first. The
- * opening three carry the pitch: what it is, how little work it is, and what it does for
- * the people you buy for. Reorder here and the numbering follows.
+ * opening three carry the pitch: what it is (a wishlist you fill from any shop link),
+ * where it works (from any app, via the share sheet), and what it does for the people
+ * you buy for. Reorder here and the numbering follows.
  */
 export const SHOWCASE_SCENES = [
-  "wishlists",
   "item-link",
+  "share",
   "discover",
-  "secret-santa",
-  "secret-santa-event",
+  "wishlists",
   "wishlist",
-  "friends",
-] as const satisfies readonly ShowcasePage[];
+  "secret-santa-event",
+] as const satisfies readonly (ShowcasePage | "share")[];
 
 export type ShowcaseScene = (typeof SHOWCASE_SCENES)[number];
 
 /**
- * Capture filename stem, prefixed with its gallery position. Zero-padded so a
+ * `share` is photographed in the browser's share sheet, outside the app, so the app never
+ * navigates to it. Every other scene is one of the app's own screens.
+ */
+export type ShowcaseAppScene = Exclude<ShowcaseScene, "share">;
+
+/**
+ * Capture filename stem, prefixed with its position in the gallery it belongs to. A
+ * device that skips a scene numbers its own gallery without a gap. Zero-padded so a
  * lexicographic listing — which is what both consoles and every file picker give you —
  * still matches the numeric order once there are ten or more.
  */
-export function showcaseSceneFileStem(scene: ShowcaseScene): string {
-  const position = SHOWCASE_SCENES.indexOf(scene) + 1;
+export function showcaseSceneFileStem(
+  scene: ShowcaseScene,
+  gallery: readonly ShowcaseScene[] = SHOWCASE_SCENES,
+): string {
+  const position = gallery.indexOf(scene) + 1;
   return `${String(position).padStart(2, "0")}-${scene}`;
 }
 
-export function isShowcaseScene(value: unknown): value is ShowcaseScene {
-  return SHOWCASE_SCENES.some((scene) => scene === value);
+export function isShowcaseAppScene(value: unknown): value is ShowcaseAppScene {
+  return value !== "share" && SHOWCASE_SCENES.some((scene) => scene === value);
 }
 
 export function isShowcasePage(value: unknown): value is ShowcasePage {
@@ -127,19 +137,26 @@ export const SHOWCASE_REQUESTER_ID = "5b0f9c40-0000-4000-8000-000000000007";
  */
 // Short enough that the field shows the whole link rather than scrolling to its tail,
 // which is what a reader needs to see to understand the screen.
-export const SHOWCASE_ITEM_LINK_URL = "https://sony.co.uk/wh-1000xm5";
+export const SHOWCASE_ITEM_LINK_URL = "https://sony.com/wh-1000xm5";
 
 /** What the showcase build returns instead of calling the scraper. */
 export const SHOWCASE_SCRAPED_PRODUCT = {
   title: "Sony WH-1000XM5 headphones",
   description: "Black — the XM5s, not a similar pair",
   image: showcaseAssetUrl("content/items/sony-wh-1000xm5.jpg"),
-  price: "279.00",
-  discount_price: "249.00",
+  price: "399.99",
+  discount_price: "329.99",
   has_discount: true,
   discount_end_date: null,
-  currency: "GBP",
+  currency: "USD",
 };
+
+/**
+ * The product page the `share` scene opens in the browser and shares from. The control
+ * server renders it from the scraped product above, so the page, the link in the share
+ * sheet and the item the next screenshot fills in are one product.
+ */
+export const SHOWCASE_SHOP_PAGE_PATH = "/shop";
 
 /**
  * Scenes that are an overlay over a route rather than a route of their own. The

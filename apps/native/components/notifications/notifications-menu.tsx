@@ -1,3 +1,6 @@
+import { useRef as useSheetScrollRef } from "react";
+import type { ScrollView as SheetScrollViewType } from "react-native";
+import { ScrollView as SheetScrollView } from "react-native";
 import { MascotEmptyState } from "@/components/shared/mascot-empty-state";
 import { AnimatedPressable } from "@/components/ui/animated-pressable";
 import { BottomSheet, BottomSheetHeader, type BottomSheetRef } from "@/components/ui/bottom-sheet";
@@ -5,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/text";
+import { SwipeToDelete } from "@/components/ui/swipe-to-delete";
 import {
   useDeleteAllNotifications,
   useDeleteNotification,
@@ -15,12 +19,21 @@ import {
 } from "@/hooks/use-notifications";
 import { useAcceptSecretSantaInvite, useDeclineSecretSantaInvite } from "@/hooks/use-secret-santa";
 import { getSafeNotificationRoute } from "@/lib/notification-route";
+import { useReducedMotion } from "@/lib/motion";
 import type { Notification } from "@wishlist/backend/types";
 import { router } from "expo-router";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useGT } from "gt-react-native";
 import { Bell, Check, Trash2, X } from "lucide-react-native";
 import * as React from "react";
 import { ActivityIndicator, Image, View } from "react-native";
+import { getDateTimeFormat } from "@/lib/intl";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 
 type InviteAction = "accept" | "decline";
 const DOUBLE_TAP_DELAY_MS = 320;
@@ -29,6 +42,8 @@ function getNotificationRoute(notification: Notification) {
   switch (notification.type) {
     case 0:
       return "/secret-santa";
+    case 9:
+      return notification.entity_id ? `/secret-santa/${notification.entity_id}` : "/secret-santa";
     case 1:
     case 3:
     case 4:
@@ -60,19 +75,38 @@ function formatNotificationTime(
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays < 7) return t("{n}d ago", { n: diffDays });
 
-  return date.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+  return getDateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date);
 }
 
-export function NotificationsMenu() {
+export function NotificationsMenu({
+  trigger,
+}: {
+  /** Replaces the default bell button, e.g. to place it inside a shared glass capsule. */
+  trigger?: (state: {
+    onOpen: () => void;
+    open: boolean;
+    renderBell: () => React.ReactNode;
+  }) => React.ReactNode;
+}) {
   const t = useGT();
+  const reduceMotion = useReducedMotion();
   const [open, setOpen] = React.useState(false);
   const previousUnreadCountRef = React.useRef<number | null>(null);
+  const bellRotation = useSharedValue(0);
+  const badgeScale = useSharedValue(1);
+  const bellStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${bellRotation.value}deg` }],
+  }));
+  const badgeStyle = useAnimatedStyle(() => ({ transform: [{ scale: badgeScale.value }] }));
+  const renderBell = () => (
+    <Animated.View style={bellStyle}>
+      <Icon as={Bell} className="size-5 text-text" />
+    </Animated.View>
+  );
 
   const { data: unreadCount = 0, isFetched: isUnreadCountFetched } = useUnreadNotificationsCount();
-  const notificationsQuery = useNotifications({ limit: 20 });
+  const notificationsQuery = useNotifications({ limit: 20 }, open);
+  const refetchNotifications = notificationsQuery.refetch;
   const notifications = notificationsQuery.data ?? [];
   const markAllRead = useMarkAllNotificationsAsRead();
   const deleteAll = useDeleteAllNotifications();
@@ -88,10 +122,31 @@ export function NotificationsMenu() {
     }
 
     if (previousUnreadCountRef.current !== unreadCount) {
+      if (unreadCount > previousUnreadCountRef.current && !reduceMotion) {
+        badgeScale.value = withSequence(
+          withTiming(1.28, { duration: 110 }),
+          withTiming(0.94, { duration: 110 }),
+          withTiming(1, { duration: 130 }),
+        );
+        bellRotation.value = withSequence(
+          withTiming(14, { duration: 90 }),
+          withTiming(-12, { duration: 110 }),
+          withTiming(7, { duration: 95 }),
+          withTiming(0, { duration: 110 }),
+        );
+      }
       previousUnreadCountRef.current = unreadCount;
-      void notificationsQuery.refetch();
+      if (open) void refetchNotifications();
     }
-  }, [isUnreadCountFetched, notificationsQuery, unreadCount]);
+  }, [
+    badgeScale,
+    bellRotation,
+    isUnreadCountFetched,
+    open,
+    reduceMotion,
+    refetchNotifications,
+    unreadCount,
+  ]);
 
   async function handleReadAll() {
     await markAllRead.mutateAsync();
@@ -110,23 +165,33 @@ export function NotificationsMenu() {
 
   return (
     <>
-      <AnimatedPressable
-        accessibilityRole="button"
-        accessibilityLabel={t("Notifications")}
-        accessibilityState={{ expanded: open }}
-        hitSlop={8}
-        onPress={() => setOpen(true)}
-        className="size-11 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-card-bg shadow-[0px_8px_18px_rgba(15,23,42,0.18)]"
-      >
-        <Icon as={Bell} className="size-5 text-text" />
+      <View>
+        {trigger ? (
+          trigger({ onOpen: () => setOpen(true), open, renderBell })
+        ) : (
+          <AnimatedPressable
+            accessibilityRole="button"
+            accessibilityLabel={t("Notifications")}
+            accessibilityState={{ expanded: open }}
+            hitSlop={8}
+            onPress={() => setOpen(true)}
+            className="size-11 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-card-bg shadow-[0px_8px_18px_rgba(15,23,42,0.18)] android:size-12 android:overflow-hidden android:border-transparent android:bg-bg-muted android:shadow-none"
+          >
+            {renderBell()}
+          </AnimatedPressable>
+        )}
         {unreadCount > 0 ? (
-          <View className="absolute -end-1 -top-1 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 py-0.5">
+          <Animated.View
+            pointerEvents="none"
+            className="absolute -end-1 -top-1 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 py-0.5"
+            style={badgeStyle}
+          >
             <Text className="text-[10px] font-extrabold leading-3 text-white">
               {unreadCount > 99 ? "99+" : unreadCount}
             </Text>
-          </View>
+          </Animated.View>
         ) : null}
-      </AnimatedPressable>
+      </View>
 
       <NotificationsSheet
         open={open}
@@ -160,84 +225,74 @@ function NotificationsSheet({
 }) {
   const t = useGT();
   const sheetRef = React.useRef<BottomSheetRef>(null);
+  const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
 
   if (!open) return null;
 
   return (
     <BottomSheet
       ref={sheetRef}
-      scrollable
+      scrollableRef={sheetScrollRef}
       detents={[0.82, 1]}
       initialDetentIndex={0}
       onDidDismiss={onClose}
-      header={
-        <BottomSheetHeader
-          title={t("Notifications")}
-          action={
+      header={<BottomSheetHeader title={t("Notifications")} />}
+      footer={
+        notifications.length > 0 ? (
+          <View className="w-full flex-row gap-2 border-t border-border-subtle bg-bg-elevated px-5 pt-3">
             <Button
-              variant="ghost"
-              size="icon-sm"
-              accessibilityLabel={t("Close notifications")}
-              onPress={() => void sheetRef.current?.dismiss()}
+              className="min-w-0 flex-1"
+              size="lg"
+              variant="secondary"
+              disabled={isLoading || notifications.every((notification) => notification.is_read)}
+              onPress={onReadAll}
             >
-              <Icon as={X} className="size-4 text-text" />
+              <Icon as={Check} className="size-4 text-secondary-foreground" />
+              <Text numberOfLines={1}>{t("Read all")}</Text>
             </Button>
-          }
-        />
+            <Button
+              className="min-w-0 flex-1"
+              size="lg"
+              variant="outline"
+              disabled={isLoading}
+              onPress={onClear}
+            >
+              <Icon as={Trash2} className="size-4 text-text" />
+              <Text numberOfLines={1}>{t("Clear")}</Text>
+            </Button>
+          </View>
+        ) : undefined
       }
     >
-      <View className="px-5">
-        <View className="gap-4">
-          <View className="gap-3">
-            {notifications.length > 0 ? (
-              <View className="flex-row gap-2">
-                <Button
-                  className="min-w-0 flex-1 rounded-full"
-                  variant="secondary"
-                  disabled={
-                    isLoading || notifications.every((notification) => notification.is_read)
-                  }
-                  onPress={onReadAll}
-                >
-                  <Icon as={Check} className="size-4 text-secondary-foreground" />
-                  <Text numberOfLines={1}>{t("Read all")}</Text>
-                </Button>
-                <Button
-                  className="min-w-0 flex-1 rounded-full"
-                  variant="outline"
-                  disabled={isLoading}
-                  onPress={onClear}
-                >
-                  <Icon as={Trash2} className="size-4 text-text" />
-                  <Text numberOfLines={1}>{t("Clear")}</Text>
-                </Button>
+      {/* Android renders the sheet in its own layout, so the swipe-to-delete rows need a
+          gesture root of their own. */}
+      <GestureHandlerRootView>
+        <SheetScrollView ref={sheetScrollRef} contentContainerClassName="px-5 pb-3">
+          <View className="gap-4">
+            {isLoading ? (
+              <NotificationsSkeleton />
+            ) : notifications.length === 0 ? (
+              <View className="rounded-2xl border border-border-subtle bg-card-bg py-6">
+                <MascotEmptyState compact variant="sleeping-bell" message={t("No notifications")} />
               </View>
-            ) : null}
+            ) : (
+              <View className="gap-2.5">
+                <Text className="px-1 text-xs font-extrabold uppercase text-text-light">
+                  {t("Recent")}
+                </Text>
+                {notifications.map((notification) => (
+                  <NotificationRow
+                    key={notification.id}
+                    notification={notification}
+                    onClose={onClose}
+                    onMarkRead={onMarkRead}
+                  />
+                ))}
+              </View>
+            )}
           </View>
-
-          {isLoading ? (
-            <NotificationsSkeleton />
-          ) : notifications.length === 0 ? (
-            <View className="rounded-2xl border border-border-subtle bg-card-bg py-6">
-              <MascotEmptyState compact variant="sleeping-bell" message={t("No notifications")} />
-            </View>
-          ) : (
-            <View className="gap-2.5">
-              <Text className="px-1 text-xs font-extrabold uppercase text-text-light">
-                {t("Recent")}
-              </Text>
-              {notifications.map((notification) => (
-                <NotificationRow
-                  key={notification.id}
-                  notification={notification}
-                  onClose={onClose}
-                  onMarkRead={onMarkRead}
-                />
-              ))}
-            </View>
-          )}
-        </View>
-      </View>
+        </SheetScrollView>
+      </GestureHandlerRootView>
     </BottomSheet>
   );
 }
@@ -324,76 +379,82 @@ function NotificationRow({
   }
 
   return (
-    <AnimatedPressable
-      accessibilityRole="button"
-      accessibilityLabel={notification.text}
-      accessibilityHint={t("Double tap to open")}
-      onPress={() => void handlePress()}
-      className={
-        notification.is_read
-          ? "gap-3 rounded-2xl border border-border-subtle bg-card-bg p-4"
-          : "gap-3 rounded-2xl border border-brand/25 bg-brand-lighter p-4"
-      }
+    <SwipeToDelete
+      accessibilityLabel={t("Delete notification")}
+      collapseGap={10}
+      onDelete={() => deleteNotification.mutateAsync(notification.id)}
     >
-      <View className="flex-row gap-3">
-        {notification.type === 0 ? (
-          <Image
-            source={require("@/assets/images/secret-santa-tab.png")}
-            className="size-6"
-            tintColorClassName={notification.is_read ? "accent-text-muted" : "accent-brand"}
-          />
-        ) : (
-          <View
-            className={
-              notification.is_read
-                ? "mt-1.5 size-2 rounded-full bg-border"
-                : "mt-1.5 size-2 rounded-full bg-brand"
-            }
-          />
-        )}
-        <View className="min-w-0 flex-1 gap-1">
-          <Text className="text-sm font-bold leading-5 text-text">{notification.text}</Text>
-          <Text className="text-xs font-semibold text-text-muted">
-            {formatNotificationTime(notification.created_at, t)}
-          </Text>
+      <AnimatedPressable
+        accessibilityRole="button"
+        accessibilityLabel={notification.text}
+        accessibilityHint={t("Double tap to open")}
+        onPress={() => void handlePress()}
+        className={
+          notification.is_read
+            ? "gap-3 rounded-2xl border border-border-subtle bg-card-bg p-4"
+            : "gap-3 rounded-2xl border border-brand/25 bg-brand-lighter p-4"
+        }
+      >
+        <View className="flex-row gap-3">
+          {notification.type === 0 || notification.type === 9 ? (
+            <Image
+              source={require("@/assets/images/secret-santa-tab.png")}
+              className="size-6"
+              tintColorClassName={notification.is_read ? "accent-text-muted" : "accent-brand"}
+            />
+          ) : (
+            <View
+              className={
+                notification.is_read
+                  ? "mt-1.5 size-2 rounded-full bg-border"
+                  : "mt-1.5 size-2 rounded-full bg-brand"
+              }
+            />
+          )}
+          <View className="min-w-0 flex-1 gap-1">
+            <Text className="text-sm font-bold leading-5 text-text">{notification.text}</Text>
+            <Text className="text-xs font-semibold text-text-muted">
+              {formatNotificationTime(notification.created_at, t)}
+            </Text>
+          </View>
         </View>
-      </View>
 
-      {isInvite ? (
-        <View className="ms-5 flex-row gap-2">
-          <Button
-            className="min-w-0 flex-1 rounded-full"
-            size="sm"
-            disabled={Boolean(pendingInviteAction)}
-            onPress={() => void handleInviteAction("accept")}
-          >
-            {pendingInviteAction === "accept" ? (
-              <ActivityIndicator colorClassName="accent-primary-foreground" />
-            ) : (
-              <Icon as={Check} className="size-4 text-primary-foreground" />
-            )}
-            <Text numberOfLines={1}>
-              {pendingInviteAction === "accept" ? t("Accepting...") : t("Accept")}
-            </Text>
-          </Button>
-          <Button
-            className="min-w-0 flex-1 rounded-full"
-            variant="secondary"
-            size="sm"
-            disabled={Boolean(pendingInviteAction)}
-            onPress={() => void handleInviteAction("decline")}
-          >
-            {pendingInviteAction === "decline" ? (
-              <ActivityIndicator colorClassName="accent-secondary-foreground" />
-            ) : (
-              <Icon as={X} className="size-4 text-secondary-foreground" />
-            )}
-            <Text numberOfLines={1}>
-              {pendingInviteAction === "decline" ? t("Declining...") : t("Decline")}
-            </Text>
-          </Button>
-        </View>
-      ) : null}
-    </AnimatedPressable>
+        {isInvite ? (
+          <View className="ms-5 flex-row gap-2">
+            <Button
+              className="min-w-0 flex-1 rounded-full"
+              size="sm"
+              disabled={Boolean(pendingInviteAction)}
+              onPress={() => void handleInviteAction("accept")}
+            >
+              {pendingInviteAction === "accept" ? (
+                <ActivityIndicator colorClassName="accent-primary-foreground" />
+              ) : (
+                <Icon as={Check} className="size-4 text-primary-foreground" />
+              )}
+              <Text numberOfLines={1}>
+                {pendingInviteAction === "accept" ? t("Accepting...") : t("Accept")}
+              </Text>
+            </Button>
+            <Button
+              className="min-w-0 flex-1 rounded-full"
+              variant="secondary"
+              size="sm"
+              disabled={Boolean(pendingInviteAction)}
+              onPress={() => void handleInviteAction("decline")}
+            >
+              {pendingInviteAction === "decline" ? (
+                <ActivityIndicator colorClassName="accent-secondary-foreground" />
+              ) : (
+                <Icon as={X} className="size-4 text-secondary-foreground" />
+              )}
+              <Text numberOfLines={1}>
+                {pendingInviteAction === "decline" ? t("Declining...") : t("Decline")}
+              </Text>
+            </Button>
+          </View>
+        ) : null}
+      </AnimatedPressable>
+    </SwipeToDelete>
   );
 }

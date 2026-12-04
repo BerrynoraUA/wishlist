@@ -1,5 +1,12 @@
+import { PendingSync } from "@/components/shared/pending-sync";
 import { AnimatedPressable } from "@/components/ui/animated-pressable";
 import { ItemImage } from "@/components/items/item-image";
+import {
+  PurchaseActionIcon,
+  PurchaseActionLabel,
+  PurchaseActionTint,
+  ReservationActionIcon,
+} from "@/components/items/status-action-icon";
 import { useReportItem } from "@/hooks/use-items";
 import { ItemPriorityMedallion, useItemCardBorderStyle } from "@/components/items/item-labels";
 import { ActionBottomSheetConfirm } from "@/components/ui/action-bottom-sheet";
@@ -12,6 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { TouchTarget } from "@/components/ui/touch-target";
 import {
   buildReservationLabel,
   getItemPriority,
@@ -21,23 +29,13 @@ import {
   getTranslatedItemPriorityLabel,
   isDiscountActive,
 } from "@/lib/items";
-import { hapticToggle } from "@/lib/haptics";
+import { hapticSuccess, hapticToggle } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { getValidHttpUrl } from "@/lib/urls";
 import { isStarPriorityId } from "@wishlist/backend/lib";
 import type { Item } from "@wishlist/backend/types/item";
 import * as Clipboard from "expo-clipboard";
-import {
-  Copy,
-  Eye,
-  EyeOff,
-  Flag,
-  Heart,
-  LockKeyhole,
-  Pencil,
-  ShoppingCart,
-  Trash2,
-} from "lucide-react-native";
+import { Copy, Eye, EyeOff, Flag, Heart, Pencil, Trash2 } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { View } from "react-native";
@@ -49,6 +47,7 @@ export function WishlistItemCard({
   isOwner,
   showDiscountBadge,
   showOwnerReservation = false,
+  hideOthersReservation,
   reservedByName,
   voteCount,
   hasVoted,
@@ -67,6 +66,7 @@ export function WishlistItemCard({
   isOwner: boolean;
   showDiscountBadge: boolean;
   showOwnerReservation?: boolean;
+  hideOthersReservation: boolean;
   reservedByName?: string | null;
   voteCount: number;
   hasVoted: boolean;
@@ -85,6 +85,7 @@ export function WishlistItemCard({
     status: item.status,
     reservedBy: item.reserved_by,
     currentUserId,
+    hideOthersReservation,
   });
   const reservationLabel = buildReservationLabel(
     {
@@ -94,12 +95,6 @@ export function WishlistItemCard({
     t,
     { revealName: reserverRevealed },
   );
-  // Owners never see reservation status on their own wishlist (keep the
-  // surprise). For everyone else, gray out reserved/purchased items so they
-  // read as "taken" at a glance; purchases use the image ribbon only.
-  // Owners only see the ribbon once they opt into the spoiler.
-  // An owner always sees a reservation they made themselves — the spoiler only hides
-  // what someone else did.
   const isTaken =
     Boolean(reservationLabel) && (!isOwner || showOwnerReservation || reservation.reservedByMe);
   const canRevealReserver = showOwnerReservation && isTaken && Boolean(reservedByName);
@@ -120,10 +115,15 @@ export function WishlistItemCard({
     item.discount_price,
     showDiscountBadge && hasActiveDiscount,
   );
-  // Owners included: marking your own gift reserved or bought is allowed.
   const canReserve = Boolean(onToggleReserve && reservation.canToggleReservation);
   const canBuy = Boolean(onToggleBought && reservation.canToggleBought);
-  const menuPreview = useDropdownMenuPreview();
+  const {
+    cardRef: menuCardRef,
+    triggerRef: menuTriggerRef,
+    openMenu,
+    onOpenChange: onMenuOpenChange,
+    preview: menuPreview,
+  } = useDropdownMenuPreview();
   const [reservationConfirmationOpen, setReservationConfirmationOpen] = React.useState(false);
   const [purchaseConfirmationOpen, setPurchaseConfirmationOpen] = React.useState(false);
   const [reportConfirmationOpen, setReportConfirmationOpen] = React.useState(false);
@@ -132,6 +132,7 @@ export function WishlistItemCard({
   async function handleCopyLink() {
     if (!itemUrl) return;
     await Clipboard.setStringAsync(itemUrl);
+    hapticSuccess();
   }
 
   function confirmBought() {
@@ -147,14 +148,15 @@ export function WishlistItemCard({
   return (
     // The medallion hangs below the card, so the row has to leave it room.
     <View style={{ width }} className={cn(medallionPriority && "pb-3.5")}>
-      <DropdownMenu className="relative" onOpenChange={menuPreview.onOpenChange}>
-        <View ref={menuPreview.cardRef} collapsable={false}>
+      <DropdownMenu className="relative" onOpenChange={onMenuOpenChange}>
+        <View ref={menuCardRef} collapsable={false}>
           <AnimatedPressable
             accessibilityRole="button"
             accessibilityLabel={t('Open "{name}"', { name: item.name })}
             onPress={onPress}
-            onLongPress={showMenu ? menuPreview.openMenu : undefined}
-            pressedScale={isTaken ? 1 : 0.98}
+            onLongPress={showMenu ? openMenu : undefined}
+            pressedScale={1}
+            pressedOpacity={1}
             className="rounded-xl border border-border-subtle bg-card-bg shadow-sm"
             // The priority is what tints the card — no separate item colour.
             style={cardBorderStyle}
@@ -188,20 +190,20 @@ export function WishlistItemCard({
               showDiscountPrice={hasActiveDiscount}
               size="card"
             />
-            <View className="gap-2 p-3">
+            <View className={cn("gap-2 p-3", medallionPriority && "pb-5")}>
               <View className="gap-0.5">
                 <View className="flex-row items-center gap-2">
-                  <Text
-                    className={cn(
-                      "min-w-0 flex-1 text-sm font-extrabold text-text",
-                      isTaken && "opacity-50",
-                    )}
-                    numberOfLines={1}
-                  >
-                    {item.name}
-                  </Text>
+                  <View className="min-w-0 flex-1 gap-1">
+                    <Text
+                      className={cn("text-sm font-extrabold text-text", isTaken && "opacity-50")}
+                      numberOfLines={1}
+                    >
+                      {item.name}
+                    </Text>
+                    <PendingSync id={item.id} />
+                  </View>
                   {!isOwner && onToggleVote ? (
-                    <AnimatedPressable
+                    <TouchTarget
                       accessibilityRole="button"
                       accessibilityLabel={hasVoted ? t("Remove vote") : t("Vote for item")}
                       onPress={(event) => {
@@ -209,7 +211,8 @@ export function WishlistItemCard({
                         hapticToggle(!hasVoted);
                         onToggleVote();
                       }}
-                      className={cn(
+                      slop={{ x: 4, y: 10 }}
+                      contentClassName={cn(
                         "flex-row items-center gap-1 rounded-full px-2 py-1",
                         hasVoted ? "bg-brand-lighter" : "bg-bg-subtle",
                       )}
@@ -226,7 +229,7 @@ export function WishlistItemCard({
                       >
                         {voteCount}
                       </Text>
-                    </AnimatedPressable>
+                    </TouchTarget>
                   ) : null}
                 </View>
                 {hasWebsiteLink ? (
@@ -234,7 +237,7 @@ export function WishlistItemCard({
                     {store ? (
                       <Text
                         className={cn(
-                          "min-w-0 flex-1 text-xs font-semibold text-text-muted",
+                          "min-w-0 flex-1 text-[13px] text-text-muted",
                           isTaken && "opacity-50",
                         )}
                         numberOfLines={1}
@@ -268,8 +271,8 @@ export function WishlistItemCard({
                           : "border-brand/25 bg-brand-lighter",
                       )}
                     >
-                      <Icon
-                        as={LockKeyhole}
+                      <ReservationActionIcon
+                        reserved={reservation.isReserved}
                         className={cn(
                           "size-4",
                           reservation.isReserved ? "text-primary-foreground" : "text-brand",
@@ -300,29 +303,16 @@ export function WishlistItemCard({
                         event.stopPropagation();
                         confirmBought();
                       }}
-                      className={cn(
-                        "min-w-0 flex-1 flex-row items-center justify-center gap-2 rounded-lg border px-3 py-3",
-                        reservation.isPurchased
-                          ? "border-destructive/35 bg-danger-bg"
-                          : "border-buy/35 bg-buy-bg",
-                      )}
+                      className="min-w-0 flex-1 flex-row items-center justify-center gap-2 rounded-lg border border-transparent px-3 py-3"
                     >
-                      <Icon
-                        as={ShoppingCart}
-                        className={cn(
-                          "size-4",
-                          reservation.isPurchased ? "text-destructive" : "text-buy",
-                        )}
-                      />
-                      <Text
-                        numberOfLines={1}
-                        className={cn(
-                          "text-sm font-extrabold",
-                          reservation.isPurchased ? "text-destructive" : "text-buy",
-                        )}
+                      <PurchaseActionTint purchased={reservation.isPurchased} />
+                      <PurchaseActionIcon purchased={reservation.isPurchased} />
+                      <PurchaseActionLabel
+                        purchased={reservation.isPurchased}
+                        className="text-sm font-extrabold"
                       >
                         {reservation.isPurchased ? t("Undo") : t("Buy")}
-                      </Text>
+                      </PurchaseActionLabel>
                     </AnimatedPressable>
                   ) : null}
                 </View>
@@ -338,13 +328,13 @@ export function WishlistItemCard({
         {showMenu ? (
           <DropdownMenuTrigger asChild>
             <AnimatedPressable
-              ref={menuPreview.triggerRef}
+              ref={menuTriggerRef}
               pointerEvents="none"
               className="absolute inset-0 opacity-0"
             />
           </DropdownMenuTrigger>
         ) : null}
-        <DropdownMenuContent backdrop="blur" preview={menuPreview.preview} sideOffset={10}>
+        <DropdownMenuContent backdrop="blur" preview={menuPreview} sideOffset={10}>
           {showCopyLink ? (
             <DropdownMenuItem layout="action" onPress={handleCopyLink}>
               <Text className="flex-1">{t("Copy link")}</Text>
@@ -377,8 +367,12 @@ export function WishlistItemCard({
       </DropdownMenu>
       <ActionBottomSheetConfirm
         open={reservationConfirmationOpen}
-        title={reservation.isReserved ? t("Release reservation?") : t("Reserve this gift?")}
-        message={item.name}
+        title={
+          reservation.isReserved
+            ? t("Release reservation?")
+            : t("Reserve {name}?", { name: item.name })
+        }
+        message={reservation.isReserved ? item.name : undefined}
         confirmLabel={reservation.isReserved ? t("Release") : t("Reserve")}
         isPending={reservePending}
         tone={reservation.isReserved ? "default" : "brand"}
@@ -402,8 +396,12 @@ export function WishlistItemCard({
       />
       <ActionBottomSheetConfirm
         open={purchaseConfirmationOpen}
-        title={reservation.isPurchased ? t("Mark as not purchased?") : t("Mark as purchased?")}
-        message={item.name}
+        title={
+          reservation.isPurchased
+            ? t("Mark as not purchased?")
+            : t("Mark {name} as purchased?", { name: item.name })
+        }
+        message={reservation.isPurchased ? item.name : undefined}
         confirmLabel={reservation.isPurchased ? t("Undo") : t("Buy")}
         isPending={boughtPending}
         tone={reservation.isPurchased ? "destructive" : "buy"}

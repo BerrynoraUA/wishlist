@@ -1,3 +1,4 @@
+import { useIsOnline } from "@/hooks/use-is-online";
 import { Button } from "@/components/ui/button";
 import {
   ActionBottomSheetMessage,
@@ -14,6 +15,7 @@ import { useCheckNickname, useProfile, useUpdateProfile } from "@/hooks/use-sett
 import { useImageUploadField } from "@/lib/image-upload";
 import { removeOwnedStorageImage } from "@/lib/storage";
 import { isDefaultAvatarUrl } from "@wishlist/backend/lib/default-avatars";
+import { isNameBlocked } from "@wishlist/backend/lib/blocked-names";
 import * as ImagePicker from "expo-image-picker";
 import * as React from "react";
 import { UserRound } from "lucide-react-native";
@@ -35,6 +37,7 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
   const t = useGT();
   const updateProfile = useUpdateProfile();
   const avatarUpload = useImageUploadField("avatar");
+  const isOnline = useIsOnline();
   const checkNickname = useCheckNickname();
   const { control, handleSubmit, reset, setValue } = useForm<ProfileFormValues>({
     defaultValues: {
@@ -77,7 +80,12 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
     const trimmedNickname = values.nickname.trim();
     latestNicknameRef.current = trimmedNickname;
 
-    if (!trimmedNickname || trimmedNickname.length < 3 || trimmedNickname === profile?.nickname) {
+    if (
+      !isOnline ||
+      !trimmedNickname ||
+      trimmedNickname.length < 3 ||
+      trimmedNickname === profile?.nickname
+    ) {
       setNicknameStatus("idle");
       return;
     }
@@ -97,7 +105,7 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
     }, 500);
 
     return () => clearTimeout(timeout);
-  }, [values.nickname, profile?.nickname]);
+  }, [isOnline, values.nickname, profile?.nickname]);
 
   // Whatever was chosen this session wins over the stored one, so a fresh choice is
   // visible before it is saved.
@@ -109,6 +117,7 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
     if (!hasInitializedForm) return null;
     if (trimmedDisplayName.length === 0) return t("Display name is required");
     if (trimmedDisplayName.length < 3) return t("Display name must be at least 3 characters");
+    if (isNameBlocked(trimmedDisplayName)) return t("This name is not allowed");
     return null;
   }, [hasInitializedForm, trimmedDisplayName, t]);
 
@@ -116,6 +125,7 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
     if (!hasInitializedForm) return null;
     if (trimmedNickname.length === 0) return t("Nickname is required");
     if (trimmedNickname.length < 3) return t("Nickname must be at least 3 characters");
+    if (isNameBlocked(trimmedNickname)) return t("This nickname is not allowed");
     if (nicknameStatus === "taken") return t("This nickname is already taken");
     return null;
   }, [hasInitializedForm, trimmedNickname, nicknameStatus, t]);
@@ -336,12 +346,13 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
             name="bio"
             render={({ field: { onChange, value } }) => (
               <Textarea
+                accessibilityLabel={t("Bio")}
                 value={value}
                 onChangeText={onChange}
                 maxLength={160}
                 numberOfLines={4}
                 placeholder={t("Tell your friends a little about yourself...")}
-                className="text-text"
+                className="h-28 text-text"
               />
             )}
           />

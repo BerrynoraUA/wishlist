@@ -17,7 +17,7 @@ import { useDeleteSecretSantaEvent, useInfiniteSecretSantaEvents } from "@/hooks
 import { SECRET_SANTA_PAGE_SIZE } from "@/lib/secret-santa";
 import { chunkRows, useContentLayout, useTabBarContentPadding } from "@/lib/layout";
 import type { SecretSantaDetails, SecretSantaListItem } from "@wishlist/backend/types/secret-santa";
-import { Stack, useRouter } from "expo-router";
+import { Stack } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { View } from "react-native";
@@ -30,9 +30,18 @@ type SheetState =
   | { type: "delete"; event: SecretSantaListItem }
   | null;
 
+function getEventRowKey(row: SecretSantaRow) {
+  return row.map((event) => event.id).join(":");
+}
+
+const EMPTY_ROWS: SecretSantaRow[] = [];
+
+function RowSeparator() {
+  return <View className="h-4" />;
+}
+
 export default function SecretSantaScreen() {
   const t = useGT();
-  const router = useRouter();
   const [search, setSearch] = React.useState("");
   const [debouncedSearch, setDebouncedSearch] = React.useState("");
   const [activeTab, setActiveTab] = React.useState<SecretSantaTab>("events");
@@ -73,6 +82,14 @@ export default function SecretSantaScreen() {
     maxColumns: 2,
   });
   const rows = React.useMemo<SecretSantaRow[]>(() => chunkRows(events, columns), [columns, events]);
+  const listExtraData = React.useMemo(
+    () => ({ activeTab, cardWidth, contentStyle, gridGap }),
+    [activeTab, cardWidth, contentStyle, gridGap],
+  );
+  const contentContainerStyle = React.useMemo(
+    () => ({ paddingTop, paddingBottom }),
+    [paddingTop, paddingBottom],
+  );
   const editEvent = React.useMemo<SecretSantaDetails | undefined>(() => {
     if (sheet?.type !== "edit") return undefined;
 
@@ -101,8 +118,8 @@ export default function SecretSantaScreen() {
     ],
     [inviteNotifications.length, t],
   );
-  function renderRow({ item }: { item: SecretSantaRow }) {
-    return (
+  const renderRow = React.useCallback(
+    ({ item }: { item: SecretSantaRow }) => (
       <View className="flex-row" style={[contentStyle, { gap: gridGap }]}>
         {item.map((event) => (
           <SecretSantaEventCard
@@ -111,18 +128,17 @@ export default function SecretSantaScreen() {
             width={cardWidth}
             onEdit={event.is_owner ? () => setSheet({ type: "edit", event }) : undefined}
             onDelete={event.is_owner ? () => setSheet({ type: "delete", event }) : undefined}
-            onPress={() =>
-              router.push({ pathname: "/secret-santa/[id]", params: { id: event.id } } as never)
-            }
+            href={{ pathname: "/secret-santa/[id]", params: { id: event.id } }}
           />
         ))}
       </View>
-    );
-  }
+    ),
+    [cardWidth, contentStyle, gridGap],
+  );
 
-  function loadMoreEvents() {
+  const loadMoreEvents = React.useCallback(() => {
     if (activeTab === "events") loadMore();
-  }
+  }, [activeTab, loadMore]);
 
   function handleDelete() {
     if (sheet?.type !== "delete") return;
@@ -147,16 +163,26 @@ export default function SecretSantaScreen() {
             contentWidth={contentWidth}
             onOpen={() => setActiveTab("events")}
           >
-            <ScrollableTabs tabs={tabs} value={activeTab} onChange={setActiveTab} align="right" />
+            {(opacity) => (
+              <ScrollableTabs
+                tabs={tabs}
+                value={activeTab}
+                onChange={setActiveTab}
+                align={process.env.EXPO_OS === "ios" ? "right" : "left"}
+                opacity={opacity}
+              />
+            )}
           </ExpandingSearchHeader>
         </PinnedListHeader>
         <StyledFlashList
-          data={activeTab === "events" && !query.isLoading && !query.isError ? rows : []}
+          onRefresh={() => Promise.all([query.refetch(), notificationsQuery.refetch()])}
+          progressViewOffset={paddingTop}
+          data={activeTab === "events" && !query.isLoading && !query.isError ? rows : EMPTY_ROWS}
           renderItem={renderRow}
-          keyExtractor={(row) => row.map((event) => event.id).join(":")}
+          keyExtractor={getEventRowKey}
           className="flex-1"
-          contentContainerStyle={{ paddingTop, paddingBottom }}
-          ItemSeparatorComponent={() => <View className="h-4" />}
+          contentContainerStyle={contentContainerStyle}
+          ItemSeparatorComponent={RowSeparator}
           onEndReached={loadMoreEvents}
           isLoadingMore={activeTab === "events" && query.isFetchingNextPage}
           ListFooterComponent={
@@ -202,14 +228,7 @@ export default function SecretSantaScreen() {
               ) : null}
             </View>
           }
-          extraData={{
-            activeTab,
-            cardWidth,
-            contentStyle,
-            gridGap,
-            inviteCount: inviteNotifications.length,
-            search: debouncedSearch,
-          }}
+          extraData={listExtraData}
         />
       </View>
       {editEvent ? (

@@ -56,3 +56,8 @@ export function syncLayoutDirection(locale: string | null | undefined): boolean 
   I18nManager.forceRTL(shouldBeRTL);
   return true;
 }
+
+/** Converts a measured physical x coordinate to an absolute position. */
+export function physicalLeft(x: number) {
+  return I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL ? { right: x } : { left: x };
+}

@@ -1,3 +1,6 @@
+import { useIsOnline } from "@/hooks/use-is-online";
+import { useRef as useSheetScrollRef } from "react";
+import type { ScrollView as SheetScrollViewType } from "react-native";
 import { scrapeProductLink } from "@/api/scrape-product";
 import {
   AutocompleteDropdown,
@@ -9,25 +12,28 @@ import {
   BottomSheetScrollView,
   type BottomSheetRef,
 } from "@/components/ui/bottom-sheet";
+import {
+  AutofillField,
+  LoadingBorder,
+  RollingPriceInput,
+  TypewriterInput,
+} from "@/components/items/autofill-field";
 import { ItemColorSelector } from "@/components/items/item-color-selector";
 import { Button } from "@/components/ui/button";
 import { CurrencyPicker } from "@/components/ui/currency-picker";
 import { GuideTarget } from "@/components/user-guide/guide-target";
-import { useUserGuideStepCompletion } from "@/components/user-guide/user-guide-provider";
+import { WishlistCreateEditSheet } from "@/components/wishlists/sheets/wishlist-create-edit-sheet";
+import {
+  useUserGuideStepCompletion,
+  useUserGuideTargetRegistration,
+} from "@/components/user-guide/user-guide-provider";
 import { USER_GUIDE_STEP_IDS } from "@/components/user-guide/user-guide-config";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { ClearableInput } from "@/components/ui/clearable-input";
 import { SingleImagePicker } from "@/components/ui/single-image-picker";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Text } from "@/components/ui/text";
-import { PriorityFilterIcon } from "@/components/items/item-labels";
+import { ItemPrioritySelector } from "@/components/items/item-priority-selector";
 import { useInfiniteListData } from "@/hooks/use-infinite-page";
 import { useCreateItem, useUpdateItem } from "@/hooks/use-items";
 import { useProGate } from "@/hooks/use-pro-gate";
@@ -35,25 +41,35 @@ import { useInfiniteMyWishlists, useWishlistById } from "@/hooks/use-wishlists";
 import { useSettings } from "@/hooks/use-settings";
 import {
   EMPTY_ITEM_FORM,
-  getItemPriority,
   getItemPriorityOptions,
   cleanAdditionalLinks,
+  hasInvalidOptionalPrice,
   toItemFormValues,
 } from "@/lib/items";
 import { useImageUploadField } from "@/lib/image-upload";
+import { hapticError, hapticSuccess } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { hasInvalidOptionalUrl, isValidHttpUrl } from "@/lib/urls";
 import { WISHLIST_PAGE_SIZE } from "@/lib/wishlists";
 import { resolveSupportedCurrency } from "@wishlist/backend/lib/currencies";
+import { getItemColor } from "@wishlist/backend/lib/item-colors";
 import type { Item, ItemFormValues } from "@wishlist/backend/types/item";
 import type { Wishlist } from "@wishlist/backend/types/wishlist";
-import { FREE_LIMITS } from "@wishlist/backend/types/subscription";
+import { FREE_LIMITS, isPlanLimitError } from "@wishlist/backend/types/subscription";
 import * as Clipboard from "expo-clipboard";
 import { ClipboardPaste, Lock, Plus } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { ActivityIndicator, View } from "react-native";
+
+/** Which scraped fields landed, keyed by the scrape request that filled them. */
+type Autofill = {
+  id: number;
+  fields: Partial<Record<keyof ItemFormValues, true>>;
+};
+
+const NO_AUTOFILL: Autofill = { id: 0, fields: {} };
 
 type ItemFormVariant = {
   showsProductLink: boolean;
@@ -121,6 +137,7 @@ export function WishlistItemCreateEditSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useGT();
+  const { requestLayoutMeasure } = useUserGuideTargetRegistration();
   const { isGated, isPro, openPaywall } = useProGate();
   const completeCreateItemStep = useUserGuideStepCompletion(USER_GUIDE_STEP_IDS.createItem);
   const { data: settings } = useSettings();
@@ -129,11 +146,14 @@ export function WishlistItemCreateEditSheet({
     [settings?.selected_priorities, t],
   );
   const sheetRef = React.useRef<BottomSheetRef>(null);
+  const isOnline = useIsOnline();
+  const deferredLink = mode === "create" && createSource === "link" && !isOnline;
+  const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
   const createMutation = useCreateItem();
   const updateMutation = useUpdateItem();
   const isPending = createMutation.isPending || updateMutation.isPending;
   const error = createMutation.error ?? updateMutation.error;
-  const { control, handleSubmit, reset, setValue } = useForm<ItemFormValues>({
+  const { control, handleSubmit, reset, setValue, getFieldState } = useForm<ItemFormValues>({
     defaultValues: EMPTY_ITEM_FORM,
   });
   const values = useWatch({ control }) as ItemFormValues;
@@ -165,11 +185,14 @@ export function WishlistItemCreateEditSheet({
   const [isScraping, setIsScraping] = React.useState(false);
   const imageUpload = useImageUploadField("item");
   const [scrapeError, setScrapeError] = React.useState<string | null>(null);
+  const [autofill, setAutofill] = React.useState<Autofill>(NO_AUTOFILL);
+  const autofillId = (field: keyof ItemFormValues) => (autofill.fields[field] ? autofill.id : 0);
   const currentUrlRef = React.useRef("");
   const lastScrapedUrlRef = React.useRef("");
   const scrapeRequestIdRef = React.useRef(0);
   const productLinkInvalid = form.showsProductLink && hasInvalidOptionalUrl(values.url);
-  const imageUrlInvalid = hasInvalidOptionalUrl(values.imageUrl);
+  const imageUrlInvalid =
+    !values.imageUrl.startsWith("file:") && hasInvalidOptionalUrl(values.imageUrl);
   const invalidAdditionalLinkIndexes = React.useMemo(
     () =>
       new Set(
@@ -180,13 +203,17 @@ export function WishlistItemCreateEditSheet({
     [values.additionalLinks],
   );
   const hasInvalidAdditionalLinks = invalidAdditionalLinkIndexes.size > 0;
+  const originalPrice = mode === "edit" && item ? (item.price?.trim() ?? "") : "";
+  const priceInvalid =
+    values.price.trim() !== originalPrice && hasInvalidOptionalPrice(values.price);
   const canSubmit =
     !isPending &&
     !imageUpload.isUploading &&
-    values.name.trim() !== "" &&
+    (values.name.trim() !== "" || (deferredLink && isValidHttpUrl(values.url.trim()))) &&
     (!form.showsWishlistPicker || targetWishlistId !== "") &&
     !productLinkInvalid &&
     !imageUrlInvalid &&
+    !priceInvalid &&
     !hasInvalidAdditionalLinks;
 
   React.useEffect(() => {
@@ -200,6 +227,7 @@ export function WishlistItemCreateEditSheet({
       setSelectedWishlist(null);
       setWishlistSearch("");
       setScrapeError(null);
+      setAutofill(NO_AUTOFILL);
       imageUpload.reset();
       currentUrlRef.current = nextValues.url.trim();
       // An existing item's link has already produced the values in the form, but a create-mode
@@ -244,6 +272,7 @@ export function WishlistItemCreateEditSheet({
   React.useEffect(() => {
     const url = values.url.trim();
     if (
+      !isOnline ||
       !open ||
       !form.showsProductLink ||
       url === "" ||
@@ -258,7 +287,7 @@ export function WishlistItemCreateEditSheet({
     }, 500);
 
     return () => clearTimeout(timeoutId);
-  }, [form.showsProductLink, open, values.url]);
+  }, [form.showsProductLink, isOnline, open, values.url]);
 
   if (!open) return null;
 
@@ -272,6 +301,7 @@ export function WishlistItemCreateEditSheet({
     scrapeRequestIdRef.current += 1;
     setIsScraping(false);
     setScrapeError(null);
+    setAutofill(NO_AUTOFILL);
     imageUpload.onClear();
     lastScrapedUrlRef.current = "";
     patchValues({
@@ -320,39 +350,41 @@ export function WishlistItemCreateEditSheet({
         control={control}
         name="url"
         render={({ field: { onChange, value } }) => (
-          <ClearableInput
-            value={value}
-            onChangeText={(url) => {
-              onChange(url);
-              if (scrapeError) setScrapeError(null);
-            }}
-            placeholder={t("Product URL")}
-            autoCapitalize="none"
-            keyboardType="url"
-            returnKeyType="done"
-            containerClassName={cn("border-primary", productLinkInvalid && "border-destructive")}
-            showClear={canClearScrapedFields && !isScraping && !isPending}
-            onClear={clearProductLinkAndScraperFields}
-            clearLabel={t("Clear product link and autofill")}
-            trailing={
-              value.trim() === "" ? (
-                <Button
-                  variant="ghost"
-                  onPress={() => void pasteProductLink()}
-                  className="-me-1.5 h-8 shrink-0 gap-1.5 rounded-full px-2.5"
-                >
-                  <Icon as={ClipboardPaste} className="size-4 text-brand" />
-                  <Text className="text-sm font-semibold text-brand">{t("Paste")}</Text>
-                </Button>
-              ) : null
-            }
-          />
+          // Matches ClearableInput's `rounded-md`.
+          <LoadingBorder loading={isScraping} radius={12}>
+            <ClearableInput
+              value={value}
+              onChangeText={(url) => {
+                onChange(url);
+                if (scrapeError) setScrapeError(null);
+              }}
+              placeholder={t("Product URL")}
+              autoCapitalize="none"
+              keyboardType="url"
+              returnKeyType="done"
+              containerClassName={cn("border-primary", productLinkInvalid && "border-destructive")}
+              showClear={canClearScrapedFields && !isScraping && !isPending}
+              onClear={clearProductLinkAndScraperFields}
+              clearLabel={t("Clear product link and autofill")}
+              trailing={
+                value.trim() === "" ? (
+                  <Button
+                    variant="ghost"
+                    onPress={() => void pasteProductLink()}
+                    hitSlop={8}
+                    className="-me-1.5 h-8 shrink-0 gap-1.5 rounded-full px-2.5"
+                  >
+                    <Icon as={ClipboardPaste} className="size-4 text-brand" />
+                    <Text className="text-sm font-semibold text-brand">{t("Paste")}</Text>
+                  </Button>
+                ) : null
+              }
+            />
+          </LoadingBorder>
         )}
       />
       {productLinkInvalid ? (
-        <Text className="text-sm font-semibold text-destructive">{t("Enter valid Url")}</Text>
-      ) : isScraping ? (
-        <Text className="text-sm font-semibold text-text-muted">{t("Searching...")}</Text>
+        <Text className="text-sm font-semibold text-destructive">{t("Enter a valid URL")}</Text>
       ) : scrapeError ? (
         <Text className="text-sm font-semibold text-destructive">{scrapeError}</Text>
       ) : null}
@@ -362,7 +394,7 @@ export function WishlistItemCreateEditSheet({
   async function handleScrape(url: string) {
     if (!url) return;
     if (!isValidHttpUrl(url)) {
-      setScrapeError(t("Enter valid Url"));
+      setScrapeError(t("Enter a valid URL"));
       return;
     }
 
@@ -393,7 +425,7 @@ export function WishlistItemCreateEditSheet({
         imageUpload.onClear();
       }
       const scrapedCurrency = resolveSupportedCurrency(product.currency);
-      patchValues({
+      const scrapedValues: Partial<ItemFormValues> = {
         ...(product.title ? { name: product.title } : {}),
         ...(form.scrapeDescription && product.description
           ? { description: product.description }
@@ -403,12 +435,23 @@ export function WishlistItemCreateEditSheet({
         // The scraper can report a symbol or a currency we don't offer; keep the current
         // selection in that case rather than autofilling something we can't represent.
         ...(scrapedCurrency ? { currency: scrapedCurrency } : {}),
+      };
+      patchValues({
+        ...scrapedValues,
         discountPrice: product.discount_price ?? "",
         hasDiscount: product.has_discount,
         discountEndDate: product.discount_end_date ?? "",
       });
+      setAutofill({
+        id: requestId,
+        fields: Object.fromEntries(Object.keys(scrapedValues).map((key) => [key, true])),
+      });
+      // The photo pushes the rest of the form down; open the sheet fully so it stays in view.
+      if (mode === "create" && product.image) void sheetRef.current?.resize(1);
+      hapticSuccess();
     } catch (error) {
       if (requestId === scrapeRequestIdRef.current && currentUrlRef.current === url) {
+        hapticError();
         setScrapeError(error instanceof Error ? error.message : t("Could not fetch product data"));
       }
     } finally {
@@ -419,7 +462,7 @@ export function WishlistItemCreateEditSheet({
   }
 
   async function submitForm(formValues: ItemFormValues) {
-    const name = formValues.name.trim();
+    const name = formValues.name.trim() || (deferredLink ? formValues.url.trim() : "");
     if (!canSubmit) return;
     if (
       mode === "create" &&
@@ -436,11 +479,16 @@ export function WishlistItemCreateEditSheet({
     const payload = {
       name,
       description: form.showsDescription ? formValues.description.trim() || null : null,
-      price: formValues.price.trim() || null,
+      ...(mode === "edit" && formValues.price.trim() === originalPrice
+        ? {}
+        : { price: formValues.price.trim() || null }),
       priority_id: mode === "create" && isGated ? null : formValues.priority_id,
       image_url: imageUrl,
       url: formValues.url.trim() || null,
-      currency: formValues.currency.trim() || null,
+      currency:
+        deferredLink && !getFieldState("currency").isDirty
+          ? null
+          : formValues.currency.trim() || null,
       discount_price: formValues.discountPrice.trim() || null,
       has_discount: formValues.hasDiscount,
       discount_end_date: formValues.discountEndDate.trim() || null,
@@ -454,10 +502,14 @@ export function WishlistItemCreateEditSheet({
         { id: item.id, updates: payload },
         {
           onSuccess: () => {
+            hapticSuccess();
             void imageUpload.commitPendingUpload(item.image_url);
             handleClose();
           },
-          onError: () => void imageUpload.discardPendingUpload(),
+          onError: () => {
+            hapticError();
+            void imageUpload.discardPendingUpload();
+          },
         },
       );
       return;
@@ -467,14 +519,20 @@ export function WishlistItemCreateEditSheet({
       {
         wishlist_id: targetWishlistId,
         ...payload,
+        fillFromLink: deferredLink,
       },
       {
         onSuccess: () => {
+          hapticSuccess();
           void imageUpload.commitPendingUpload();
           completeCreateItemStep();
           handleClose();
         },
-        onError: () => void imageUpload.discardPendingUpload(),
+        onError: (error) => {
+          hapticError();
+          void imageUpload.discardPendingUpload();
+          if (isPlanLimitError(error)) openPaywall();
+        },
       },
     );
   }
@@ -482,9 +540,10 @@ export function WishlistItemCreateEditSheet({
   return (
     <BottomSheet
       ref={sheetRef}
-      scrollable
+      scrollableRef={sheetScrollRef}
       detents={[0.75, 0.94]}
-      footerInsetMode="scroll-content"
+      onDidPresent={requestLayoutMeasure}
+      onDetentChange={requestLayoutMeasure}
       onDidDismiss={() => onOpenChange(false)}
       header={<BottomSheetHeader title={mode === "edit" ? t("Edit item") : t("Add an item")} />}
       footer={
@@ -497,7 +556,12 @@ export function WishlistItemCreateEditSheet({
           >
             <Text>{t("Cancel")}</Text>
           </Button>
-          <GuideTarget id="create-item-submit" portalTooltipAnchor="footer" style={{ flex: 1 }}>
+          <GuideTarget
+            id="create-item-submit"
+            borderRadius={6}
+            portalTooltipAnchor="footer"
+            style={{ flex: 1 }}
+          >
             <Button
               className="min-w-0 flex-1"
               disabled={!canSubmit}
@@ -513,24 +577,29 @@ export function WishlistItemCreateEditSheet({
       }
     >
       <BottomSheetScrollView
+        ref={sheetScrollRef}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerClassName="gap-5 px-5"
+        contentContainerClassName="gap-5 px-5 pb-3"
       >
         {form.productLinkPosition === "top" ? productLinkField : null}
 
         <Field label={t("Name")}>
-          <Controller
-            control={control}
-            name="name"
-            render={({ field: { onChange, value } }) => (
-              <Input
-                value={value}
-                onChangeText={onChange}
-                placeholder={t("e.g. Noise-cancelling headphones")}
-              />
-            )}
-          />
+          <AutofillField loading={isScraping} fillId={autofillId("name")} order={0}>
+            <Controller
+              control={control}
+              name="name"
+              render={({ field: { onChange, value } }) => (
+                <TypewriterInput
+                  value={value}
+                  runId={autofillId("name")}
+                  order={0}
+                  onChangeText={onChange}
+                  placeholder={t("e.g. Noise-cancelling headphones")}
+                />
+              )}
+            />
+          </AutofillField>
         </Field>
 
         {form.showsWishlistPicker ? (
@@ -551,24 +620,32 @@ export function WishlistItemCreateEditSheet({
         {form.productLinkPosition === "middle" ? productLinkField : null}
 
         <Field label={t("Image")}>
-          <SingleImagePicker
-            previewUri={
-              imageUpload.pickedImage?.uri ?? (imageUrlInvalid ? null : values.imageUrl.trim())
-            }
-            pickLabel={t("Choose image")}
-            changeLabel={t("Change image")}
-            onPick={(image) => {
-              imageUpload.onPick(image);
-              patchValues({ imageUrl: "" });
-            }}
-            onClear={() => {
-              imageUpload.onClear();
-              patchValues({ imageUrl: "" });
-            }}
-            onError={imageUpload.onError}
-          />
+          <AutofillField
+            loading={isScraping}
+            fillId={autofillId("imageUrl")}
+            order={1}
+            radiusClassName="rounded-xl"
+          >
+            <SingleImagePicker
+              borderColor={getItemColor(values.colorIndex)}
+              previewUri={
+                imageUpload.pickedImage?.uri ?? (imageUrlInvalid ? null : values.imageUrl.trim())
+              }
+              pickLabel={t("Choose image")}
+              changeLabel={t("Change image")}
+              onPick={(image) => {
+                imageUpload.onPick(image);
+                patchValues({ imageUrl: "" });
+              }}
+              onClear={() => {
+                imageUpload.onClear();
+                patchValues({ imageUrl: "" });
+              }}
+              onError={imageUpload.onError}
+            />
+          </AutofillField>
           {imageUrlInvalid ? (
-            <Text className="text-xs font-semibold text-destructive">{t("Enter valid Url")}</Text>
+            <Text className="text-xs font-semibold text-destructive">{t("Enter a valid URL")}</Text>
           ) : null}
           {imageUpload.error ? (
             <Text className="text-xs font-semibold text-destructive">{imageUpload.error}</Text>
@@ -577,55 +654,69 @@ export function WishlistItemCreateEditSheet({
 
         {form.showsDescription ? (
           <Field label={t("Description")}>
-            <Controller
-              control={control}
-              name="description"
-              render={({ field: { onChange, value } }) => (
-                <Input
-                  value={value}
-                  onChangeText={onChange}
-                  onFocus={() => void sheetRef.current?.resize(1)}
-                  placeholder={t("Add details, size, color...")}
-                  multiline
-                  onContentSizeChange={(event) => {
-                    setDescriptionInputHeight(
-                      clampDescriptionInputHeight(
-                        event.nativeEvent.contentSize.height + DESCRIPTION_INPUT_VERTICAL_OFFSET,
-                      ),
-                    );
-                  }}
-                  className="items-start py-3"
-                  style={{ height: descriptionInputHeight }}
-                  textAlignVertical="top"
-                />
-              )}
-            />
+            <AutofillField loading={isScraping} fillId={autofillId("description")} order={2}>
+              <Controller
+                control={control}
+                name="description"
+                render={({ field: { onChange, value } }) => (
+                  <Input
+                    value={value}
+                    onChangeText={onChange}
+                    onFocus={() => void sheetRef.current?.resize(1)}
+                    placeholder={t("Add details, size, color...")}
+                    multiline
+                    onContentSizeChange={(event) => {
+                      setDescriptionInputHeight(
+                        clampDescriptionInputHeight(
+                          event.nativeEvent.contentSize.height + DESCRIPTION_INPUT_VERTICAL_OFFSET,
+                        ),
+                      );
+                    }}
+                    className="items-start py-3"
+                    style={{ height: descriptionInputHeight }}
+                    textAlignVertical="top"
+                  />
+                )}
+              />
+            </AutofillField>
           </Field>
         ) : null}
 
         <View className="flex-row gap-3">
           <Field label={t("Price")} className="min-w-0 basis-0 flex-1">
-            <Controller
-              control={control}
-              name="price"
-              render={({ field: { onChange, value } }) => (
-                <Input
-                  value={value}
-                  onChangeText={onChange}
-                  placeholder={t("199")}
-                  keyboardType="decimal-pad"
-                />
-              )}
-            />
+            <AutofillField loading={isScraping} fillId={autofillId("price")} order={3}>
+              <Controller
+                control={control}
+                name="price"
+                render={({ field: { onChange, value } }) => (
+                  <RollingPriceInput
+                    value={value}
+                    runId={autofillId("price")}
+                    order={3}
+                    onChangeText={onChange}
+                    placeholder={t("199")}
+                    keyboardType="decimal-pad"
+                    className={cn(priceInvalid && "border-destructive")}
+                  />
+                )}
+              />
+            </AutofillField>
+            {priceInvalid ? (
+              <Text className="text-xs font-semibold text-destructive">
+                {t("Enter a valid price")}
+              </Text>
+            ) : null}
           </Field>
           <Field label={t("Currency")} className="min-w-0 basis-0 flex-1">
-            <Controller
-              control={control}
-              name="currency"
-              render={({ field: { onChange, value } }) => (
-                <CurrencyPicker value={value} onValueChange={onChange} />
-              )}
-            />
+            <AutofillField loading={isScraping} fillId={autofillId("currency")} order={4}>
+              <Controller
+                control={control}
+                name="currency"
+                render={({ field: { onChange, value } }) => (
+                  <CurrencyPicker value={value} onValueChange={onChange} />
+                )}
+              />
+            </AutofillField>
           </Field>
         </View>
 
@@ -637,17 +728,20 @@ export function WishlistItemCreateEditSheet({
               control={control}
               name="priority_id"
               render={({ field: { onChange, value } }) => (
-                <PrioritySelector
+                <ItemPrioritySelector
                   priorityOptions={priorityOptions}
                   value={value}
                   onChange={onChange}
                 />
               )}
             />
+            <Text className="text-xs text-text-muted">
+              {t("You can have up to 3 starred items in one wishlist.")}
+            </Text>
           </Field>
         )}
 
-        <Field label={t("Card color")}>
+        <Field label={t("Border color")}>
           <Controller
             control={control}
             name="colorIndex"
@@ -691,7 +785,7 @@ export function WishlistItemCreateEditSheet({
                   />
                   {invalidAdditionalLinkIndexes.has(index) ? (
                     <Text className="text-xs font-semibold text-destructive">
-                      {t("Enter valid Url")}
+                      {t("Enter a valid URL")}
                     </Text>
                   ) : null}
                 </View>
@@ -699,7 +793,9 @@ export function WishlistItemCreateEditSheet({
               <Button
                 variant="outline"
                 onPress={() =>
-                  patchValues({ additionalLinks: [...values.additionalLinks, { url: "" }] })
+                  patchValues({
+                    additionalLinks: [...values.additionalLinks, { url: "" }],
+                  })
                 }
               >
                 <Icon as={Plus} className="size-4 text-text" />
@@ -710,7 +806,11 @@ export function WishlistItemCreateEditSheet({
         )}
 
         {error ? (
-          <Text className="text-sm font-semibold text-destructive">{error.message}</Text>
+          <Text className="text-sm font-semibold text-destructive">
+            {error.message === "You can have up to 3 starred items in one wishlist."
+              ? t("You can have up to 3 starred items in one wishlist.")
+              : error.message}
+          </Text>
         ) : null}
       </BottomSheetScrollView>
     </BottomSheet>
@@ -782,98 +882,42 @@ function WishlistPickerField({
     [t, wishlists],
   );
   const selectedOption = options.find((option) => option.value === value) ?? null;
+  const [createTitle, setCreateTitle] = React.useState<string | null>(null);
 
   return (
-    <AutocompleteDropdown
-      value={selectedOption}
-      onValueChange={(option) => {
-        const wishlist = wishlists.find((candidate) => candidate.id === option.value);
-        if (wishlist) onChange(wishlist);
-      }}
-      options={options}
-      placeholder={t("Search wishlists")}
-      sheetTitle={t("Select a wishlist")}
-      emptyText={
-        query.trim() ? t("No wishlists found") : t("Create a wishlist first to add wishes to it.")
-      }
-      attached
-      maxVisibleOptions={4}
-      optionClassName="min-h-12 py-3"
-      isLoading={isLoading}
-      isLoadingMore={isLoadingMore}
-      onEndReached={onEndReached}
-      onQueryChange={onQueryChange}
-    />
-  );
-}
-
-function PrioritySelector({
-  priorityOptions,
-  value,
-  onChange,
-}: {
-  priorityOptions: ReturnType<typeof getItemPriorityOptions>;
-  value: ItemFormValues["priority_id"];
-  onChange: (priority: ItemFormValues["priority_id"]) => void;
-}) {
-  const t = useGT();
-  const options = React.useMemo(
-    () =>
-      priorityOptions.map((option) => ({
-        value: option.priority_id,
-        label: option.label,
-      })),
-    [priorityOptions],
-  );
-  const selectedOption = options.find((option) => option.value === value) ?? null;
-  const prioritiesById = React.useMemo(
-    () =>
-      new Map(
-        priorityOptions.map((option) => [option.priority_id, getItemPriority(option.priority_id)]),
-      ),
-    [priorityOptions],
-  );
-  const selectedPriority = value ? prioritiesById.get(value) : undefined;
-
-  return (
-    <Select
-      value={selectedOption ?? undefined}
-      onValueChange={(option) => {
-        if (option?.value) onChange(option.value);
-      }}
-    >
-      <SelectTrigger
-        className="h-10"
-        style={
-          selectedPriority
-            ? {
-                backgroundColor: `${selectedPriority.color}1f`,
-                borderColor: `${selectedPriority.color}33`,
-              }
-            : undefined
-        }
-      >
-        <View className="min-w-0 flex-1 flex-row items-center gap-2">
-          {selectedPriority ? (
-            <PriorityFilterIcon priority={selectedPriority} showBackground={false} />
-          ) : null}
-          <SelectValue className="min-w-0 flex-1" placeholder={t("Select priority")} />
-        </View>
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((option) => {
-          const priority = prioritiesById.get(option.value);
-
-          return (
-            <SelectItem
-              key={option.value}
-              value={option.value}
-              label={option.label}
-              leading={priority ? <PriorityFilterIcon priority={priority} /> : null}
-            />
-          );
-        })}
-      </SelectContent>
-    </Select>
+    <>
+      <AutocompleteDropdown
+        value={selectedOption}
+        onValueChange={(option) => {
+          const wishlist = wishlists.find((candidate) => candidate.id === option.value);
+          if (wishlist) onChange(wishlist);
+        }}
+        options={options}
+        placeholder={t("Search wishlists")}
+        sheetTitle={t("Select a wishlist")}
+        emptyText={query.trim() ? t("No wishlists found") : t("You don't have any wishlists yet.")}
+        createAction={{
+          label: (search) =>
+            search ? t('Create "{title}"', { title: search }) : t("Create a wishlist"),
+          onPress: setCreateTitle,
+        }}
+        attached
+        maxVisibleOptions={4}
+        optionClassName="min-h-12 py-3"
+        isLoading={isLoading}
+        isLoadingMore={isLoadingMore}
+        onEndReached={onEndReached}
+        onQueryChange={onQueryChange}
+      />
+      <WishlistCreateEditSheet
+        mode="create"
+        open={createTitle !== null}
+        initialTitle={createTitle ?? undefined}
+        onOpenChange={(open) => {
+          if (!open) setCreateTitle(null);
+        }}
+        onCreated={onChange}
+      />
+    </>
   );
 }

@@ -1,3 +1,6 @@
+import { hapticSelection } from "@/lib/haptics";
+import { useRef as useSheetScrollRef } from "react";
+import type { ScrollView as SheetScrollViewType } from "react-native";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   BottomSheet,
@@ -9,9 +12,10 @@ import { Flag } from "@/components/ui/flag";
 import { Icon } from "@/components/ui/icon";
 import { INPUT_CLASS_NAME, Input } from "@/components/ui/input";
 import { Text } from "@/components/ui/text";
+import { TouchTarget } from "@/components/ui/touch-target";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Check, ChevronRight, X } from "lucide-react-native";
+import { Check, ChevronRight, Plus, X } from "lucide-react-native";
 import * as React from "react";
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, TextInput, View } from "react-native";
 
@@ -51,6 +55,14 @@ type CommonProps = {
   hideSelectedOptions?: boolean;
   showSelectedValue?: boolean;
   inputAccessory?: React.ReactNode;
+  /**
+   * Adds a create button in the sheet header (or a row for inline options).
+   * `onPress` gets the trimmed query and runs once the list has closed.
+   */
+  createAction?: {
+    label: (query: string) => string;
+    onPress: (query: string) => void;
+  };
   inputProps?: Omit<
     React.ComponentProps<typeof Input>,
     "value" | "onChangeText" | "onFocus" | "onSubmitEditing" | "placeholder"
@@ -93,6 +105,7 @@ export function AutocompleteDropdown({
   hideSelectedOptions = false,
   showSelectedValue = true,
   inputAccessory,
+  createAction,
   inputProps,
   ...props
 }: AutocompleteDropdownProps) {
@@ -100,6 +113,7 @@ export function AutocompleteDropdown({
   const [query, setQuery] = React.useState("");
   const triggerRef = React.useRef<View>(null);
   const sheetRef = React.useRef<BottomSheetRef>(null);
+  const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
   // The inline (`inlineOptions`) and always-shown (`alwaysShowOptions`) variants render the
   // option list right next to the trigger. Every other case ("overlay") used to float the list
   // below the input, where the keyboard covered it — those now open as a bottom sheet instead:
@@ -133,6 +147,7 @@ export function AutocompleteDropdown({
   }
 
   function handleSelect(option: AutocompleteDropdownOption) {
+    if (props.multiple || !selectedValues.has(option.value)) hapticSelection();
     if (props.multiple) {
       const nextValue = selectedValues.has(option.value)
         ? props.value.filter((item) => item.value !== option.value)
@@ -155,6 +170,23 @@ export function AutocompleteDropdown({
 
     setIsOpen(false);
     Keyboard.dismiss();
+  }
+
+  async function handleCreate() {
+    if (!createAction) return;
+    const trimmedQuery = query.trim();
+    setQuery("");
+    onQueryChange?.("");
+
+    if (usesSheet) {
+      // Let this sheet finish closing before the caller presents whatever creates the entry.
+      await sheetRef.current?.dismiss();
+    } else {
+      setIsOpen(false);
+      Keyboard.dismiss();
+    }
+
+    createAction.onPress(trimmedQuery);
   }
 
   function handleSubmit() {
@@ -239,6 +271,24 @@ export function AutocompleteDropdown({
     );
   });
 
+  const createRow = createAction ? (
+    <Pressable
+      onPress={() => void handleCreate()}
+      role="button"
+      className={cn(
+        "min-h-16 flex-row items-center gap-3 rounded-xl border border-transparent px-3 py-3 active:bg-bg-subtle",
+        optionClassName,
+      )}
+    >
+      <View className="size-9 items-center justify-center rounded-full bg-brand-lighter">
+        <Icon as={Plus} aria-hidden={true} className="size-4 text-brand" />
+      </View>
+      <Text className="min-w-0 flex-1 font-semibold text-brand" numberOfLines={1}>
+        {createAction.label(query.trim())}
+      </Text>
+    </Pressable>
+  ) : null;
+
   const loadingMoreIndicator = isLoadingMore ? (
     <View className="h-12 items-center justify-center">
       <ActivityIndicator colorClassName="accent-brand" size="small" />
@@ -272,15 +322,17 @@ export function AutocompleteDropdown({
         {...inputProps}
       />
       {visibleValue.length > 0 ? (
-        <Button
-          variant="ghost"
-          size="icon"
+        <TouchTarget
+          accessibilityRole="button"
           accessibilityLabel={clearAccessibilityLabel}
           onPress={() => handleQueryChange("")}
-          className="absolute end-1 size-8 rounded-full"
+          slop={6}
+          className="absolute end-1"
+          contentClassName="size-8 items-center justify-center rounded-full"
+          pressedClassName="bg-accent dark:bg-accent/50"
         >
           <Icon as={X} className="size-4 text-destructive" />
-        </Button>
+        </TouchTarget>
       ) : null}
     </View>
   );
@@ -297,6 +349,7 @@ export function AutocompleteDropdown({
         dropdownClassName,
       )}
     >
+      {createRow}
       {isLoading && matchingOptions.length === 0 ? (
         <View className="h-16 items-center justify-center">
           <ActivityIndicator colorClassName="accent-brand" size="small" />
@@ -323,6 +376,22 @@ export function AutocompleteDropdown({
     className: footerClassName,
     ...footerInputProps
   } = inputProps ?? {};
+
+  const sheetSearch = (
+    <View className="w-full px-5 pt-3">
+      <TextInput
+        value={query}
+        onChangeText={handleQueryChange}
+        onSubmitEditing={handleSubmit}
+        placeholder={placeholder}
+        autoCorrect={false}
+        returnKeyType="search"
+        className={cn(INPUT_CLASS_NAME, "placeholder:text-muted-foreground/50", footerClassName)}
+        placeholderTextColorClassName={cn("accent-muted-foreground/50", footerPlaceholderClassName)}
+        {...footerInputProps}
+      />
+    </View>
+  );
 
   // Read-only field that shows the current selection and opens the sheet on press.
   const sheetTrigger = selectedFlagCountry ? (
@@ -391,35 +460,33 @@ export function AutocompleteDropdown({
       {isOpen && usesSheet ? (
         <BottomSheet
           ref={sheetRef}
-          scrollable
+          scrollableRef={sheetScrollRef}
           detents={[0.9]}
-          footerInsetMode="scroll-content"
           onDidDismiss={handleSheetDismiss}
-          header={<BottomSheetHeader title={sheetTitle ?? placeholder ?? ""} />}
-          footer={
-            <View className="w-full px-5 pb-3 pt-3">
-              <TextInput
-                value={query}
-                onChangeText={handleQueryChange}
-                onSubmitEditing={handleSubmit}
-                placeholder={placeholder}
-                autoCorrect={false}
-                returnKeyType="search"
-                className={cn(
-                  INPUT_CLASS_NAME,
-                  "placeholder:text-muted-foreground/50",
-                  footerClassName,
-                )}
-                placeholderTextColorClassName={cn(
-                  "accent-muted-foreground/50",
-                  footerPlaceholderClassName,
-                )}
-                {...footerInputProps}
+          header={
+            <View>
+              <BottomSheetHeader
+                title={sheetTitle ?? placeholder ?? ""}
+                action={
+                  createAction ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11 rounded-full bg-brand-lighter"
+                      accessibilityLabel={createAction.label(query.trim())}
+                      onPress={() => void handleCreate()}
+                    >
+                      <Icon as={Plus} className="size-5 text-brand" />
+                    </Button>
+                  ) : undefined
+                }
               />
             </View>
           }
+          footer={sheetSearch}
         >
           <BottomSheetScrollView
+            ref={sheetScrollRef}
             keyboardShouldPersistTaps="handled"
             onScroll={handleDropdownScroll}
             scrollEventThrottle={16}
