@@ -347,15 +347,14 @@ describe("control channel", () => {
   const PORT = 8391;
   const ORIGIN = `http://127.0.0.1:${PORT}`;
 
-  /** Polls as `client` and returns the request it was handed. */
-  const poll = async (client: string): Promise<object> =>
+  const poll = async (client: string) =>
     (await fetch(`${ORIGIN}/scene?client=${client}`)).json() as Promise<object>;
-  /** Reports `request` ready as `client`, the way the app echoes back what it polled. */
-  const report = (client: string, request: object) =>
+  // Answers whatever request the client last polled, as the app does.
+  const report = async (client: string) =>
     fetch(`${ORIGIN}/ready`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...request, client }),
+      body: JSON.stringify({ ...(await poll(client)), client }),
     });
 
   it("only counts readiness from the app the current capture launched", async () => {
@@ -363,49 +362,20 @@ describe("control channel", () => {
     try {
       control.beginDevice();
       control.requestScene("wishlists");
-      await report("launch-a", await poll("launch-a"));
+      await report("launch-a");
       await expect(control.waitForScene("wishlists", 1_000)).resolves.toBeUndefined();
 
       // Next device. The one just captured stays booted, keeps polling, and answers
       // this scene within a second — long before the new device has even booted.
       control.beginDevice();
       control.requestScene("discover");
-      await report("launch-a", await poll("launch-a"));
+      await report("launch-a");
       await expect(control.waitForScene("discover", 300)).rejects.toThrow(
         /no app claimed the control channel/u,
       );
 
-      await report("launch-b", await poll("launch-b"));
+      await report("launch-b");
       await expect(control.waitForScene("discover", 1_000)).resolves.toBeUndefined();
-    } finally {
-      await control.close();
-    }
-  });
-
-  it("needs a fresh report when the same page is requested again", async () => {
-    // Its own port: fetch keeps sockets alive, and one left over from the server above
-    // would be reset when reused.
-    const control = await startShowcaseControlServer(PORT + 2);
-    const origin = `http://127.0.0.1:${PORT + 2}`;
-    const readRequest = async () =>
-      (await fetch(`${origin}/scene?client=app`)).json() as Promise<object>;
-    const reportReady = (request: object) =>
-      fetch(`${origin}/ready`, {
-        method: "POST",
-        body: JSON.stringify({ ...request, client: "app" }),
-      });
-    try {
-      control.requestScene("profile");
-      const first = await readRequest();
-      await reportReady(first);
-      await control.waitForScene("profile", 1_000);
-
-      control.requestScene("profile");
-      await reportReady(first);
-      await expect(control.waitForScene("profile", 500)).rejects.toThrow(/did not report ready/u);
-
-      await reportReady(await readRequest());
-      await control.waitForScene("profile", 1_000);
     } finally {
       await control.close();
     }
@@ -613,5 +583,37 @@ describe("showcase content assets", () => {
 
   it("excludes showcase content from EAS production archives", () => {
     expect(NodeFS.readFileSync(".easignore", "utf8")).toContain("/scripts/showcase/assets/");
+  });
+});
+
+describe("control server", () => {
+  const PORT = 8398;
+  const origin = `http://127.0.0.1:${PORT}`;
+  const readRequest = async () =>
+    (await fetch(`${origin}/scene?client=app`)).json() as Promise<object>;
+  const reportReady = (request: object) =>
+    fetch(`${origin}/ready`, {
+      method: "POST",
+      body: JSON.stringify({ ...request, client: "app" }),
+    });
+
+  it("needs a fresh report when the same page is requested again", async () => {
+    const control = await startShowcaseControlServer(PORT);
+    try {
+      control.beginDevice();
+      control.requestScene("profile");
+      const first = await readRequest();
+      await reportReady(first);
+      await control.waitForScene("profile", 1_000);
+
+      control.requestScene("profile");
+      await reportReady(first);
+      await expect(control.waitForScene("profile", 500)).rejects.toThrow(/did not report ready/u);
+
+      await reportReady(await readRequest());
+      await control.waitForScene("profile", 1_000);
+    } finally {
+      await control.close();
+    }
   });
 });

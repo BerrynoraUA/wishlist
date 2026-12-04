@@ -28,11 +28,11 @@ vi.mock("@/lib/layout", () => ({
   useContentLayout: () => ({
     insetLeft: 0,
     insetRight: 0,
-    contentWidth: 368,
-    contentStyle: { alignSelf: "center", width: 368 },
-    gridGap: 14,
+    contentWidth: 360,
+    contentStyle: {},
+    gridGap: 12,
     columns: 1,
-    cardWidth: 368,
+    cardWidth: 360,
   }),
   chunkRows: () => [],
 }));

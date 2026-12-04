@@ -43,7 +43,7 @@ import { CardGridSkeleton } from "@/components/ui/list-skeletons";
 type DiscoverRow =
   | DiscoverSectionType
   | { id: "discover-intro"; type: "discover-intro" }
-  | { id: string; type: "reserved-row"; sources: ReservedItem[] };
+  | { id: string; type: "reserved-item"; sources: ReservedItem[] };
 
 const DISCOVER_INTRO_ROW = { id: "discover-intro", type: "discover-intro" } as const;
 
@@ -155,7 +155,7 @@ export default function DiscoverScreen() {
       ? feed.activeSections
       : chunkRows(feed.activeItems, columns).map((sources) => ({
           id: sources.map((source) => source.item_id).join(":"),
-          type: "reserved-row",
+          type: "reserved-item",
           sources,
         }));
 
@@ -169,11 +169,11 @@ export default function DiscoverScreen() {
   const currentUserId = user?.id;
   const listExtraData = React.useMemo(
     () => ({
-      cardWidth,
-      columns,
       contentStyle,
       gridGap,
       sectionCardWidth,
+      cardWidth,
+      columns,
       upcomingEvents,
       upcomingLoading,
       upcomingError,
@@ -181,11 +181,11 @@ export default function DiscoverScreen() {
       currentUserId,
     }),
     [
-      cardWidth,
-      columns,
       contentStyle,
       gridGap,
       sectionCardWidth,
+      cardWidth,
+      columns,
       upcomingEvents,
       upcomingLoading,
       upcomingError,
@@ -212,7 +212,7 @@ export default function DiscoverScreen() {
         );
       }
 
-      if ("type" in item && item.type === "reserved-row") {
+      if ("type" in item && item.type === "reserved-item") {
         return (
           <View style={contentStyle}>
             <ReservedItemsGrid

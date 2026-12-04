@@ -58,8 +58,8 @@ import {
   type LayoutChangeEvent,
   Pressable,
   type TextStyle,
-  View,
   useWindowDimensions,
+  View,
 } from "react-native";
 import Animated, {
   Easing,
@@ -200,13 +200,13 @@ export function WishlistList({
         onLayout={onHeaderLayout}
         panel={
           FilterPanelComponent ? (
-            <View className="max-w-300" style={{ alignSelf: "center", width: contentWidth }}>
+            <View className="max-w-300 self-center" style={{ width: contentWidth }}>
               {FilterPanelComponent}
             </View>
           ) : undefined
         }
       >
-        <View className="max-w-300" style={{ alignSelf: "center", width: contentWidth }}>
+        <View className="max-w-300 self-center" style={{ width: contentWidth }}>
           {FilterHeaderComponent}
         </View>
       </PinnedListHeader>

@@ -45,8 +45,8 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { ScrollView, View } from "react-native";
-import { DetailSkeleton } from "@/components/ui/list-skeletons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DetailSkeleton } from "@/components/ui/list-skeletons";
 
 type SheetState = "edit" | "invite" | "launch" | "delete" | "leave" | null;
 

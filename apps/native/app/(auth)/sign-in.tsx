@@ -5,13 +5,13 @@ import { AnimatedMascot } from "@/components/shared/animated-mascot";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { cn } from "@/lib/utils";
+import { useHorizontalSafeArea } from "@/lib/layout";
 import { useAuth } from "@/providers/auth-provider";
 import { Redirect, useRouter } from "expo-router";
 import { MailIcon } from "lucide-react-native";
 import * as React from "react";
 import { ActivityIndicator, Pressable, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useHorizontalSafeArea } from "@/lib/layout";
 import { HeroStatusBar } from "@/components/ui/hero-status-bar";
 import Svg, { Path } from "react-native-svg";
 import { useGT } from "gt-react-native";
@@ -22,12 +22,12 @@ export default function SignInScreen() {
   const t = useGT();
   const router = useRouter();
   const { session } = useAuth();
+  const horizontal = useHorizontalSafeArea();
   const [loadingProvider, setLoadingProvider] = React.useState<SocialProvider | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const showAppleSignIn = process.env.EXPO_OS === "ios";
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const horizontal = useHorizontalSafeArea();
   const availableHeight = height - insets.top - insets.bottom;
   const compact = availableHeight < 650;
   const mascotSize = Math.min(
