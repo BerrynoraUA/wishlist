@@ -174,3 +174,25 @@ export async function loginWithApple(): Promise<void> {
     throw error;
   }
 }
+
+/**
+ * A fresh Sign in with Apple authorization code, which the server exchanges and
+ * revokes before the account is deleted. Apple only issues one through its prompt.
+ */
+export async function getAppleAuthorizationCode(): Promise<string> {
+  try {
+    const credential = await AppleAuthentication.signInAsync({ requestedScopes: [] });
+
+    if (!credential.authorizationCode) {
+      throw new Error("Apple sign-in did not return an authorization code.");
+    }
+
+    return credential.authorizationCode;
+  } catch (error) {
+    if (getErrorCode(error) === "ERR_REQUEST_CANCELED") {
+      throw new SignInCancelledError();
+    }
+
+    throw error;
+  }
+}
