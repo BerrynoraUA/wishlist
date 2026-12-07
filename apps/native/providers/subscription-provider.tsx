@@ -179,11 +179,12 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
 
     setState("loading");
     setError(null);
+    let configured = false;
 
     try {
       await refetchSubscriptionStatus();
 
-      const configured = Boolean(await configureRevenueCat(user.id));
+      configured = Boolean(await configureRevenueCat(user.id));
       setIsConfigured(configured);
 
       if (!configured) return;
@@ -195,7 +196,8 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       const currentOffering = offerings.current ?? Object.values(offerings.all)[0] ?? null;
       setOffering(currentOffering);
     } catch (err) {
-      setIsConfigured(false);
+      // A failed offerings fetch leaves the SDK configured; only a failed setup un-configures it.
+      if (!configured) setIsConfigured(false);
       setError(formatError(err) ?? "Could not load subscription options");
     } finally {
       setState("idle");
