@@ -16,7 +16,7 @@
 
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFSP from "node:fs/promises";
-import * as NodeOS from "node:os";
+import { once } from "node:events";
 import * as NodePath from "node:path";
 import * as NodeProcess from "node:process";
 import * as NodeURL from "node:url";
@@ -36,7 +36,8 @@ import showcaseConfig, { type ShowcaseFrameConfig } from "./showcase.config.ts";
 export const HEADER_VIDEO = {
   width: 3840,
   height: 1646,
-  fps: 30,
+  /** 60, not 30: the cards float slowly, and at 30 fps their motion steps visibly. */
+  fps: 60,
   seconds: 10,
   minSeconds: 5,
   maxSeconds: 30,
@@ -98,11 +99,6 @@ export function headerMotionPeak(index: number): number {
   return (index % 2 ? -0.7 : 1) * HEADER_VIDEO.height * HEADER_VIDEO.amplitude;
 }
 
-/** The offset as an ffmpeg overlay expression, where `t` is the frame time. */
-function motionExpression(index: number): string {
-  return `${headerMotionPeak(index).toFixed(2)}*sin(2*PI*t/${HEADER_VIDEO.seconds})`;
-}
-
 function svgDocument(body: string): string {
   const { width, height } = HEADER_VIDEO;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${body}</svg>`;
@@ -138,8 +134,6 @@ function cardSvg(index: number, item: FeatureGraphicCard, frames: ShowcaseFrameC
   return `<g transform="translate(${x} ${y}) scale(${CARD_SCALE})">${card(index, item, 0, 0, angle, frames, frames.captionColor.light, frames.accentColor.light)}</g>`;
 }
 
-const renderPng = (svg: string) => sharp(Buffer.from(svg)).png().toBuffer();
-
 function run(command: string, args: readonly string[]): string {
   const result = NodeChildProcess.spawnSync(command, args, { encoding: "utf8" });
   if (result.error) throw new Error(`${command} is not installed. Install ffmpeg (with ffprobe).`);
@@ -147,40 +141,114 @@ function run(command: string, args: readonly string[]): string {
   return result.stdout;
 }
 
-/** Stills in, one overlay per card moving on its own sine, silent stereo AAC alongside. */
-function encodeArgs(background: string, cards: readonly string[], output: string): string[] {
-  const loop = (path: string) => ["-loop", "1", "-framerate", String(HEADER_VIDEO.fps), "-i", path];
-  const overlays = cards.map(
-    (_, index) =>
-      `[${index === 0 ? "0:v" : `v${index}`}][${index + 1}:v]overlay=x=0:y='${motionExpression(index)}':eval=frame[v${index + 1}]`,
-  );
+/** A card's own rows, premultiplied RGBA, so shifting it by a fraction of a pixel blends cleanly. */
+interface CardLayer {
+  readonly index: number;
+  readonly top: number;
+  readonly rows: number;
+  readonly pixels: Uint8Array;
+}
+
+async function cardLayer(index: number, svg: string): Promise<CardLayer> {
+  const { width, height } = HEADER_VIDEO;
+  const rgba = await sharp(Buffer.from(svgDocument(svg)))
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+  let top: number = height;
+  let bottom = 0;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (rgba[(y * width + x) * 4 + 3]) {
+        top = Math.min(top, y);
+        bottom = y;
+        break;
+      }
+    }
+  }
+  const pixels = new Uint8Array(rgba.subarray(top * width * 4, (bottom + 1) * width * 4));
+  for (let offset = 0; offset < pixels.length; offset += 4) {
+    const alpha = pixels[offset + 3]!;
+    for (let channel = 0; channel < 3; channel += 1) {
+      pixels[offset + channel] = Math.round((pixels[offset + channel]! * alpha) / 255);
+    }
+  }
+  return { index, top, rows: bottom - top + 1, pixels };
+}
+
+/**
+ * One RGB frame: the background with every card drawn `headerMotionPeak × sin` pixels off its
+ * rest position. Offsets are fractional and each card row is blended between its two nearest
+ * source rows; whole-pixel moves would hold a slow card still for several frames at a time.
+ */
+function composeFrame(background: Buffer, cards: readonly CardLayer[], time: number): Buffer {
+  const { width, height, seconds } = HEADER_VIDEO;
+  const frame = Buffer.from(background);
+  const wave = Math.sin((2 * Math.PI * time) / seconds);
+  for (const layer of cards) {
+    const shift = headerMotionPeak(layer.index) * wave;
+    const first = Math.max(0, Math.floor(layer.top + shift));
+    const last = Math.min(height - 1, Math.ceil(layer.top + layer.rows + shift));
+    for (let y = first; y <= last; y += 1) {
+      const source = y - layer.top - shift;
+      const upper = Math.floor(source);
+      const weight = source - upper;
+      for (let x = 0; x < width; x += 1) {
+        const above = upper >= 0 && upper < layer.rows ? (upper * width + x) * 4 : -1;
+        const below = upper + 1 >= 0 && upper + 1 < layer.rows ? ((upper + 1) * width + x) * 4 : -1;
+        const alphaAbove = above < 0 ? 0 : layer.pixels[above + 3]!;
+        const alphaBelow = below < 0 ? 0 : layer.pixels[below + 3]!;
+        const alpha = alphaAbove * (1 - weight) + alphaBelow * weight;
+        if (alpha === 0) continue;
+        const out = (y * width + x) * 3;
+        for (let channel = 0; channel < 3; channel += 1) {
+          const colour =
+            (above < 0 ? 0 : layer.pixels[above + channel]!) * (1 - weight) +
+            (below < 0 ? 0 : layer.pixels[below + channel]!) * weight;
+          frame[out + channel] = Math.round(colour + frame[out + channel]! * (1 - alpha / 255));
+        }
+      }
+    }
+  }
+  return frame;
+}
+
+/** Raw RGB frames on stdin, silent stereo AAC alongside. */
+function encodeArgs(output: string): string[] {
+  const { width, height, fps, seconds } = HEADER_VIDEO;
   return [
     "-hide_banner",
     "-loglevel",
     "error",
     "-y",
-    ...loop(background),
-    ...cards.flatMap(loop),
+    "-f",
+    "rawvideo",
+    "-pix_fmt",
+    "rgb24",
+    "-s",
+    `${width}x${height}`,
+    "-framerate",
+    String(fps),
+    "-i",
+    "-",
     "-f",
     "lavfi",
     "-i",
     "anullsrc=r=48000:cl=stereo",
-    "-filter_complex",
-    `${overlays.join(";")};[v${cards.length}]format=yuv420p[out]`,
     "-map",
-    "[out]",
+    "0:v",
     "-map",
-    `${cards.length + 1}:a`,
+    "1:a",
     "-t",
-    String(HEADER_VIDEO.seconds),
+    String(seconds),
     "-c:v",
     "libx264",
     "-profile:v",
     "high",
     "-crf",
     "16",
-    "-r",
-    String(HEADER_VIDEO.fps),
+    "-pix_fmt",
+    "yuv420p",
     "-color_primaries",
     "bt709",
     "-color_trc",
@@ -195,6 +263,26 @@ function encodeArgs(background: string, cards: readonly string[], output: string
     "+faststart",
     output,
   ];
+}
+
+async function encode(background: Buffer, cards: readonly CardLayer[], output: string) {
+  const ffmpeg = NodeChildProcess.spawn("ffmpeg", encodeArgs(output), {
+    stdio: ["pipe", "inherit", "inherit"],
+  });
+  const exited = new Promise<number | null>((resolve, reject) => {
+    ffmpeg.once("error", () =>
+      reject(new Error("ffmpeg is not installed. Install ffmpeg (with ffprobe).")),
+    );
+    ffmpeg.once("close", resolve);
+  });
+  const { fps, seconds } = HEADER_VIDEO;
+  for (let index = 0; index < fps * seconds; index += 1) {
+    if (!ffmpeg.stdin.write(composeFrame(background, cards, index / fps))) {
+      await once(ffmpeg.stdin, "drain");
+    }
+  }
+  ffmpeg.stdin.end();
+  if ((await exited) !== 0) throw new Error("ffmpeg could not encode the header video.");
 }
 
 export interface VideoProbe {
@@ -239,51 +327,41 @@ async function main(): Promise<void> {
   );
   const destination = NodePath.resolve(repoRoot, frames.outputDirectory, OUTPUT_DIRECTORY);
   await NodeFSP.mkdir(destination, { recursive: true });
-  const work = await NodeFSP.mkdtemp(NodePath.join(NodeOS.tmpdir(), "wishlane-header-"));
+  const items = await loadFeatureGraphicCards(HEADER_CARDS);
+  const background = await sharp(Buffer.from(svgDocument(backgroundSvg(frames))))
+    .removeAlpha()
+    .raw()
+    .toBuffer();
+  const cards = await Promise.all(
+    items.map((item, index) => cardLayer(index, cardSvg(index, item, frames))),
+  );
 
-  try {
-    const items = await loadFeatureGraphicCards(HEADER_CARDS);
-    const background = backgroundSvg(frames);
-    const cards = items.map((item, index) => cardSvg(index, item, frames));
+  // The still is the first frame itself, so the two cannot drift apart.
+  const still = NodePath.join(destination, "header.png");
+  const first = sharp(composeFrame(background, cards, 0), {
+    raw: { width: HEADER_VIDEO.width, height: HEADER_VIDEO.height, channels: 3 },
+  });
+  await NodeFSP.writeFile(still, await normalizeStorePng(await first.png().toBuffer()));
 
-    const still = NodePath.join(destination, "header.png");
-    await NodeFSP.writeFile(
-      still,
-      await normalizeStorePng(await renderPng(svgDocument(background + cards.join("")))),
-    );
+  const video = NodePath.join(destination, "header.mp4");
+  await encode(background, cards, video);
+  const probe = JSON.parse(
+    run("ffprobe", [
+      "-v",
+      "error",
+      "-of",
+      "json",
+      "-show_entries",
+      "stream=codec_type,width,height,avg_frame_rate:format=duration",
+      video,
+    ]),
+  ) as VideoProbe;
+  const problems = headerVideoProblems(probe);
+  if (problems.length > 0) throw new Error(`Header video: ${problems.join("; ")}`);
 
-    const backgroundPath = NodePath.join(work, "background.png");
-    await NodeFSP.writeFile(backgroundPath, await renderPng(svgDocument(background)));
-    const cardPaths = await Promise.all(
-      cards.map(async (svg, index) => {
-        const path = NodePath.join(work, `card-${index}.png`);
-        await NodeFSP.writeFile(path, await renderPng(svgDocument(svg)));
-        return path;
-      }),
-    );
-
-    const video = NodePath.join(destination, "header.mp4");
-    run("ffmpeg", encodeArgs(backgroundPath, cardPaths, video));
-    const probe = JSON.parse(
-      run("ffprobe", [
-        "-v",
-        "error",
-        "-of",
-        "json",
-        "-show_entries",
-        "stream=codec_type,width,height,avg_frame_rate:format=duration",
-        video,
-      ]),
-    ) as VideoProbe;
-    const problems = headerVideoProblems(probe);
-    if (problems.length > 0) throw new Error(`Header video: ${problems.join("; ")}`);
-
-    NodeProcess.stdout.write(
-      `Rendered the App Store header video at ${NodePath.relative(repoRoot, video)} and its first frame at ${NodePath.relative(repoRoot, still)}\n`,
-    );
-  } finally {
-    await NodeFSP.rm(work, { recursive: true, force: true });
-  }
+  NodeProcess.stdout.write(
+    `Rendered the App Store header video at ${NodePath.relative(repoRoot, video)} and its first frame at ${NodePath.relative(repoRoot, still)}\n`,
+  );
 }
 
 if (import.meta.url === NodeURL.pathToFileURL(NodeProcess.argv[1] ?? "").href) {

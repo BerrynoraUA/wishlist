@@ -156,9 +156,11 @@ It writes `apps/native/artifacts/framed/apple/header/header.mp4` and `header.png
 first frame. The wordmark and tagline stay still inside Apple's art safe area (the middle
 1646×661, the only part every crop keeps). Six saved-gift cards float on either side. Each
 card moves on a sine over the whole 10 seconds, neighbours in opposite directions, so the
-first frame matches the still and the loop has no seam. ffmpeg composes the frames
-(H.264 High, yuv420p, BT.709, silent AAC), and ffprobe checks the size, frame rate and
-length before the run succeeds. Install ffmpeg first.
+loop has no seam. The clip is 60 fps, and each frame is composed in Node with the cards
+shifted by fractions of a pixel: the float is slow, and at 30 fps or whole-pixel steps
+the cards visibly stop and start. ffmpeg encodes it (H.264 High, yuv420p, BT.709, silent
+AAC), and ffprobe checks the size, frame rate and length before the run succeeds.
+Install ffmpeg first.
 
 Wow Keywords only takes a still header, so `header.png` goes there. Upload `header.mp4`
 in App Store Connect by hand.
