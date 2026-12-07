@@ -35,6 +35,7 @@
     "screenshots:validate": "node scripts/showcase/showcase.ts --validate-only",
     "screenshots:frames": "node scripts/showcase/showcase.ts --frames-only",
     "screenshots:pages": "node scripts/showcase/showcase-pages.ts",
+    "screenshots:header": "node scripts/showcase/showcase-header-video.ts",
     "record:ios": "node scripts/record.ts --platform ios",
     "record:android": "node scripts/record.ts --platform android",
     "lint": "oxlint",

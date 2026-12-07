@@ -166,6 +166,27 @@ booting anything:
 
     pnpm screenshots --platform android --frames-only
 
+## App Store header video
+
+On iOS 27+ the product page header can be a looping video: 3840×1646, 30 or 60 fps,
+5–30 seconds. This one is a prototype, drawn like the Play feature graphic and needing no
+device:
+
+    pnpm screenshots:header
+
+It writes `apps/native/artifacts/framed/apple/header/header.mp4` and `header.png`, its
+first frame. The wordmark and tagline stay still inside Apple's art safe area (the middle
+1646×661, the only part every crop keeps). Six saved-gift cards float on either side. Each
+card moves on a sine over the whole 10 seconds, neighbours in opposite directions, so the
+loop has no seam. The clip is 60 fps, and each frame is composed in Node with the cards
+shifted by fractions of a pixel: the float is slow, and at 30 fps or whole-pixel steps
+the cards visibly stop and start. ffmpeg encodes it (H.264 High, yuv420p, BT.709, silent
+AAC), and ffprobe checks the size, frame rate and length before the run succeeds.
+Install ffmpeg first.
+
+Wow Keywords only takes a still header, so `header.png` goes there. Upload `header.mp4`
+in App Store Connect by hand.
+
 ## Fast iteration
 
 Capture one scene or device:

@@ -49,7 +49,7 @@ const CARD_PLACEMENTS = [
   { x: 656, y: 304, angle: 3.5 },
 ] as const;
 
-function escapeXml(value: string): string {
+export function escapeXml(value: string): string {
   return value.replace(
     /[&<>"']/gu,
     (character) =>
@@ -59,12 +59,12 @@ function escapeXml(value: string): string {
 }
 
 /** Same rough advance width the framed headlines are fitted with. */
-function measure(text: string, size: number, factor = 0.575): number {
+export function measure(text: string, size: number, factor = 0.575): number {
   return text.length * size * factor;
 }
 
 /** A saved item: its photo, name and price, stacked at a slight angle. */
-function card(
+export function card(
   index: number,
   item: FeatureGraphicCard,
   x: number,
@@ -136,18 +136,25 @@ export function buildFeatureGraphicSvg(
 </svg>`;
 }
 
-export async function renderFeatureGraphic(options: {
-  readonly spec: ShowcaseFeatureGraphicSpec;
-  readonly appearance: ShowcaseAppearance;
-  readonly frames: ShowcaseFrameConfig;
-}): Promise<Buffer> {
-  const cards = await Promise.all(
-    CARDS.map(async (item) => ({
+/** Inlines each photo from assets/content/items, so librsvg needs no file access. */
+export async function loadFeatureGraphicCards(
+  items: readonly { readonly name: string; readonly price: string; readonly asset: string }[],
+): Promise<FeatureGraphicCard[]> {
+  return Promise.all(
+    items.map(async (item) => ({
       name: item.name,
       price: item.price,
       image: `data:image/jpeg;base64,${(await NodeFSP.readFile(NodePath.join(ITEMS_ROOT, item.asset))).toString("base64")}`,
     })),
   );
+}
+
+export async function renderFeatureGraphic(options: {
+  readonly spec: ShowcaseFeatureGraphicSpec;
+  readonly appearance: ShowcaseAppearance;
+  readonly frames: ShowcaseFrameConfig;
+}): Promise<Buffer> {
+  const cards = await loadFeatureGraphicCards(CARDS);
   const svg = buildFeatureGraphicSvg(options.spec, options.appearance, options.frames, cards);
   const rendered = await sharp(Buffer.from(svg))
     .flatten({ background: options.frames.background[options.appearance][0] })
