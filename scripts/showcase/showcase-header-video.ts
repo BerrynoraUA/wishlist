@@ -52,42 +52,18 @@ const OUTPUT_DIRECTORY = "apple/header";
 /** The feature graphic's cards at three times the size. */
 const CARD_SCALE = 3;
 
-/** Three cards down each side, outside the safe area, tilted like the feature graphic's. */
+/**
+ * Three cards down each side, outside the safe area, tilted like the feature graphic's.
+ * Guideline 2.3.14 bars prices and references to other brands in creative assets, so the
+ * cards carry generic names, no price, and only photos without a visible logo.
+ */
 export const HEADER_CARDS = [
-  {
-    name: "Sony WH-1000XM5",
-    price: "$399.99",
-    asset: "sony-wh-1000xm5.jpg",
-    x: 150,
-    y: 170,
-    angle: -5,
-  },
-  { name: "Soy candle", price: "$32.00", asset: "soy-candle.jpg", x: 190, y: 660, angle: -1.5 },
-  { name: "Potted plant", price: "$45.00", asset: "potted-plant.jpg", x: 130, y: 1150, angle: 3.5 },
-  {
-    name: "AirPods Pro 3",
-    price: "$249.00",
-    asset: "airpods-pro-3.jpg",
-    x: 2790,
-    y: 220,
-    angle: 4,
-  },
-  {
-    name: "Kindle Paperwhite",
-    price: "$159.99",
-    asset: "kindle-paperwhite.jpg",
-    x: 2750,
-    y: 700,
-    angle: -2.5,
-  },
-  {
-    name: "Pour-over set",
-    price: "$48.00",
-    asset: "pour-over-set.jpg",
-    x: 2810,
-    y: 1170,
-    angle: 2,
-  },
+  { name: "Wireless headphones", asset: "sony-wh-1000xm5.jpg", x: 150, y: 170, angle: -5 },
+  { name: "Soy candle", asset: "soy-candle.jpg", x: 190, y: 660, angle: -1.5 },
+  { name: "Potted plant", asset: "potted-plant.jpg", x: 130, y: 1150, angle: 3.5 },
+  { name: "E-reader", asset: "kobo-libra-colour.jpg", x: 2790, y: 220, angle: 4 },
+  { name: "Bike tail light", asset: "garmin-varia-rtl515.jpg", x: 2750, y: 700, angle: -2.5 },
+  { name: "Pour-over set", asset: "pour-over-set.jpg", x: 2810, y: 1170, angle: 2 },
 ] as const;
 
 /**

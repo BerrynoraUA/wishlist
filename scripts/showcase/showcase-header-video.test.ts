@@ -26,6 +26,13 @@ describe("App Store header video", () => {
     ]);
   });
 
+  it("shows no prices or brand names (guideline 2.3.14)", () => {
+    for (const card of HEADER_CARDS) {
+      expect(card).not.toHaveProperty("price");
+      expect(card.name).not.toMatch(/apple|airpods|kindle|sony|garmin|kobo|amazon/i);
+    }
+  });
+
   it("keeps every floating card on the canvas and out of the safe area", () => {
     const { width, height, safe } = HEADER_VIDEO;
     // A card is 900×312; its tilt adds at most ~80px to its height.
