@@ -34,7 +34,19 @@ export interface ShowcaseIosDevice {
   readonly simulatorDeviceType?: string;
   /** Appearance used when the CLI does not pass --appearance. */
   readonly appearance: ShowcaseAppearance;
-  readonly cutout: Exclude<ShowcaseCameraCutout, "punch-hole">;
+  /**
+   * Omit for a device the framed treatment cannot lay out (the landscape Duo panel):
+   * its captures are then left unframed.
+   */
+  readonly cutout?: Exclude<ShowcaseCameraCutout, "punch-hole">;
+  /**
+   * Foldables only. The runner unfolds the device to its open pose before capturing and
+   * photographs this panel, named as `xcrun simctl io <udid> enumerate` lists it: a
+   * foldable has two panels, so `simctl io screenshot` cannot pick one by itself.
+   */
+  readonly foldable?: { readonly display: string };
+  /** Captured only when `--device` names it, never by a plain `pnpm screenshots`. */
+  readonly optIn?: boolean;
   readonly scenes: readonly ShowcaseScene[];
   readonly storeAsset: ShowcaseStoreAssetSpec;
 }
@@ -54,6 +66,7 @@ export interface ShowcaseAndroidDevice {
     readonly height: number;
     readonly density?: number;
   };
+  readonly optIn?: boolean;
   readonly storeAsset: ShowcaseStoreAssetSpec;
 }
 
@@ -236,6 +249,30 @@ const config: ShowcaseConfig = {
         directory: "apple/iphone-6.5",
         width: 1284,
         height: 2778,
+        minimumUploadCount: 3,
+        maximumUploadCount: 10,
+      },
+    },
+    {
+      // App Store Connect's iPhone Duo set, photographed on the unfolded inner panel.
+      // That panel runs apps in landscape even though app.json locks phones to
+      // portrait, so the set is landscape. Opt-in, because it needs an iOS 27.1+
+      // runtime and Xcode's foldable simulator support:
+      //
+      //     pnpm screenshots --device iphone-duo
+      id: "iphone-duo",
+      platform: "ios",
+      simulator: "Wishlane Showcase iPhone Duo",
+      simulatorDeviceType: "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
+      appearance: "light",
+      foldable: { display: "primary-1" },
+      optIn: true,
+      scenes: IOS_SCENES,
+      storeAsset: {
+        store: "apple",
+        directory: "apple/iphone-duo",
+        width: 2853,
+        height: 2007,
         minimumUploadCount: 3,
         maximumUploadCount: 10,
       },

@@ -36,11 +36,12 @@ Metro and any device the runner started are cleaned up afterwards. Pass
 
 ## The matrix
 
-| Output folder                     | Capture target       | Upload dimensions | Store slot                        |
-| --------------------------------- | -------------------- | ----------------- | --------------------------------- |
-| `apple/iphone-6.9/{light,dark}/`  | iPhone 17 Pro Max    | 1320×2868         | App Store Connect iPhone 6.9-inch |
-| `apple/iphone-6.5/{light,dark}/`  | iPhone 14 Plus       | 1284×2778         | App Store Connect iPhone 6.5-inch |
-| `google-play/phone/{light,dark}/` | Pixel AVD at 420 dpi | 1080×1920         | Google Play phone, portrait 9:16  |
+| Output folder                     | Capture target       | Upload dimensions | Store slot                            |
+| --------------------------------- | -------------------- | ----------------- | ------------------------------------- |
+| `apple/iphone-6.9/{light,dark}/`  | iPhone 17 Pro Max    | 1320×2868         | App Store Connect iPhone 6.9-inch     |
+| `apple/iphone-6.5/{light,dark}/`  | iPhone 14 Plus       | 1284×2778         | App Store Connect iPhone 6.5-inch     |
+| `google-play/phone/{light,dark}/` | Pixel AVD at 420 dpi | 1080×1920         | Google Play phone, portrait 9:16      |
+| `apple/iphone-duo/{light,dark}/`  | iPhone Duo, unfolded | 2853×2007         | App Store Connect iPhone Duo (opt-in) |
 
 Phones only: the app has no tablet layouts yet, so `ios.supportsTablet` is `false` in
 `apps/native/app.json` and there is no iPad slot to fill.
@@ -75,6 +76,8 @@ that sheet in production and opens it here too, so the capture is the real sheet
 scrape behind it is answered from `SHOWCASE_SCRAPED_PRODUCT` rather than the network,
 which is what lets the run stay offline. It is also exactly the screen a share from
 another app lands on, since `CreateMenuHost` opens the same sheet for a share intent.
+On iOS a presented sheet outlives the overlay being withdrawn, so the runner relaunches
+the app before the scene that follows `item-link`.
 
 `share` is not in the app at all. The runner opens a product page — served by the control
 server at `/shop` and rendered from `SHOWCASE_SCRAPED_PRODUCT`, so it is the same product
@@ -90,6 +93,25 @@ signed out — it never adds an account.
 
 iOS has no `simctl` command that can open Safari's share sheet, so the App Store
 galleries go without `share` rather than show a sheet that is not the real one.
+
+## iPhone Duo
+
+App Store Connect has a separate screenshot set for the foldable iPhone Duo. The
+`iphone-duo` target fills it from the unfolded inner panel. That panel runs the app in
+landscape even though `app.json` locks phones to portrait, so the set is 2853×2007.
+The target is opt-in, so a plain `pnpm screenshots` never boots it:
+
+    pnpm screenshots --device iphone-duo
+
+It needs a Mac with an iOS 27.1 or later simulator runtime, which is the first to ship
+the Duo, and an Xcode with foldable simulator support. `simctl` has no fold command.
+Before the app launches, the runner compiles
+[`fold-helper/Fold.m`](../scripts/showcase/fold-helper/Fold.m), vendored from
+`agent-device`. The helper runs inside the simulator, sends the hinge event that
+unfolds the device, and waits until the hinge reads 180°. The Duo has two panels, so every capture names the inner one
+(`primary-1`). Output lands in `apple/iphone-duo/{light,dark}/`. The framed treatment
+lays out a portrait phone, so the Duo set is left unframed. Add headlines and a device
+frame in the store tooling instead.
 
 ## When tablets ship
 
@@ -225,9 +247,8 @@ loopback tunnel the scene channel uses, so runs stay offline-safe and the files 
 ship in a production build. Avatars are gradient initials rendered on demand rather
 than synthetic faces.
 
-Four app-side details keep captures clean: the floating back button on detail screens is
-not rendered while `EXPO_PUBLIC_SHOWCASE=1`, since it would sit on top of the content a
-screenshot is selling; the fixture profiles have
+The floating back button stays visible, so detail screens match the app. Three
+app-side details keep captures clean: the fixture profiles have
 `userGuideStep = 15`, which is `USER_GUIDE_COMPLETE_STEP`, so the onboarding coach
 marks never appear; `NotificationPushBootstrap` skips permission registration and
 the permission sheet entirely while `EXPO_PUBLIC_SHOWCASE=1`, so no OS dialog lands on
