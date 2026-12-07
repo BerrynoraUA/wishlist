@@ -16,7 +16,12 @@ type Props = {
   initialBannerDismissed: boolean;
 };
 
-const PUBLIC_DOCUMENT_PATHS = ["/privacy-policy", "/refund-policy", "/terms-of-service"];
+const PUBLIC_DOCUMENT_PATHS = [
+  "/delete-account",
+  "/privacy-policy",
+  "/refund-policy",
+  "/terms-of-service",
+];
 
 export function AppShell({
   children,

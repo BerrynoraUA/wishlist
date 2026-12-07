@@ -300,6 +300,16 @@ export async function blockUser(userId: string): Promise<void> {
   if (error) throw error;
 }
 
+/**
+ * Reports someone to the team and blocks them in one step. Resolves false when the
+ * caller had already reported them; they are blocked either way.
+ */
+export async function reportUser(userId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("report_user", { p_user_id: userId });
+  if (error) throw error;
+  return Boolean(data);
+}
+
 export async function unblockUser(userId: string): Promise<void> {
   const { error } = await supabase.rpc("unblock_user", { p_user_id: userId });
   if (error) throw error;

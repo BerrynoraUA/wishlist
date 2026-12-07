@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { isProductionBuild } from "@/lib/app-variant";
 import { openLegalPage } from "@/lib/legal-links";
 import { cn } from "@/lib/utils";
 import { useSubscriptionManager } from "@/providers/subscription-provider";
@@ -273,7 +274,8 @@ export function Subscription({
                   <Text className="text-sm leading-5 text-white/70">
                     {t("Purchases aren't available right now. Please try again later.")}
                   </Text>
-                  {error ? (
+                  {/* Store errors are developer text; only internal builds show them. */}
+                  {error && !isProductionBuild ? (
                     <Text selectable className="text-xs leading-4 text-red-300">
                       {error}
                     </Text>

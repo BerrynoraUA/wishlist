@@ -9,6 +9,7 @@ type PolicySection = {
 
 type PolicyPageProps = {
   title: string;
+  lastUpdated?: string;
   intro: string;
   sections: PolicySection[];
 };
@@ -16,7 +17,12 @@ type PolicyPageProps = {
 const LAST_UPDATED = "June 1, 2026";
 const SUPPORT_EMAIL = "support@berrynora.com";
 
-export function PolicyPage({ title, intro, sections }: PolicyPageProps) {
+export function PolicyPage({
+  title,
+  lastUpdated = LAST_UPDATED,
+  intro,
+  sections,
+}: PolicyPageProps) {
   return (
     <main className={styles.page}>
       <div className={styles.shell}>
@@ -31,7 +37,7 @@ export function PolicyPage({ title, intro, sections }: PolicyPageProps) {
         </header>
 
         <article className={styles.document}>
-          <p className={styles.eyebrow}>Last updated: {LAST_UPDATED}</p>
+          <p className={styles.eyebrow}>Last updated: {lastUpdated}</p>
           <h1 className={styles.title}>{title}</h1>
           <p className={styles.intro}>{intro}</p>
 

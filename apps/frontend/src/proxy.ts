@@ -9,6 +9,7 @@ const gtLocaleMiddleware = createNextMiddleware({
 
 const PUBLIC_ROUTES = new Set([
   "/",
+  "/delete-account",
   "/login",
   "/pricing",
   "/privacy-policy",

@@ -1,3 +1,4 @@
+import { getAppleAuthorizationCode } from "@/api/login";
 import { normalizeCurrencyCode, SUPPORTED_CURRENCIES } from "@wishlist/backend/lib/currencies";
 import { supabase } from "@wishlist/backend/supabase/native";
 import {
@@ -12,6 +13,8 @@ import type {
   UserSettings,
 } from "@wishlist/backend/types/settings";
 import type { PublicProfile } from "@wishlist/backend/types/friends";
+
+const WEB_APP_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://wishlane.net").replace(/\/$/, "");
 
 async function getCurrentUser() {
   const {
@@ -136,7 +139,39 @@ export async function getAuthProvider(): Promise<KnownAccountProvider> {
   return toKnownAccountProvider(String(user.app_metadata?.provider ?? "email"));
 }
 
+/**
+ * App Review 5.1.1(v): an account that signed in with Apple has its Apple tokens revoked
+ * before it is deleted. Cancelling the Apple prompt cancels the deletion. A failed revoke
+ * does not block it, because the account must still be deletable; the server logs it.
+ */
+async function revokeAppleSignIn(): Promise<void> {
+  if (process.env.EXPO_OS !== "ios") return;
+
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.user.identities?.some((identity) => identity.provider === "apple")) return;
+
+  const authorizationCode = await getAppleAuthorizationCode();
+
+  try {
+    const response = await fetch(`${WEB_APP_URL}/api/server/account/revoke-apple`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify({ authorizationCode }),
+    });
+    if (!response.ok) console.warn(`[account] Apple revoke failed with ${response.status}`);
+  } catch (error) {
+    console.warn("[account] Apple revoke request failed", error);
+  }
+}
+
 export async function deleteAccount(): Promise<void> {
+  await revokeAppleSignIn();
+
   const { error } = await supabase.rpc("delete_user_account");
 
   if (error) throw error;

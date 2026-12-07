@@ -103,6 +103,8 @@ export function AccountSettings({
     deleteAccount.mutate(undefined, {
       onError: (error) => {
         setDeleteOpen(false);
+        // Backing out of the Apple confirmation keeps the account; nothing went wrong.
+        if (error instanceof SignInCancelledError) return;
         setMessage({ title: t("Delete account failed"), message: error.message });
       },
     });

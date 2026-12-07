@@ -30,7 +30,8 @@ const ITEMS_ROOT = NodePath.resolve(
 
 export interface FeatureGraphicCard {
   readonly name: string;
-  readonly price: string;
+  /** Left out where prices are not allowed, such as App Store creative assets (2.3.14). */
+  readonly price?: string;
   /** Any URL librsvg can load; the renderer passes the photo inline as a data URI. */
   readonly image: string;
 }
@@ -84,8 +85,8 @@ export function card(
     <rect x="${x + 4}" y="${y + 9}" width="${width}" height="${height}" rx="24" fill="#B4145E" opacity="0.13" />
     <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="24" fill="#FFFFFF" />
     <image x="${x + 14}" y="${y + 14}" width="${photo}" height="${photo}" preserveAspectRatio="xMidYMid slice" clip-path="url(#photo${index})" href="${escapeXml(item.image)}" />
-    <text x="${x + 106}" y="${y + 46}" font-family="${escapeXml(frames.fontFamily)}" font-size="19" font-weight="700" fill="${ink}">${escapeXml(item.name)}</text>
-    <text x="${x + 106}" y="${y + 76}" font-family="${escapeXml(frames.fontFamily)}" font-size="19" font-weight="700" fill="${accent}">${escapeXml(item.price)}</text>
+    <text x="${x + 106}" y="${y + (item.price ? 46 : 59)}" font-family="${escapeXml(frames.fontFamily)}" font-size="19" font-weight="700" fill="${ink}">${escapeXml(item.name)}</text>
+    ${item.price ? `<text x="${x + 106}" y="${y + 76}" font-family="${escapeXml(frames.fontFamily)}" font-size="19" font-weight="700" fill="${accent}">${escapeXml(item.price)}</text>` : ""}
   </g>`;
 }
 
@@ -138,7 +139,7 @@ export function buildFeatureGraphicSvg(
 
 /** Inlines each photo from assets/content/items, so librsvg needs no file access. */
 export async function loadFeatureGraphicCards(
-  items: readonly { readonly name: string; readonly price: string; readonly asset: string }[],
+  items: readonly { readonly name: string; readonly price?: string; readonly asset: string }[],
 ): Promise<FeatureGraphicCard[]> {
   return Promise.all(
     items.map(async (item) => ({

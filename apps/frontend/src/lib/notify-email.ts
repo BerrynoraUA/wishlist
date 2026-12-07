@@ -82,6 +82,31 @@ export async function sendUnresolvedAlert(input: UnresolvedAlertInput): Promise<
   await sendEmail(subject, html);
 }
 
+interface ReportAlertInput {
+  kind: "item" | "user";
+  targetId: string;
+  reporterId: string;
+  label: string;
+  details: string[];
+}
+
+/** A user reported content. App Review 1.2 expects action within 24 hours. */
+export async function sendReportAlert(input: ReportAlertInput): Promise<void> {
+  const { kind, targetId, reporterId, label, details } = input;
+
+  const html = `
+    <h2>A ${kind} was reported. Review it within 24 hours.</h2>
+    <table cellpadding="6" style="border-collapse:collapse;font-family:sans-serif;font-size:14px">
+      <tr><td><strong>Reported ${kind}</strong></td><td>${escapeHtml(label)}</td></tr>
+      <tr><td><strong>${kind === "item" ? "Item" : "User"} ID</strong></td><td>${escapeHtml(targetId)}</td></tr>
+      <tr><td><strong>Reporter ID</strong></td><td>${escapeHtml(reporterId)}</td></tr>
+      ${details.map((detail) => `<tr><td></td><td>${escapeHtml(detail)}</td></tr>`).join("")}
+    </table>
+  `;
+
+  await sendEmail(`[Moderation] Reported ${kind}: ${label}`, html);
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")

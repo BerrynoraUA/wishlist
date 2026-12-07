@@ -10,6 +10,7 @@ export default function TermsOfServicePage() {
   return (
     <PolicyPage
       title="Terms of Service"
+      lastUpdated="December 7, 2026"
       intro="These terms describe the rules for using Wishlane, including the web app, mobile app, browser extension, and related services."
       sections={[
         {
@@ -24,6 +25,13 @@ export default function TermsOfServicePage() {
           paragraphs: [
             "You retain ownership of the wishlist content you create. By adding content to Wishlane, you give us permission to host, process, display, and share it as needed to provide the service and honor the visibility settings you choose.",
             "If you share a wishlist or invite another person, that person may be able to view information associated with the shared content. Please review your list visibility before sharing.",
+          ],
+        },
+        {
+          title: "Community Standards",
+          paragraphs: [
+            "Wishlane has zero tolerance for objectionable content and abusive users. You must not post content that is hateful, harassing, threatening, sexually explicit, violent, or otherwise objectionable, whether in a wishlist, an item, a Secret Santa event, a nickname, or a profile image, and you must not use Wishlane to harass, bully, or abuse anyone.",
+            "You can report items and users, and block users, from inside the app. We review reports within 24 hours. We remove content that breaks these terms and suspend or remove the accounts that posted it.",
           ],
         },
         {
