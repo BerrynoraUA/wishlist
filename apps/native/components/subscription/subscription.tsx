@@ -273,6 +273,11 @@ export function Subscription({
                   <Text className="text-sm leading-5 text-white/70">
                     {t("Purchases aren't available right now. Please try again later.")}
                   </Text>
+                  {error ? (
+                    <Text selectable className="text-xs leading-4 text-red-300">
+                      {error}
+                    </Text>
+                  ) : null}
                 </View>
               ) : null}
 
@@ -313,7 +318,7 @@ export function Subscription({
               </View>
             ) : null}
 
-            {isConfigured && error ? (
+            {isConfigured && error && !storeUnavailable ? (
               <Text selectable className="text-center text-sm text-red-300">
                 {error}
               </Text>
