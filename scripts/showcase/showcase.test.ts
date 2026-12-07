@@ -125,9 +125,11 @@ describe("planShowcaseCaptures", () => {
     appearances: new Set<never>(),
   };
 
-  it("captures every configured device once at its default appearance", () => {
+  const defaultDevices = showcaseConfig.devices.filter((device) => !device.optIn);
+
+  it("captures every default device once at its default appearance", () => {
     const captures = planShowcaseCaptures(showcaseConfig, noFilters);
-    expect(captures).toHaveLength(showcaseConfig.devices.length);
+    expect(captures.map((capture) => capture.device)).toEqual(defaultDevices);
     expect(captures.every((capture) => capture.appearance === capture.device.appearance)).toBe(
       true,
     );
@@ -138,7 +140,22 @@ describe("planShowcaseCaptures", () => {
       ...noFilters,
       appearances: new Set(["light", "dark"] as const),
     });
-    expect(captures).toHaveLength(showcaseConfig.devices.length * 2);
+    expect(captures).toHaveLength(defaultDevices.length * 2);
+  });
+
+  it("captures the iPhone Duo only when --device names it", () => {
+    expect(
+      planShowcaseCaptures(showcaseConfig, {
+        ...noFilters,
+        platforms: new Set(["ios"] as const),
+      }).map((capture) => capture.device.id),
+    ).not.toContain("iphone-duo");
+    expect(
+      planShowcaseCaptures(showcaseConfig, {
+        ...noFilters,
+        deviceIds: new Set(["iphone-duo"]),
+      }).map((capture) => capture.device.id),
+    ).toEqual(["iphone-duo"]);
   });
 
   it("fails loudly on an unknown device", () => {
@@ -261,7 +278,12 @@ describe("frame layout", () => {
         device.platform === "ios" ? [[device.id, device.cutout]] : [],
       ),
     );
-    expect(cutouts).toStrictEqual({ "iphone-6.9": "dynamic-island", "iphone-6.5": "notch" });
+    // The Duo's landscape inner panel has no portrait frame to draw, so it stays unframed.
+    expect(cutouts).toStrictEqual({
+      "iphone-6.9": "dynamic-island",
+      "iphone-6.5": "notch",
+      "iphone-duo": undefined,
+    });
   });
 
   it("highlights the headline's last line, which is where the hand break puts the payoff", () => {

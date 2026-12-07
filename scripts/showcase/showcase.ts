@@ -15,6 +15,7 @@ import {
   SHOWCASE_SCRAPED_PRODUCT,
   SHOWCASE_SHOP_PAGE_PATH,
   showcaseSceneFileStem,
+  showcaseSceneOverlay,
   type ShowcaseAppScene,
 } from "../../packages/backend/supabase/showcase/constants.ts";
 import { startShowcaseControlServer } from "./showcase-control-server.ts";
@@ -238,7 +239,9 @@ export function planShowcaseCaptures(
 
   const captures = config.devices
     .filter((device) => options.platforms.size === 0 || options.platforms.has(device.platform))
-    .filter((device) => options.deviceIds.size === 0 || options.deviceIds.has(device.id))
+    .filter((device) =>
+      options.deviceIds.size === 0 ? !device.optIn : options.deviceIds.has(device.id),
+    )
     .flatMap((device) => {
       const appearances =
         options.appearances.size === 0 ? [device.appearance] : [...options.appearances];
@@ -577,6 +580,8 @@ async function renderCaptureFrames(
   outputDirectory: string,
   config: ShowcaseConfig,
 ): Promise<void> {
+  const cutout = capture.device.platform === "ios" ? capture.device.cutout : "punch-hole";
+  if (!cutout) return;
   const source = showcaseCaptureDirectory(outputDirectory, capture);
   const destinationDirectory = showcaseCaptureDirectory(
     NodePath.resolve(REPO_ROOT, config.frames.outputDirectory),
@@ -592,7 +597,7 @@ async function renderCaptureFrames(
       spec: capture.device.storeAsset,
       appearance: capture.appearance,
       scene,
-      cutout: capture.device.platform === "ios" ? capture.device.cutout : "punch-hole",
+      cutout,
       frames: config.frames,
     });
     const destination = NodePath.join(
@@ -685,6 +690,44 @@ async function normalizeIosSimulator(appearance: ShowcaseAppearance, udid: strin
   ]);
 }
 
+/**
+ * simctl has no fold command. This helper, vendored from agent-device, runs inside the
+ * simulator and sends the hinge HID event the Simulator window's fold control sends.
+ */
+async function buildFoldHelper(): Promise<string> {
+  const helper = NodePath.join(NATIVE_ROOT, "artifacts/fold-helper");
+  await runCommand("xcrun", [
+    "--sdk",
+    "iphonesimulator",
+    "clang",
+    "-mios-simulator-version-min=15.0",
+    "-fobjc-arc",
+    "-framework",
+    "Foundation",
+    "-framework",
+    "IOKit",
+    NodePath.join(REPO_ROOT, "scripts/showcase/fold-helper/Fold.m"),
+    "-o",
+    helper,
+  ]);
+  return helper;
+}
+
+/** Waits for the hinge to read fully open, since the panel switch follows the angle. */
+async function unfoldIosSimulator(udid: string): Promise<void> {
+  const helper = await buildFoldHelper();
+  await runCommand("xcrun", ["simctl", "spawn", udid, helper, "set", "open"]);
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const reading = JSON.parse(
+      await commandOutput("xcrun", ["simctl", "spawn", udid, helper, "hinge"]),
+    ) as { readonly angleValid?: boolean; readonly angleDegrees?: number };
+    if (reading.angleValid && reading.angleDegrees === 180) return;
+    await delay(500);
+  }
+  throw new Error(`iOS simulator ${udid} did not unfold to 180°.`);
+}
+
 async function captureIos(
   capture: ShowcaseCapture & { readonly device: ShowcaseIosDevice },
   appPath: string | null,
@@ -704,6 +747,7 @@ async function captureIos(
   }
   await runCommand("xcrun", ["simctl", "boot", simulator.udid]);
   await runCommand("xcrun", ["simctl", "bootstatus", simulator.udid, "-b"]);
+  if (capture.device.foldable) await unfoldIosSimulator(simulator.udid);
   await normalizeIosSimulator(capture.appearance, simulator.udid);
   if (appPath) {
     await runCommand("xcrun", ["simctl", "uninstall", simulator.udid, IOS_APP_ID]).catch(
@@ -724,25 +768,43 @@ async function captureIos(
   if (scenes.length !== capture.scenes.length) {
     throw new Error("The share scene is captured from Chrome on Android only.");
   }
-  const firstScene = scenes[0]!;
-  control.requestScene(firstScene);
   const metroUrl = encodeURIComponent(`http://127.0.0.1:${config.metroPort}`);
-  await runCommand("xcrun", [
-    "simctl",
-    "openurl",
-    simulator.udid,
-    `${APP_SCHEME}://expo-development-client/?url=${metroUrl}`,
-  ]);
+  const launchApp = async () =>
+    await runCommand("xcrun", [
+      "simctl",
+      "openurl",
+      simulator.udid,
+      `${APP_SCHEME}://expo-development-client/?url=${metroUrl}`,
+    ]);
 
   for (const [sceneIndex, scene] of scenes.entries()) {
-    if (sceneIndex > 0) control.requestScene(scene);
-    await control.waitForScene(scene, sceneIndex === 0 ? FIRST_SCENE_TIMEOUT_MS : 120_000);
+    const previous = sceneIndex > 0 ? scenes[sceneIndex - 1]! : null;
+    // A presented iOS sheet outlives the overlay being withdrawn, so the scene after an
+    // overlay starts from a fresh launch rather than photographing the sheet again.
+    const relaunch = previous !== null && showcaseSceneOverlay(previous) !== null;
+    if (relaunch) {
+      await runCommand("xcrun", ["simctl", "terminate", simulator.udid, IOS_APP_ID]);
+      control.beginDevice();
+    }
+    control.requestScene(scene);
+    if (previous === null || relaunch) await launchApp();
+    await control.waitForScene(
+      scene,
+      previous === null ? FIRST_SCENE_TIMEOUT_MS : relaunch ? 300_000 : 120_000,
+    );
     await delay(config.settleDelayMs);
     const destination = NodePath.join(
       showcaseCaptureDirectory(outputDirectory, capture),
       `${showcaseSceneFileStem(scene, capture.device.scenes)}.png`,
     );
-    await runCommand("xcrun", ["simctl", "io", simulator.udid, "screenshot", destination]);
+    await runCommand("xcrun", [
+      "simctl",
+      "io",
+      simulator.udid,
+      "screenshot",
+      ...(capture.device.foldable ? [`--display=${capture.device.foldable.display}`] : []),
+      destination,
+    ]);
     await finalizeCapture(destination, capture.device);
   }
 }
