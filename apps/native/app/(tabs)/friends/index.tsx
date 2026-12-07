@@ -27,6 +27,7 @@ import {
   useInfiniteOutgoingFriendRequests,
   useRejectFriendRequest,
   useRemoveFriend,
+  useReportUser,
   useUnblockUser,
   useUpdateFriendGroup,
 } from "@/hooks/use-friends";
@@ -120,6 +121,7 @@ export default function FriendsScreen() {
   const cancelRequest = useCancelFriendRequest();
   const removeFriend = useRemoveFriend();
   const blockUser = useBlockUser();
+  const reportUser = useReportUser();
   const unblockUser = useUnblockUser();
   const updateGroup = useUpdateFriendGroup();
   const deleteGroup = useDeleteFriendGroup();
@@ -483,8 +485,12 @@ export default function FriendsScreen() {
               "They will not be able to send you friend requests, and your wishlists stop being visible to them. You can undo this from the Blocked tab.",
             )}
             confirmLabel={t("Block")}
-            isPending={blockUser.isPending}
-            error={blockUser.error?.message}
+            isPending={blockUser.isPending || reportUser.isPending}
+            error={blockUser.error?.message ?? reportUser.error?.message}
+            secondaryLabel={t("Report and block")}
+            onSecondary={() => {
+              reportUser.mutate(sheet.userId, { onSuccess: () => setSheet(null) });
+            }}
             onOpenChange={(open) => {
               if (!open) setSheet(null);
             }}

@@ -20,6 +20,7 @@ import {
   getWishlistAccessList,
   rejectFriendRequest,
   removeFriend,
+  reportUser,
   searchProfilesByNickname,
   sendFriendRequest,
   unblockUser,
@@ -297,10 +298,19 @@ export function useBlockedUsers(params?: PaginationParams) {
 }
 
 export function useBlockUser() {
+  return useBlockingMutation(blockUser);
+}
+
+export function useReportUser() {
+  return useBlockingMutation(reportUser);
+}
+
+/** Reporting blocks too, so both drop the friendship and need the same refresh. */
+function useBlockingMutation(mutationFn: (userId: string) => Promise<unknown>) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (userId: string) => blockUser(userId),
+    mutationFn,
     onSuccess: async () => {
       hapticSuccess();
       // The block drops the friendship and any pending request, so every
