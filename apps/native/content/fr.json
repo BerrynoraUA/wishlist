@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Couleur d'accent par défaut",
   "5ceac5c0b09a505f": "Accorder l'accès",
   "5cf3d5d7ec8fde4b": "Le mot de passe doit comporter au moins 6 caractères.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Confirmer le mot de passe",
   "5f5d8e5fc2c5ef61": "Date de l'événement (facultatif)",
   "610bf08c839466db": "Afficher les filtres d'articles",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Enregistrer dans une liste de souhaits",
   "293fbf79e633a869": "Saisis au moins 3 caractères.",
   "2b6ee842b7096e9e": "Pas d'images ? Les souhaits sont peut-être tout simplement invisibles !",
-  "2b82759a97749f1d": "Formules Pro indisponibles",
   "2c5674665579a329": "Retirer",
   "2c6b9667a5400241": "Le bouton + permet de créer des listes de souhaits, des souhaits, des événements, et plus encore.",
   "2cb94443e51450fc": "Invitation envoyée !",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Aucune suggestion de cadeau visible pour l'instant.",
   "353b08f4363dbb2c": "En attente",
   "357ce2a732c6846b": "Inviter des personnes",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Ouvrir les détails de la liste de souhaits",
   "3978e068d222ad1a": "Crée ton compte",
   "3abfae4de6f2f54b": "Ouvre les paramètres d'accès de cette liste de souhaits.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Date de l'événement",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Rechercher une langue",
-  "6071b2ae5a77e134": "Aucune langue trouvée"
+  "6071b2ae5a77e134": "Aucune langue trouvée",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Formules Premium indisponibles",
+  "b33845379b540c7b": "Passer à Premium",
+  "6d7dd38d0daee6b5": "Premium : ajoute plusieurs liens",
+  "11efc0d9c9bbb1ce": "Accorder un accès de visualisation ou de modification à d'autres personnes n'est disponible qu'avec le plan Premium."
 }

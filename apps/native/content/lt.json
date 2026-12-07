@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Numatytoji akcento spalva",
   "5ceac5c0b09a505f": "Suteikti prieigą",
   "5cf3d5d7ec8fde4b": "Slaptažodis turi būti bent iš 6 simbolių.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Patvirtink slaptažodį",
   "5f5d8e5fc2c5ef61": "Renginio data (nebūtina)",
   "610bf08c839466db": "Rodyti prekių filtrus",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Išsaugoti norų sąraše",
   "293fbf79e633a869": "Įvesk bent 3 simbolius.",
   "2b6ee842b7096e9e": "Nėra nuotraukų? Gal norai tiesiog nematomi!",
-  "2b82759a97749f1d": "Pro planai nepasiekiami",
   "2c5674665579a329": "Pašalinti",
   "2c6b9667a5400241": "Mygtukas + sukuria norų sąrašus, norus, renginius ir dar daugiau.",
   "2cb94443e51450fc": "Kvietimas išsiųstas!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Matomų dovanų pasiūlymų dar nėra.",
   "353b08f4363dbb2c": "Laukiama",
   "357ce2a732c6846b": "Pakviesti žmones",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Atverti norų sąrašo informaciją",
   "3978e068d222ad1a": "Susikurk paskyrą",
   "3abfae4de6f2f54b": "Atverti šio norų sąrašo prieigos nustatymus.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Renginio data",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Ieškoti kalbos",
-  "6071b2ae5a77e134": "Kalbų nerasta"
+  "6071b2ae5a77e134": "Kalbų nerasta",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Premium planai nepasiekiami",
+  "b33845379b540c7b": "Atnaujinti į Premium",
+  "6d7dd38d0daee6b5": "Premium: pridėti kelias nuorodas",
+  "11efc0d9c9bbb1ce": "Peržiūros ar redagavimo teisių suteikimas kitiems žmonėms galimas tik Premium plane."
 }

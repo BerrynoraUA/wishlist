@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Warna Aksen Default",
   "5ceac5c0b09a505f": "Beri akses",
   "5cf3d5d7ec8fde4b": "Kata sandi minimal 6 karakter.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Konfirmasi Kata Sandi",
   "5f5d8e5fc2c5ef61": "Tanggal acara (opsional)",
   "610bf08c839466db": "Tampilkan filter barang",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Simpan ke daftar keinginan",
   "293fbf79e633a869": "Ketik minimal 3 karakter.",
   "2b6ee842b7096e9e": "Belum ada gambar? Mungkin harapannya memang tak terlihat!",
-  "2b82759a97749f1d": "Paket Pro tidak tersedia",
   "2c5674665579a329": "Hapus",
   "2c6b9667a5400241": "Tombol + membuat daftar keinginan, harapan, acara, dan lainnya.",
   "2cb94443e51450fc": "Undangan terkirim!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Belum ada saran hadiah yang terlihat.",
   "353b08f4363dbb2c": "Tertunda",
   "357ce2a732c6846b": "Undang orang",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Buka detail daftar keinginan",
   "3978e068d222ad1a": "Buat akunmu",
   "3abfae4de6f2f54b": "Buka pengaturan akses untuk daftar keinginan ini.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Tanggal Acara",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Cari bahasa",
-  "6071b2ae5a77e134": "Tidak ada bahasa ditemukan"
+  "6071b2ae5a77e134": "Tidak ada bahasa ditemukan",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Paket Premium tidak tersedia",
+  "b33845379b540c7b": "Tingkatkan ke Premium",
+  "6d7dd38d0daee6b5": "Premium: Tambahkan beberapa tautan",
+  "11efc0d9c9bbb1ce": "Memberikan akses lihat atau edit kepada orang lain hanya tersedia di paket Premium."
 }

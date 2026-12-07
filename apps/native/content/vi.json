@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Màu nhấn mạnh mặc định",
   "5ceac5c0b09a505f": "Cấp quyền truy cập",
   "5cf3d5d7ec8fde4b": "Mật khẩu phải có ít nhất 6 ký tự.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Xác nhận mật khẩu",
   "5f5d8e5fc2c5ef61": "Ngày sự kiện (tùy chọn)",
   "610bf08c839466db": "Hiện bộ lọc món quà",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Lưu vào danh sách mong muốn",
   "293fbf79e633a869": "Nhập ít nhất 3 ký tự.",
   "2b6ee842b7096e9e": "Không có ảnh? Có lẽ những điều ước đơn giản là vô hình!",
-  "2b82759a97749f1d": "Gói Pro không khả dụng",
   "2c5674665579a329": "Xóa",
   "2c6b9667a5400241": "Nút + giúp tạo danh sách mong muốn, món quà, sự kiện và nhiều hơn nữa.",
   "2cb94443e51450fc": "Đã gửi lời mời!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Chưa có gợi ý quà tặng nào hiển thị.",
   "353b08f4363dbb2c": "Đang chờ",
   "357ce2a732c6846b": "Mời mọi người",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Mở chi tiết danh sách mong muốn",
   "3978e068d222ad1a": "Tạo tài khoản của bạn",
   "3abfae4de6f2f54b": "Mở cài đặt quyền truy cập cho danh sách mong muốn này.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Ngày sự kiện",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Tìm ngôn ngữ",
-  "6071b2ae5a77e134": "Không tìm thấy ngôn ngữ nào"
+  "6071b2ae5a77e134": "Không tìm thấy ngôn ngữ nào",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Gói Premium không khả dụng",
+  "b33845379b540c7b": "Nâng cấp lên Premium",
+  "6d7dd38d0daee6b5": "Premium: Thêm nhiều liên kết",
+  "11efc0d9c9bbb1ce": "Cấp quyền xem hoặc chỉnh sửa cho người khác chỉ có sẵn trên gói Premium."
 }

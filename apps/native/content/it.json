@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Colore accento predefinito",
   "5ceac5c0b09a505f": "Concedi accesso",
   "5cf3d5d7ec8fde4b": "La password deve avere almeno 6 caratteri.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Conferma password",
   "5f5d8e5fc2c5ef61": "Data evento (facoltativa)",
   "610bf08c839466db": "Mostra filtri articoli",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Salva nella lista desideri",
   "293fbf79e633a869": "Digita almeno 3 caratteri.",
   "2b6ee842b7096e9e": "Niente immagini? Forse i desideri sono semplicemente invisibili!",
-  "2b82759a97749f1d": "Piani Pro non disponibili",
   "2c5674665579a329": "Rimuovi",
   "2c6b9667a5400241": "Il pulsante + crea liste desideri, desideri, eventi e altro ancora.",
   "2cb94443e51450fc": "Invito inviato!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Ancora nessun suggerimento regalo visibile.",
   "353b08f4363dbb2c": "In sospeso",
   "357ce2a732c6846b": "Invita persone",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Apri i dettagli della lista desideri",
   "3978e068d222ad1a": "Crea il tuo account",
   "3abfae4de6f2f54b": "Apri le impostazioni di accesso per questa lista desideri.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Data evento",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Cerca lingua",
-  "6071b2ae5a77e134": "Nessuna lingua trovata"
+  "6071b2ae5a77e134": "Nessuna lingua trovata",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Piani Premium non disponibili",
+  "b33845379b540c7b": "Passa a Premium",
+  "6d7dd38d0daee6b5": "Premium: aggiungi più link",
+  "11efc0d9c9bbb1ce": "Concedere l'accesso in visualizzazione o modifica ad altre persone è disponibile solo con il piano Premium."
 }

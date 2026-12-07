@@ -137,7 +137,7 @@ export function AppearanceSettings() {
         onClick={() => handlePriorityToggle(p.id, p.is_free)}
         title={
           locked
-            ? t("Upgrade to Pro", {
+            ? t("Upgrade to Premium", {
                 $id: "settings.appearance.priority.upgradeToPro",
               })
             : p.name
@@ -218,7 +218,7 @@ export function AppearanceSettings() {
                 onClick={() => handleAccent(a.id)}
                 title={
                   locked
-                    ? t("Upgrade to Pro", {
+                    ? t("Upgrade to Premium", {
                         $id: "settings.appearance.accent.upgradeToPro",
                       })
                     : a.label
@@ -253,7 +253,7 @@ export function AppearanceSettings() {
                 onClick={() => handleWishlistColor(a.id)}
                 title={
                   locked
-                    ? t("Upgrade to Pro", {
+                    ? t("Upgrade to Premium", {
                         $id: "settings.appearance.wishlistColor.upgradeToPro",
                       })
                     : a.label

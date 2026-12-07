@@ -188,7 +188,7 @@ export function LaunchSecretSantaModal({ open, onClose, eventId, participants }:
           <div className={styles.upgradeCard}>
             <span className={styles.upgradeBadge}>{t("PRO", { $id: "common.proBadge" })}</span>
             <p>
-              {t("Custom exclusions are available on Pro.", {
+              {t("Custom exclusions are available on Premium.", {
                 $id: "secretSanta.launchModal.upgradeCopyShort",
               })}
             </p>

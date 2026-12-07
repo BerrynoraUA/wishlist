@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Culoarea de accent implicită",
   "5ceac5c0b09a505f": "Acordă acces",
   "5cf3d5d7ec8fde4b": "Parola trebuie să aibă cel puțin 6 caractere.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Confirmă parola",
   "5f5d8e5fc2c5ef61": "Data evenimentului (opțional)",
   "610bf08c839466db": "Arată filtrele articolelor",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Salvează în lista de dorințe",
   "293fbf79e633a869": "Introdu cel puțin 3 caractere.",
   "2b6ee842b7096e9e": "Nicio poză? Poate dorințele sunt pur și simplu invizibile!",
-  "2b82759a97749f1d": "Planurile Pro sunt indisponibile",
   "2c5674665579a329": "Elimină",
   "2c6b9667a5400241": "Butonul + creează liste de dorințe, dorințe, evenimente și multe altele.",
   "2cb94443e51450fc": "Invitație trimisă!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Nicio sugestie de cadou vizibilă încă.",
   "353b08f4363dbb2c": "În așteptare",
   "357ce2a732c6846b": "Invită persoane",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Deschide detaliile listei de dorințe",
   "3978e068d222ad1a": "Creează-ți contul",
   "3abfae4de6f2f54b": "Deschide setările de acces pentru această listă de dorințe.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Data evenimentului",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Caută limba",
-  "6071b2ae5a77e134": "Nicio limbă găsită"
+  "6071b2ae5a77e134": "Nicio limbă găsită",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Planurile Premium sunt indisponibile",
+  "b33845379b540c7b": "Actualizează la Premium",
+  "6d7dd38d0daee6b5": "Premium: Adaugă mai multe link-uri",
+  "11efc0d9c9bbb1ce": "Acordarea accesului de vizualizare sau editare altor persoane este disponibilă doar în planul Premium."
 }

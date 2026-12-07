@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Warna Aksen Lalai",
   "5ceac5c0b09a505f": "Berikan akses",
   "5cf3d5d7ec8fde4b": "Kata laluan mesti sekurang-kurangnya 6 aksara.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Sahkan Kata Laluan",
   "5f5d8e5fc2c5ef61": "Tarikh acara (pilihan)",
   "610bf08c839466db": "Tunjukkan penapis item",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Simpan ke senarai hajat",
   "293fbf79e633a869": "Taip sekurang-kurangnya 3 aksara.",
   "2b6ee842b7096e9e": "Tiada gambar? Mungkin hajatnya tidak kelihatan!",
-  "2b82759a97749f1d": "Pelan Pro tidak tersedia",
   "2c5674665579a329": "Alih keluar",
   "2c6b9667a5400241": "Butang + mencipta senarai hajat, hajat, acara dan banyak lagi.",
   "2cb94443e51450fc": "Jemputan dihantar!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Belum ada cadangan hadiah yang boleh dilihat.",
   "353b08f4363dbb2c": "Menunggu",
   "357ce2a732c6846b": "Jemput orang",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Buka butiran senarai hajat",
   "3978e068d222ad1a": "Cipta akaun anda",
   "3abfae4de6f2f54b": "Buka tetapan akses untuk senarai hajat ini.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Tarikh Acara",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Cari bahasa",
-  "6071b2ae5a77e134": "Tiada bahasa ditemui"
+  "6071b2ae5a77e134": "Tiada bahasa ditemui",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Pelan Premium tidak tersedia",
+  "b33845379b540c7b": "Naik taraf kepada Premium",
+  "6d7dd38d0daee6b5": "Premium: Tambah pautan berbilang",
+  "11efc0d9c9bbb1ce": "Memberikan hak melihat atau mengedit kepada orang lain hanya tersedia dalam pelan Premium."
 }

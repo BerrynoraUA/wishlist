@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Standardaccentfärg",
   "5ceac5c0b09a505f": "Ge åtkomst",
   "5cf3d5d7ec8fde4b": "Lösenordet måste vara minst 6 tecken.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Bekräfta lösenord",
   "5f5d8e5fc2c5ef61": "Händelsedatum (valfritt)",
   "610bf08c839466db": "Visa presentfilter",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Spara i önskelista",
   "293fbf79e633a869": "Skriv minst 3 tecken.",
   "2b6ee842b7096e9e": "Inga bilder? Kanske önskningarna helt enkelt är osynliga!",
-  "2b82759a97749f1d": "Pro-planer otillgängliga",
   "2c5674665579a329": "Ta bort",
   "2c6b9667a5400241": "Med +-knappen skapar du önskelistor, önskningar, events med mera.",
   "2cb94443e51450fc": "Inbjudan skickad!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Inga synliga presentförslag än.",
   "353b08f4363dbb2c": "Väntar",
   "357ce2a732c6846b": "Bjud in personer",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Öppna önskelistans detaljer",
   "3978e068d222ad1a": "Skapa ditt konto",
   "3abfae4de6f2f54b": "Öppna åtkomstinställningar för den här önskelistan.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Händelsedatum",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Sök språk",
-  "6071b2ae5a77e134": "Inga språk hittades"
+  "6071b2ae5a77e134": "Inga språk hittades",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Premium-planer otillgängliga",
+  "b33845379b540c7b": "Uppgradera till Premium",
+  "6d7dd38d0daee6b5": "Premium: Lägg till flera länkar",
+  "11efc0d9c9bbb1ce": "Att bevilja visnings- eller redigeringsåtkomst till andra personer är endast tillgängligt i Premium-planen."
 }

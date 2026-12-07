@@ -132,7 +132,7 @@ export function FeatureComparison() {
               {t("Free", { $id: "subscription.compare.colFree" })}
             </div>
             <div className={`${styles.planCol} ${styles.proCol}`}>
-              {t("Pro", { $id: "subscription.compare.colPro" })}
+              {t("Premium", { $id: "subscription.compare.colPro" })}
             </div>
           </div>
 

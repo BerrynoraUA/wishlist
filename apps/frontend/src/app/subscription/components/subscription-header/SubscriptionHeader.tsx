@@ -21,11 +21,11 @@ export function SubscriptionHeader() {
       </h1>
       <p className={styles.subtitle}>
         {isPro
-          ? t("Manage your Pro access and compare billing options below.", {
+          ? t("Manage your Premium access and compare billing options below.", {
               $id: "subscription.header.manageDescription",
             })
           : t(
-              "Unlock the full power of Wishlane with Pro — unlimited lists, collaborative wishlists, and more.",
+              "Unlock the full power of Wishlane with Premium — unlimited lists, collaborative wishlists, and more.",
               { $id: "subscription.header.subtitle" },
             )}
       </p>
@@ -42,7 +42,7 @@ export function SubscriptionHeader() {
               {t("PRO", { $id: "subscription.header.badgePro" })}
             </span>
             <span className={styles.planText}>
-              {t("You're on the Pro plan", {
+              {t("You're on the Premium plan", {
                 $id: "subscription.header.onProPlan",
               })}
               {expiresAt && (

@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Noklusējuma akcenta krāsa",
   "5ceac5c0b09a505f": "Piešķirt piekļuvi",
   "5cf3d5d7ec8fde4b": "Parolei jābūt vismaz 6 rakstzīmēm.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Apstiprini paroli",
   "5f5d8e5fc2c5ef61": "Pasākuma datums (pēc izvēles)",
   "610bf08c839466db": "Rādīt preču filtrus",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Saglabāt vēlmju sarakstā",
   "293fbf79e633a869": "Ievadi vismaz 3 rakstzīmes.",
   "2b6ee842b7096e9e": "Nav attēlu? Varbūt vēlmes vienkārši ir neredzamas!",
-  "2b82759a97749f1d": "Pro plāni nav pieejami",
   "2c5674665579a329": "Noņemt",
   "2c6b9667a5400241": "Poga + izveido vēlmju sarakstus, vēlmes, pasākumus un citu.",
   "2cb94443e51450fc": "Uzaicinājums nosūtīts!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Vēl nav redzamu dāvanu ieteikumu.",
   "353b08f4363dbb2c": "Gaida izskatīšanu",
   "357ce2a732c6846b": "Uzaicināt cilvēkus",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Atvērt vēlmju saraksta informāciju",
   "3978e068d222ad1a": "Izveido savu kontu",
   "3abfae4de6f2f54b": "Atvērt piekļuves iestatījumus šim vēlmju sarakstam.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Pasākuma datums",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Meklēt valodu",
-  "6071b2ae5a77e134": "Nav atrasta neviena valoda"
+  "6071b2ae5a77e134": "Nav atrasta neviena valoda",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Premium plāni nav pieejami",
+  "b33845379b540c7b": "Uzlabot uz Premium",
+  "6d7dd38d0daee6b5": "Premium: pievienot vairākas saites",
+  "11efc0d9c9bbb1ce": "Skatīšanas vai rediģēšanas tiesību piešķiršana citiem cilvēkiem ir pieejama tikai Premium plānā."
 }
