@@ -54,6 +54,8 @@ export function resolveAppConfig(
     name: variant?.name ?? config.name,
     slug: config.slug,
     scheme: variant?.scheme ?? config.scheme,
+    // Read at runtime through lib/app-variant.ts.
+    extra: { ...config.extra, appVariant },
     ios: {
       ...config.ios,
       bundleIdentifier: `${config.ios?.bundleIdentifier}${variant?.iosSuffix ?? ""}`,

@@ -20,6 +20,8 @@ describe("app config", () => {
     expect(config.ios?.bundleIdentifier).toBe(iosId);
     expect(config.ios?.infoPlist?.CFBundleDisplayName).toBe(displayName);
     expect(config.android?.package).toBe(baseConfig.android?.package);
+    expect(config.extra?.appVariant).toBe(variant);
+    expect(config.extra?.eas).toEqual(baseConfig.extra?.eas);
   });
 
   it("defaults to production and rejects unknown variants", () => {
