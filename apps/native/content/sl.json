@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Privzeta barva poudarka",
   "5ceac5c0b09a505f": "Dodeli dostop",
   "5cf3d5d7ec8fde4b": "Geslo mora imeti vsaj 6 znakov.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Potrdi geslo",
   "5f5d8e5fc2c5ef61": "Datum dogodka (neobvezno)",
   "610bf08c839466db": "Pokaži filtre izdelkov",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Shrani na seznam želja",
   "293fbf79e633a869": "Vnesi vsaj 3 znake.",
   "2b6ee842b7096e9e": "Brez slik? Mogoče so želje preprosto nevidne!",
-  "2b82759a97749f1d": "Paketi Pro niso na voljo",
   "2c5674665579a329": "Odstrani",
   "2c6b9667a5400241": "Gumb + ustvari sezname želja, izdelke, dogodke in več.",
   "2cb94443e51450fc": "Povabilo poslano!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Zaenkrat ni vidnih predlogov za darila.",
   "353b08f4363dbb2c": "V obravnavi",
   "357ce2a732c6846b": "Povabi osebe",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Odpri podrobnosti seznama želja",
   "3978e068d222ad1a": "Ustvari svoj račun",
   "3abfae4de6f2f54b": "Odpri nastavitve dostopa za ta seznam želja.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Datum dogodka",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Išči jezik",
-  "6071b2ae5a77e134": "Ni najdenih jezikov"
+  "6071b2ae5a77e134": "Ni najdenih jezikov",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Paketi Premium niso na voljo",
+  "b33845379b540c7b": "Nadgradi na Premium",
+  "6d7dd38d0daee6b5": "Premium: Dodaj več povezav",
+  "11efc0d9c9bbb1ce": "Dodelitev dostopa za ogled ali urejanje drugim osebam je na voljo samo v paketu Premium."
 }

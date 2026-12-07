@@ -620,7 +620,7 @@ function EditItemForm({ open, item, onClose }: { open: boolean; item: Item; onCl
             >
               <Lock size={12} />
               <span>
-                {t("Pro: Add multiple links", {
+                {t("Premium: Add multiple links", {
                   $id: "item.modal.proMultipleLinks",
                 })}
               </span>

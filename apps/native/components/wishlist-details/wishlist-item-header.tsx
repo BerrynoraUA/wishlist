@@ -259,7 +259,7 @@ export function WishlistItemHeader({
             />
             <Text>{t("Manage access")}</Text>
             {manageAccessLocked ? (
-              <Text className="ms-auto text-xs font-bold text-brand">{t("Pro")}</Text>
+              <Text className="ms-auto text-xs font-bold text-brand">{t("Premium")}</Text>
             ) : null}
           </DropdownMenuItem>
         ) : null}

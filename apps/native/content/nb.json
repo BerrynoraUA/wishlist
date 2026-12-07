@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Standard aksentfarge",
   "5ceac5c0b09a505f": "Gi tilgang",
   "5cf3d5d7ec8fde4b": "Passordet må være minst 6 tegn.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Bekreft passord",
   "5f5d8e5fc2c5ef61": "Dato for arrangement (valgfritt)",
   "610bf08c839466db": "Vis varefiltre",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Lagre til ønskeliste",
   "293fbf79e633a869": "Skriv minst 3 tegn.",
   "2b6ee842b7096e9e": "Ingen bilder? Kanskje ønskene rett og slett er usynlige!",
-  "2b82759a97749f1d": "Pro-abonnement utilgjengelig",
   "2c5674665579a329": "Fjern",
   "2c6b9667a5400241": "+-knappen oppretter ønskelister, ønsker, arrangementer og mer.",
   "2cb94443e51450fc": "Invitasjon sendt!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Ingen synlige gaveforslag ennå.",
   "353b08f4363dbb2c": "Venter",
   "357ce2a732c6846b": "Inviter folk",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Åpne detaljer om ønskeliste",
   "3978e068d222ad1a": "Opprett kontoen din",
   "3abfae4de6f2f54b": "Åpne tilgangsinnstillinger for denne ønskelisten.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Dato for arrangement",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Søk i språk",
-  "6071b2ae5a77e134": "Ingen språk funnet"
+  "6071b2ae5a77e134": "Ingen språk funnet",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Premium-abonnement utilgjengelig",
+  "b33845379b540c7b": "Oppgrader til Premium",
+  "6d7dd38d0daee6b5": "Premium: Legg til flere lenker",
+  "11efc0d9c9bbb1ce": "Å gi visnings- eller redigeringstilgang til andre personer er kun tilgjengelig i Premium-planen."
 }

@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Standard accentfarve",
   "5ceac5c0b09a505f": "Giv adgang",
   "5cf3d5d7ec8fde4b": "Adgangskoden skal være mindst 6 tegn.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Bekræft adgangskode",
   "5f5d8e5fc2c5ef61": "Begivenhedsdato (valgfrit)",
   "610bf08c839466db": "Vis gavefiltre",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Gem til ønskeliste",
   "293fbf79e633a869": "Skriv mindst 3 tegn.",
   "2b6ee842b7096e9e": "Ingen billeder? Måske er ønskerne bare usynlige!",
-  "2b82759a97749f1d": "Pro-planer ikke tilgængelige",
   "2c5674665579a329": "Fjern",
   "2c6b9667a5400241": "+-knappen opretter ønskelister, ønsker, begivenheder og meget mere.",
   "2cb94443e51450fc": "Invitation sendt!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Ingen synlige gaveforslag endnu.",
   "353b08f4363dbb2c": "Afventer",
   "357ce2a732c6846b": "Inviter personer",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Åbn ønskelistedetaljer",
   "3978e068d222ad1a": "Opret din konto",
   "3abfae4de6f2f54b": "Åbn adgangsindstillinger for denne ønskeliste.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Begivenhedsdato",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Søg efter sprog",
-  "6071b2ae5a77e134": "Ingen sprog fundet"
+  "6071b2ae5a77e134": "Ingen sprog fundet",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Premium-planer ikke tilgængelige",
+  "b33845379b540c7b": "Opgradér til Premium",
+  "6d7dd38d0daee6b5": "Premium: Tilføj flere links",
+  "11efc0d9c9bbb1ce": "At give visnings- eller redigeringsadgang til andre personer er kun tilgængeligt i Premium-planen."
 }

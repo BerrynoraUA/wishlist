@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Oletuskorostusväri",
   "5ceac5c0b09a505f": "Myönnä käyttöoikeus",
   "5cf3d5d7ec8fde4b": "Salasanan on oltava vähintään 6 merkkiä.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Vahvista salasana",
   "5f5d8e5fc2c5ef61": "Tapahtuman päivämäärä (valinnainen)",
   "610bf08c839466db": "Näytä lahjasuodattimet",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Tallenna toivelistaan",
   "293fbf79e633a869": "Kirjoita vähintään 3 merkkiä.",
   "2b6ee842b7096e9e": "Ei kuvia? Ehkä toiveet ovat vain näkymättömiä!",
-  "2b82759a97749f1d": "Pro-tilaukset eivät ole saatavilla",
   "2c5674665579a329": "Poista",
   "2c6b9667a5400241": "+-painikkeella luot toivelistoja, toiveita, tapahtumia ja paljon muuta.",
   "2cb94443e51450fc": "Kutsu lähetetty!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Ei näkyviä lahjaehdotuksia vielä.",
   "353b08f4363dbb2c": "Odottaa",
   "357ce2a732c6846b": "Kutsu ihmisiä",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Avaa toivelistan tiedot",
   "3978e068d222ad1a": "Luo tilisi",
   "3abfae4de6f2f54b": "Avaa tämän toivelistan käyttöoikeusasetukset.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Tapahtuman päivämäärä",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Hae kieltä",
-  "6071b2ae5a77e134": "Kieliä ei löytynyt"
+  "6071b2ae5a77e134": "Kieliä ei löytynyt",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Premium-tilaukset eivät ole saatavilla",
+  "b33845379b540c7b": "Päivitä Premiumiin",
+  "6d7dd38d0daee6b5": "Premium: Lisää useita linkkejä",
+  "11efc0d9c9bbb1ce": "Katselu- tai muokkausoikeuden myöntäminen muille henkilöille on saatavilla vain Premium-suunnitelmassa."
 }

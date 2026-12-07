@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Podrazumevana akcentna boja",
   "5ceac5c0b09a505f": "Odobri pristup",
   "5cf3d5d7ec8fde4b": "Lozinka mora imati najmanje 6 karaktera.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Potvrdi lozinku",
   "5f5d8e5fc2c5ef61": "Datum događaja (opciono)",
   "610bf08c839466db": "Prikaži filtere artikala",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Sačuvaj u listu želja",
   "293fbf79e633a869": "Unesi najmanje 3 karaktera.",
   "2b6ee842b7096e9e": "Nema slika? Možda su želje jednostavno nevidljive!",
-  "2b82759a97749f1d": "Pro planovi nisu dostupni",
   "2c5674665579a329": "Ukloni",
   "2c6b9667a5400241": "Dugme + kreira liste želja, želje, događaje i još mnogo toga.",
   "2cb94443e51450fc": "Poziv je poslat!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Još uvek nema vidljivih predloga poklona.",
   "353b08f4363dbb2c": "Na čekanju",
   "357ce2a732c6846b": "Pozovi ljude",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Otvori detalje liste želja",
   "3978e068d222ad1a": "Kreiraj svoj nalog",
   "3abfae4de6f2f54b": "Otvori podešavanja pristupa za ovu listu želja.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Datum događaja",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Pretraži jezik",
-  "6071b2ae5a77e134": "Nema pronađenih jezika"
+  "6071b2ae5a77e134": "Nema pronađenih jezika",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Premium planovi nisu dostupni",
+  "b33845379b540c7b": "Надогради на Premium",
+  "6d7dd38d0daee6b5": "Premium: Додај више линкова",
+  "11efc0d9c9bbb1ce": "Додела приступа за прегледање или уређивање другим људима доступна је само у Premium плану."
 }

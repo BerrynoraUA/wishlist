@@ -721,7 +721,7 @@ export function WishlistItemCreateEditSheet({
         </View>
 
         {isGated ? (
-          <ProFeatureButton label={t("Pro: Set item priority")} onPress={openPaywall} />
+          <ProFeatureButton label={t("Premium: Set item priority")} onPress={openPaywall} />
         ) : (
           <Field label={t("Priority")}>
             <Controller
@@ -752,7 +752,7 @@ export function WishlistItemCreateEditSheet({
         </Field>
 
         {isGated ? (
-          <ProFeatureButton label={t("Pro: Add multiple links")} onPress={openPaywall} />
+          <ProFeatureButton label={t("Premium: Add multiple links")} onPress={openPaywall} />
         ) : (
           <Field label={t("Additional links")}>
             <View className="gap-2">

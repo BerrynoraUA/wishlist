@@ -570,7 +570,7 @@ export function CreateItemModal({ open, onClose, wishlistId }: Props) {
             >
               <Lock size={12} />
               <span>
-                {t("Pro: Add multiple links", {
+                {t("Premium: Add multiple links", {
                   $id: "item.modal.proMultipleLinks",
                 })}
               </span>

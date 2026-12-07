@@ -149,7 +149,7 @@ export function PricingView() {
         <div className={styles.intro}>
           <h1 className={styles.title}>{t("Simple, honest pricing", { $id: "pricing.title" })}</h1>
           <p className={styles.subtitle}>
-            {t("Start free. Upgrade to Pro when you want unlimited everything.", {
+            {t("Start free. Upgrade to Premium when you want unlimited everything.", {
               $id: "pricing.subtitle",
             })}
           </p>
@@ -225,7 +225,7 @@ export function PricingView() {
 
             <div className={styles.cardHeader}>
               <h2 className={styles.planName}>
-                {t("Pro", { $id: "pricing.planPro" })}
+                {t("Premium", { $id: "pricing.planPro" })}
                 <Sparkles size={18} className={styles.sparkle} />
               </h2>
               <p className={styles.planDesc}>
@@ -253,7 +253,7 @@ export function PricingView() {
             </div>
 
             <Link href="/register" className={`${styles.cta} ${styles.ctaPrimary}`}>
-              {t("Upgrade to Pro", { $id: "pricing.upgradeToPro" })}
+              {t("Upgrade to Premium", { $id: "pricing.upgradeToPro" })}
             </Link>
 
             <ul className={styles.featureList}>
@@ -272,7 +272,7 @@ export function PricingView() {
 
         <p className={styles.finePrint}>
           {t(
-            "Prices in USD. Taxes may apply. Cancel anytime — your Pro benefits stay active until the end of the billing period.",
+            "Prices in USD. Taxes may apply. Cancel anytime — your Premium benefits stay active until the end of the billing period.",
             { $id: "pricing.finePrint" },
           )}
         </p>

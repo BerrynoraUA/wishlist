@@ -151,7 +151,7 @@ export async function purchaseSubscription(interval: BillingInterval): Promise<S
     });
 
     if (!hasProEntitlement(customerInfo)) {
-      throw new Error("Purchase completed, but Pro access is not active yet");
+      throw new Error("Purchase completed, but Premium access is not active yet");
     }
 
     return syncSubscription();

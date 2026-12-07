@@ -577,7 +577,7 @@
   },
   {
     "id": "item.modal.proMultipleLinks",
-    "en": "Pro: Add multiple links"
+    "en": "Premium: Add multiple links"
   },
   {
     "id": "item.modal.removeLinkAria",
@@ -1157,7 +1157,7 @@
   },
   {
     "id": "pricing.finePrint",
-    "en": "Prices in USD. Taxes may apply. Cancel anytime — your Pro benefits stay active until the end of the billing period."
+    "en": "Prices in USD. Taxes may apply. Cancel anytime — your Premium benefits stay active until the end of the billing period."
   },
   {
     "id": "pricing.footerPrivacy",
@@ -1301,7 +1301,7 @@
   },
   {
     "id": "pricing.subtitle",
-    "en": "Start free. Upgrade to Pro when you want unlimited everything."
+    "en": "Start free. Upgrade to Premium when you want unlimited everything."
   },
   {
     "id": "pricing.title",
@@ -1309,7 +1309,7 @@
   },
   {
     "id": "pricing.upgradeToPro",
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   {
     "id": "profile.accounts.addAria",
@@ -1625,7 +1625,7 @@
   },
   {
     "id": "secretSanta.launchModal.upgradeCopyShort",
-    "en": "Custom exclusions are available on Pro."
+    "en": "Custom exclusions are available on Premium."
   },
   {
     "id": "secretSanta.newBadge",
@@ -1705,7 +1705,7 @@
   },
   {
     "id": "settings.appearance.accent.upgradeToPro",
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   {
     "id": "settings.appearance.accentSectionDescription",
@@ -1725,7 +1725,7 @@
   },
   {
     "id": "settings.appearance.priority.upgradeToPro",
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   {
     "id": "settings.appearance.theme.darkDesc",
@@ -1745,7 +1745,7 @@
   },
   {
     "id": "settings.appearance.wishlistColor.upgradeToPro",
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   {
     "id": "settings.appearance.wishlistColorSectionDescription",
@@ -2073,7 +2073,7 @@
   },
   {
     "id": "subscription.faq.cancel.a",
-    "en": "Yes! You can cancel at any time from your subscription page. You'll keep Pro access until the end of your current billing period."
+    "en": "Yes! You can cancel at any time from your subscription page. You'll keep Premium access until the end of your current billing period."
   },
   {
     "id": "subscription.faq.cancel.q",
@@ -2097,7 +2097,7 @@
   },
   {
     "id": "subscription.faq.refund.a",
-    "en": "If you're unhappy with Pro, contact us within your first 7 days and we'll issue a full refund. After that, you can cancel anytime and continue using Pro until the end of your billing period."
+    "en": "If you're unhappy with Premium, contact us within your first 7 days and we'll issue a full refund. After that, you can cancel anytime and continue using Premium until the end of your billing period."
   },
   {
     "id": "subscription.faq.refund.q",
@@ -2109,11 +2109,11 @@
   },
   {
     "id": "subscription.faq.trial.a",
-    "en": "We don't offer a trial, but the Free plan is fully functional for casual use. You can upgrade to Pro whenever you're ready for unlimited wishlists, sale alerts, and more."
+    "en": "We don't offer a trial, but the Free plan is fully functional for casual use. You can upgrade to Premium whenever you're ready for unlimited wishlists, sale alerts, and more."
   },
   {
     "id": "subscription.faq.trial.q",
-    "en": "Is there a free trial for Pro?"
+    "en": "Is there a free trial for Premium?"
   },
   {
     "id": "subscription.faq.yearly.q",
@@ -2133,7 +2133,7 @@
   },
   {
     "id": "subscription.header.onProPlan",
-    "en": "You're on the Pro plan"
+    "en": "You're on the Premium plan"
   },
   {
     "id": "subscription.header.renewsPrefix",
@@ -2141,7 +2141,7 @@
   },
   {
     "id": "subscription.header.subtitle",
-    "en": "Unlock the full power of Wishlane with Pro — price tracking, sale alerts, collaborative wishlists, and more."
+    "en": "Unlock the full power of Wishlane with Premium — price tracking, sale alerts, collaborative wishlists, and more."
   },
   {
     "id": "subscription.header.title",
@@ -2305,7 +2305,7 @@
   },
   {
     "id": "subscription.pricing.upgradeToPro",
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   {
     "id": "theme.switchDark",
@@ -2353,11 +2353,11 @@
   },
   {
     "id": "wishlist.grantAccess.proDescription",
-    "en": "Granting view or edit access to other people is available only on the Pro plan."
+    "en": "Granting view or edit access to other people is available only on the Premium plan."
   },
   {
     "id": "wishlist.grantAccess.proEyebrow",
-    "en": "Pro feature"
+    "en": "Premium feature"
   },
   {
     "id": "wishlist.grantAccess.proTitle",
@@ -2397,11 +2397,11 @@
   },
   {
     "id": "wishlist.grantAccess.upgradeAction",
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   {
     "id": "wishlist.grantAccess.upgradeCopy",
-    "en": "Upgrade to Pro to invite collaborators and manage wishlist access levels."
+    "en": "Upgrade to Premium to invite collaborators and manage wishlist access levels."
   },
   {
     "id": "wishlist.grid.layoutOnePerRow",
@@ -2461,7 +2461,7 @@
   },
   {
     "id": "wishlist.modal.coverColor.upgradeToPro",
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   {
     "id": "wishlist.modal.create.coverLabel",

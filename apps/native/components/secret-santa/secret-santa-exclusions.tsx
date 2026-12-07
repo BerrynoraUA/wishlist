@@ -49,9 +49,9 @@ export function SecretSantaExclusions({
         </View>
         <View className="min-w-0 flex-1">
           <Text className="text-sm font-extrabold text-text">
-            {t("Secret Santa exclusions are a Pro feature")}
+            {t("Secret Santa exclusions are a Premium feature")}
           </Text>
-          <Text className="text-sm font-bold text-brand">{t("Upgrade to Pro")}</Text>
+          <Text className="text-sm font-bold text-brand">{t("Upgrade to Premium")}</Text>
         </View>
       </Pressable>
     );

@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Výchozí zvýrazňující barva",
   "5ceac5c0b09a505f": "Udělit přístup",
   "5cf3d5d7ec8fde4b": "Heslo musí mít alespoň 6 znaků.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Potvrď heslo",
   "5f5d8e5fc2c5ef61": "Datum akce (volitelné)",
   "610bf08c839466db": "Zobrazit filtry položek",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Uložit do seznamu přání",
   "293fbf79e633a869": "Zadej alespoň 3 znaky.",
   "2b6ee842b7096e9e": "Žádné obrázky? Možná jsou přání prostě neviditelná!",
-  "2b82759a97749f1d": "Plány Pro nejsou dostupné",
   "2c5674665579a329": "Odebrat",
   "2c6b9667a5400241": "Tlačítko + vytváří seznamy přání, přání, akce a další.",
   "2cb94443e51450fc": "Pozvánka odeslána!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Zatím žádné viditelné návrhy dárků.",
   "353b08f4363dbb2c": "Čeká se",
   "357ce2a732c6846b": "Pozvat lidi",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Otevřít podrobnosti seznamu přání",
   "3978e068d222ad1a": "Vytvoř si účet",
   "3abfae4de6f2f54b": "Otevřít nastavení přístupu pro tento seznam přání.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Datum akce",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Hledat jazyk",
-  "6071b2ae5a77e134": "Nenalezeny žádné jazyky"
+  "6071b2ae5a77e134": "Nenalezeny žádné jazyky",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Plány Premium nejsou dostupné",
+  "b33845379b540c7b": "Upgradovat na Premium",
+  "6d7dd38d0daee6b5": "Premium: Přidat více odkazů",
+  "11efc0d9c9bbb1ce": "Udělování přístupu k prohlížení nebo úpravám ostatním lidem je dostupné pouze v plánu Premium."
 }

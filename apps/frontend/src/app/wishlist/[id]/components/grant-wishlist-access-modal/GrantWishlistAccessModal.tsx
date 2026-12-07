@@ -172,7 +172,7 @@ export function GrantWishlistAccessModal({ open, onClose, wishlistId, wishlistTi
         <div className={styles.container}>
           <div className={styles.header}>
             <p className={styles.eyebrow}>
-              {t("Pro feature", { $id: "wishlist.grantAccess.proEyebrow" })}
+              {t("Premium feature", { $id: "wishlist.grantAccess.proEyebrow" })}
             </p>
             <h2>
               {t("Collaborative wishlists", {
@@ -181,7 +181,7 @@ export function GrantWishlistAccessModal({ open, onClose, wishlistId, wishlistTi
             </h2>
             <p className={styles.description}>
               {t(
-                "Granting view or edit access to other people is available only on the Pro plan.",
+                "Granting view or edit access to other people is available only on the Premium plan.",
                 {
                   $id: "wishlist.grantAccess.proDescription",
                 },
@@ -197,7 +197,7 @@ export function GrantWishlistAccessModal({ open, onClose, wishlistId, wishlistTi
 
           <div className={styles.upgradeCard}>
             <p>
-              {t("Upgrade to Pro to invite collaborators and manage wishlist access levels.", {
+              {t("Upgrade to Premium to invite collaborators and manage wishlist access levels.", {
                 $id: "wishlist.grantAccess.upgradeCopy",
               })}
             </p>
@@ -208,7 +208,7 @@ export function GrantWishlistAccessModal({ open, onClose, wishlistId, wishlistTi
               {t("Cancel", { $id: "common.cancel" })}
             </Button>
             <Button onClick={() => router.push("/subscription")}>
-              {t("Upgrade to Pro", {
+              {t("Upgrade to Premium", {
                 $id: "wishlist.grantAccess.upgradeAction",
               })}
             </Button>

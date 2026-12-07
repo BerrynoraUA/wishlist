@@ -117,7 +117,7 @@ export function WishlistGrantAccessSheet({
             </Button>
             <Button className="min-w-0 flex-1" onPress={openPaywall}>
               <Icon as={Lock} className="size-4 text-primary-foreground" />
-              <Text>{t("Upgrade to Pro")}</Text>
+              <Text>{t("Upgrade to Premium")}</Text>
             </Button>
           </View>
         }
@@ -127,7 +127,9 @@ export function WishlistGrantAccessSheet({
             <Icon as={Lock} className="size-6 text-brand" />
           </View>
           <Text className="text-center text-sm text-text-muted">
-            {t("Granting view or edit access to other people is available only on the Pro plan.")}
+            {t(
+              "Granting view or edit access to other people is available only on the Premium plan.",
+            )}
           </Text>
           <View className="w-full gap-1 rounded-xl border border-border-subtle bg-bg-subtle p-3">
             <Text className="text-xs font-bold uppercase text-text-muted">{t("Wishlist")}</Text>

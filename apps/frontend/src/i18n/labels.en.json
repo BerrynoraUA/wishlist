@@ -969,7 +969,7 @@
     "en": "No priority"
   },
   "item.modal.proMultipleLinks": {
-    "en": "Pro: Add multiple links"
+    "en": "Premium: Add multiple links"
   },
   "item.modal.productLink": {
     "en": "Product link"
@@ -1743,7 +1743,7 @@
     "en": "Wishlane"
   },
   "pricing.finePrint": {
-    "en": "Prices in USD. Taxes may apply. Cancel anytime — your Pro benefits stay active until the end of the billing period."
+    "en": "Prices in USD. Taxes may apply. Cancel anytime — your Premium benefits stay active until the end of the billing period."
   },
   "pricing.footerBrand": {
     "en": "Wishlane"
@@ -1812,7 +1812,7 @@
     "en": "Free"
   },
   "pricing.planPro": {
-    "en": "Pro"
+    "en": "Premium"
   },
   "pricing.pro.collab": {
     "en": "Collaborative wishlists"
@@ -1860,13 +1860,13 @@
     "en": "Sign in"
   },
   "pricing.subtitle": {
-    "en": "Start free. Upgrade to Pro when you want unlimited everything."
+    "en": "Start free. Upgrade to Premium when you want unlimited everything."
   },
   "pricing.title": {
     "en": "Simple, honest pricing"
   },
   "pricing.upgradeToPro": {
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   "profile.account": {
     "en": "Account"
@@ -2322,7 +2322,7 @@
     "en": "Upgrade to unlock"
   },
   "secretSanta.launchModal.upgradeCopyShort": {
-    "en": "Custom exclusions are available on Pro."
+    "en": "Custom exclusions are available on Premium."
   },
   "secretSanta.newBadge": {
     "en": "NEW"
@@ -2442,7 +2442,7 @@
     "en": "Pink"
   },
   "settings.appearance.accent.upgradeToPro": {
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   "settings.appearance.accentSectionDescription": {
     "en": "Secondary platform color used across the interface."
@@ -2463,7 +2463,7 @@
     "en": "Show more"
   },
   "settings.appearance.priority.upgradeToPro": {
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   "settings.appearance.theme.dark": {
     "en": "Dark"
@@ -2505,7 +2505,7 @@
     "en": "Pink"
   },
   "settings.appearance.wishlistColor.upgradeToPro": {
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   "settings.appearance.wishlistColorSectionDescription": {
     "en": "Pre-selected color when creating new wishlists."
@@ -2841,7 +2841,7 @@
     "en": "Free"
   },
   "subscription.compare.colPro": {
-    "en": "Pro"
+    "en": "Premium"
   },
   "subscription.compare.collab": {
     "en": "Collaborative wishlists"
@@ -2895,7 +2895,7 @@
     "en": "Wishlists"
   },
   "subscription.faq.cancel.a": {
-    "en": "Yes! You can cancel at any time from your subscription page. You'll keep Pro access until the end of your current billing period."
+    "en": "Yes! You can cancel at any time from your subscription page. You'll keep Premium access until the end of your current billing period."
   },
   "subscription.faq.cancel.q": {
     "en": "Can I cancel my subscription anytime?"
@@ -2913,7 +2913,7 @@
     "en": "What payment methods are accepted?"
   },
   "subscription.faq.refund.a": {
-    "en": "If you're unhappy with Pro, contact us within your first 7 days and we'll issue a full refund. After that, you can cancel anytime and continue using Pro until the end of your billing period."
+    "en": "If you're unhappy with Premium, contact us within your first 7 days and we'll issue a full refund. After that, you can cancel anytime and continue using Premium until the end of your billing period."
   },
   "subscription.faq.refund.q": {
     "en": "Do I get a refund if I'm not satisfied?"
@@ -2922,10 +2922,10 @@
     "en": "Frequently Asked Questions"
   },
   "subscription.faq.trial.a": {
-    "en": "We don't offer a trial, but the Free plan is fully functional for casual use. You can upgrade to Pro whenever you're ready for unlimited wishlists, sale alerts, and more."
+    "en": "We don't offer a trial, but the Free plan is fully functional for casual use. You can upgrade to Premium whenever you're ready for unlimited wishlists, sale alerts, and more."
   },
   "subscription.faq.trial.q": {
-    "en": "Is there a free trial for Pro?"
+    "en": "Is there a free trial for Premium?"
   },
   "subscription.faq.yearly.q": {
     "en": "How does yearly billing work?"
@@ -2940,13 +2940,13 @@
     "en": "You're on the Free plan"
   },
   "subscription.header.onProPlan": {
-    "en": "You're on the Pro plan"
+    "en": "You're on the Premium plan"
   },
   "subscription.header.renewsPrefix": {
     "en": "· Renews"
   },
   "subscription.header.subtitle": {
-    "en": "Unlock the full power of Wishlane with Pro — price tracking, sale alerts, collaborative wishlists, and more."
+    "en": "Unlock the full power of Wishlane with Premium — price tracking, sale alerts, collaborative wishlists, and more."
   },
   "subscription.header.title": {
     "en": "Choose Your Plan"
@@ -3033,7 +3033,7 @@
     "en": "Free"
   },
   "subscription.pricing.planPro": {
-    "en": "Pro"
+    "en": "Premium"
   },
   "subscription.pricing.pro.collab": {
     "en": "Collaborative wishlists"
@@ -3084,7 +3084,7 @@
     "en": "Syncing…"
   },
   "subscription.pricing.upgradeToPro": {
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   "theme.switchDark": {
     "en": "Switch to dark mode"
@@ -3147,10 +3147,10 @@
     "en": "People with access"
   },
   "wishlist.grantAccess.proDescription": {
-    "en": "Granting view or edit access to other people is available only on the Pro plan."
+    "en": "Granting view or edit access to other people is available only on the Premium plan."
   },
   "wishlist.grantAccess.proEyebrow": {
-    "en": "Pro feature"
+    "en": "Premium feature"
   },
   "wishlist.grantAccess.proTitle": {
     "en": "Collaborative wishlists"
@@ -3192,10 +3192,10 @@
     "en": "Toggle friend list"
   },
   "wishlist.grantAccess.upgradeAction": {
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   "wishlist.grantAccess.upgradeCopy": {
-    "en": "Upgrade to Pro to invite collaborators and manage wishlist access levels."
+    "en": "Upgrade to Premium to invite collaborators and manage wishlist access levels."
   },
   "wishlist.grantAccess.viewDescription": {
     "en": "Can open and follow updates."
@@ -3360,7 +3360,7 @@
     "en": "Cover Color"
   },
   "wishlist.modal.coverColor.upgradeToPro": {
-    "en": "Upgrade to Pro"
+    "en": "Upgrade to Premium"
   },
   "wishlist.modal.coverLabel": {
     "en": "Cover Image"
@@ -3517,7 +3517,7 @@
     "en": "Your subscription"
   },
   "subscription.header.manageDescription": {
-    "en": "Manage your Pro access and compare billing options below."
+    "en": "Manage your Premium access and compare billing options below."
   },
   "subscription.header.currentSubscription": {
     "en": "Current subscription"

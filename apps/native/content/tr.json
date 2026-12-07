@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Varsayılan Vurgu Rengi",
   "5ceac5c0b09a505f": "Erişim ver",
   "5cf3d5d7ec8fde4b": "Şifre en az 6 karakter olmalı.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Şifreyi Onayla",
   "5f5d8e5fc2c5ef61": "Etkinlik tarihi (opsiyonel)",
   "610bf08c839466db": "Ürün filtrelerini göster",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "İstek listesine kaydet",
   "293fbf79e633a869": "En az 3 karakter gir.",
   "2b6ee842b7096e9e": "Görsel yok mu? Belki de dilekler görünmezdir!",
-  "2b82759a97749f1d": "Pro planlar kullanılamıyor",
   "2c5674665579a329": "Kaldır",
   "2c6b9667a5400241": "+ düğmesi istek listeleri, dilekler, etkinlikler ve daha fazlasını oluşturur.",
   "2cb94443e51450fc": "Davet gönderildi!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Henüz görünür hediye önerisi yok.",
   "353b08f4363dbb2c": "Beklemede",
   "357ce2a732c6846b": "Kişileri davet et",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "İstek listesi detaylarını aç",
   "3978e068d222ad1a": "Hesabını oluştur",
   "3abfae4de6f2f54b": "Bu istek listesi için erişim ayarlarını aç.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Etkinlik Tarihi",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Dil ara",
-  "6071b2ae5a77e134": "Dil bulunamadı"
+  "6071b2ae5a77e134": "Dil bulunamadı",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Premium planlar kullanılamıyor",
+  "b33845379b540c7b": "Premium'a Yükselt",
+  "6d7dd38d0daee6b5": "Premium: Birden fazla bağlantı ekleyin",
+  "11efc0d9c9bbb1ce": "Diğer kişilere görüntüleme veya düzenleme erişimi vermek yalnızca Premium planda kullanılabilir."
 }

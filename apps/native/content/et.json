@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Vaikimisi aktsendivärv",
   "5ceac5c0b09a505f": "Anna juurdepääs",
   "5cf3d5d7ec8fde4b": "Parool peab olema vähemalt 6 tähemärki.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Kinnita parool",
   "5f5d8e5fc2c5ef61": "Ürituse kuupäev (valikuline)",
   "610bf08c839466db": "Näita eseme filtreid",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "Salvesta soovinimekirja",
   "293fbf79e633a869": "Sisesta vähemalt 3 tähemärki.",
   "2b6ee842b7096e9e": "Pilte pole? Ehk on soovid lihtsalt nähtamatud!",
-  "2b82759a97749f1d": "Pro paketid pole saadaval",
   "2c5674665579a329": "Eemalda",
   "2c6b9667a5400241": "+ nupp loob soovinimekirju, soove, üritusi ja palju muud.",
   "2cb94443e51450fc": "Kutse saadetud!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Nähtavaid kinkeideid pole veel.",
   "353b08f4363dbb2c": "Ootel",
   "357ce2a732c6846b": "Kutsu inimesi",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Ava soovinimekirja detailid",
   "3978e068d222ad1a": "Loo oma konto",
   "3abfae4de6f2f54b": "Ava selle soovinimekirja juurdepääsuseaded.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Ürituse kuupäev",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Otsi keelt",
-  "6071b2ae5a77e134": "Ühtegi keelt ei leitud"
+  "6071b2ae5a77e134": "Ühtegi keelt ei leitud",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Premium paketid pole saadaval",
+  "b33845379b540c7b": "Uuenda Premiumile",
+  "6d7dd38d0daee6b5": "Premium: Lisa mitu linki",
+  "11efc0d9c9bbb1ce": "Vaatamise või muutmise õiguse andmine teistele inimestele on saadaval ainult Premium plaanis."
 }

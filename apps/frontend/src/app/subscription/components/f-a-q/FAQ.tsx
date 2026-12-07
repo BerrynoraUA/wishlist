@@ -37,7 +37,7 @@ export function FAQ() {
           $id: "subscription.faq.cancel.q",
         }),
         answer: t(
-          "Yes! You can cancel at any time from your subscription page. You'll keep Pro access until the end of your current billing period.",
+          "Yes! You can cancel at any time from your subscription page. You'll keep Premium access until the end of your current billing period.",
           { $id: "subscription.faq.cancel.a" },
         ),
       },
@@ -53,11 +53,11 @@ export function FAQ() {
       },
       {
         key: "trial",
-        question: t("Is there a free trial for Pro?", {
+        question: t("Is there a free trial for Premium?", {
           $id: "subscription.faq.trial.q",
         }),
         answer: t(
-          "We don't offer a trial, but the Free plan is fully functional for casual use. You can upgrade to Pro whenever you're ready for unlimited wishlists, collaborative lists, and more.",
+          "We don't offer a trial, but the Free plan is fully functional for casual use. You can upgrade to Premium whenever you're ready for unlimited wishlists, collaborative lists, and more.",
           { $id: "subscription.faq.trial.a" },
         ),
       },
@@ -77,7 +77,7 @@ export function FAQ() {
           $id: "subscription.faq.yearly.q",
         }),
         answer: t(
-          "When you choose yearly billing, you're charged {yearly} once per year instead of {monthly}/month — that's a {percent}% discount. You get all the same Pro features.",
+          "When you choose yearly billing, you're charged {yearly} once per year instead of {monthly}/month — that's a {percent}% discount. You get all the same Premium features.",
           {
             yearly: `$${PRICING.yearly}`,
             monthly: `$${PRICING.monthly}`,
@@ -92,7 +92,7 @@ export function FAQ() {
           $id: "subscription.faq.refund.q",
         }),
         answer: t(
-          "If you're unhappy with Pro, contact us within your first 7 days and we'll issue a full refund. After that, you can cancel anytime and continue using Pro until the end of your billing period.",
+          "If you're unhappy with Premium, contact us within your first 7 days and we'll issue a full refund. After that, you can cancel anytime and continue using Premium until the end of your billing period.",
           { $id: "subscription.faq.refund.a" },
         ),
       },

@@ -94,7 +94,6 @@
   "5928dc3f7525bdbc": "Default na Kulay ng Accent",
   "5ceac5c0b09a505f": "Magbigay ng access",
   "5cf3d5d7ec8fde4b": "Dapat hindi bababa sa 6 characters ang password.",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Kumpirmahin ang Password",
   "5f5d8e5fc2c5ef61": "Petsa ng event (opsyonal)",
   "610bf08c839466db": "Ipakita ang mga filter ng item",
@@ -341,7 +340,6 @@
   "28e2ce830bf729b9": "I-save sa wishlist",
   "293fbf79e633a869": "Maglagay ng hindi bababa sa 3 characters.",
   "2b6ee842b7096e9e": "Walang larawan? Baka nga invisible lang ang mga wish!",
-  "2b82759a97749f1d": "Hindi available ang Pro plans",
   "2c5674665579a329": "Alisin",
   "2c6b9667a5400241": "Gamit ang + button, gumagawa ka ng wishlist, wish, event, at higit pa.",
   "2cb94443e51450fc": "Naipadala na ang imbitasyon!",
@@ -360,7 +358,6 @@
   "34dd84342d7a1836": "Wala pang nakikitang mungkahi ng regalo.",
   "353b08f4363dbb2c": "Naghihintay",
   "357ce2a732c6846b": "Mag-imbita ng tao",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Buksan ang detalye ng wishlist",
   "3978e068d222ad1a": "Gawa ng account mo",
   "3abfae4de6f2f54b": "Buksan ang access settings para sa wishlist na ito.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Petsa ng Event",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Maghanap ng wika",
-  "6071b2ae5a77e134": "Walang nahanap na wika"
+  "6071b2ae5a77e134": "Walang nahanap na wika",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Hindi available ang Premium plans",
+  "b33845379b540c7b": "Mag-upgrade sa Premium",
+  "6d7dd38d0daee6b5": "Premium: Magdagdag ng maraming link",
+  "11efc0d9c9bbb1ce": "Ang pagbibigay ng karapatan sa pagtingin o pag-edit sa ibang tao ay available lamang sa Premium plan."
 }

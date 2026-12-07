@@ -130,7 +130,6 @@
   "2a997c2c0d2f6223": "Wszyscy dostępni znajomi mają już dostęp.",
   "2b6ee842b7096e9e": "Brak zdjęć? Może życzenia są po prostu niewidzialne!",
   "2b7f21c303b0d576": "Przejdź do ekranu głównego!",
-  "2b82759a97749f1d": "Plany Pro niedostępne",
   "2c1c93a646bbea6e": "Język",
   "2c4efe9d9db6c39c": "Ta czynność trwale usunie Twoje konto i wszystkie powiązane dane.",
   "2c5674665579a329": "Usuń",
@@ -157,7 +156,6 @@
   "34dd84342d7a1836": "Brak widocznych sugestii prezentów.",
   "353b08f4363dbb2c": "Oczekujące",
   "357ce2a732c6846b": "Zaproś osoby",
-  "3636d07401362d85": "Wishlane Pro",
   "37dda3672c3cba30": "Otwórz szczegóły listy życzeń",
   "3978e068d222ad1a": "Utwórz konto",
   "3ab928741d208f41": "Ładowanie...",
@@ -254,7 +252,6 @@
   "5cf3d5d7ec8fde4b": "Hasło musi mieć co najmniej 6 znaków.",
   "5d0c71caa8f328b0": "Wyczyść",
   "5d6f483a258dcff1": "Wersja aplikacji",
-  "5e92aea16a239c0f": "Pro",
   "5e93640f29fb4961": "Potwierdź hasło",
   "5f5d8e5fc2c5ef61": "Data wydarzenia (opcjonalnie)",
   "5f642b4871ebfd7a": "Nie udało się wysłać pomysłu.",
@@ -728,5 +725,10 @@
   "ffb79652896785b2": "Data wydarzenia",
   "ffcc76cbe41d35a5": "WhatsApp",
   "e3bc84c8fa2c809c": "Szukaj języka",
-  "6071b2ae5a77e134": "Nie znaleziono języków"
+  "6071b2ae5a77e134": "Nie znaleziono języków",
+  "b0b682aa440668f8": "Wishlane Premium",
+  "47ce4cfd96e50f56": "Plany Premium niedostępne",
+  "b33845379b540c7b": "Przejdź na Premium",
+  "6d7dd38d0daee6b5": "Premium: dodaj wiele linków",
+  "11efc0d9c9bbb1ce": "Przyznawanie dostępu do przeglądania lub edycji innym osobom jest dostępne tylko w planie Premium."
 }

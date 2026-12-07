@@ -319,7 +319,7 @@ export function PricingCards() {
 
           <div className={styles.cardHeader}>
             <h3 className={styles.planName}>
-              {t("Pro", { $id: "subscription.pricing.planPro" })}{" "}
+              {t("Premium", { $id: "subscription.pricing.planPro" })}{" "}
               <Sparkles size={20} className={styles.sparkle} />
             </h3>
             <p className={styles.planDesc}>
@@ -387,7 +387,7 @@ export function PricingCards() {
                   ? t("Opening checkout...", {
                       $id: "subscription.pricing.openingCheckout",
                     })
-                  : t("Upgrade to Pro", {
+                  : t("Upgrade to Premium", {
                       $id: "subscription.pricing.upgradeToPro",
                     })}
               </Button>

@@ -1,13 +1,13 @@
 # Subscription setup — dashboard configuration guide
 
-Step-by-step configuration for the four external services behind Wishlane Pro:
+Step-by-step configuration for the four external services behind Wishlane Premium:
 
-| Service                                                 | Role                                          |
-| ------------------------------------------------------- | --------------------------------------------- |
-| [App Store Connect](https://appstoreconnect.apple.com/) | Sells the iOS subscription                    |
-| [Google Play Console](https://play.google.com/console/) | Sells the Android subscription                |
-| [RevenueCat](https://app.revenuecat.com/)               | Unifies both stores, tells the app who is Pro |
-| [Paddle](https://vendors.paddle.com/)                   | Sells the **web** subscription (see Part 4)   |
+| Service                                                 | Role                                              |
+| ------------------------------------------------------- | ------------------------------------------------- |
+| [App Store Connect](https://appstoreconnect.apple.com/) | Sells the iOS subscription                        |
+| [Google Play Console](https://play.google.com/console/) | Sells the Android subscription                    |
+| [RevenueCat](https://app.revenuecat.com/)               | Unifies both stores, tells the app who is Premium |
+| [Paddle](https://vendors.paddle.com/)                   | Sells the **web** subscription (see Part 4)       |
 
 Do the parts in order — RevenueCat cannot be configured until Apple and Google have issued
 their credentials.
@@ -47,9 +47,9 @@ that stay invisible to the SDK.
 1. App Store Connect → **My Apps** → Wishlane → **Monetization** → **Subscriptions**
    (older accounts: _Features → Subscriptions_).
 2. Click **+** next to _Subscription Groups_.
-3. **Reference Name**: `Wishlane Pro`. Internal only — never shown to users.
+3. **Reference Name**: `Wishlane Premium`. Internal only — never shown to users.
 4. Click **Create**, then open the group and add a **Localization**:
-   - **Display Name**: `Wishlane Pro` — this _is_ user-visible; it appears in the
+   - **Display Name**: `Wishlane Premium` — this _is_ user-visible; it appears in the
      iOS Settings → Subscriptions screen.
    - Add one localization per App Store language you support; English is the minimum.
 
@@ -61,8 +61,8 @@ become two separate subscriptions the user pays for simultaneously.
 
 Inside the group, click **+** to create a subscription.
 
-1. **Reference Name**: `Wishlane Pro Monthly` (internal, ≤64 characters).
-2. **Product ID**: `com.berrynora.wishlane.pro.monthly`
+1. **Reference Name**: `Wishlane Premium Monthly` (internal, ≤64 characters).
+2. **Product ID**: `com.berrynora.wishlane.premium.monthly`
 
    > **Permanent.** A product ID can never be reused or renamed, even after deletion, for
    > any app on your account. Get it right the first time.
@@ -89,13 +89,13 @@ Inside the group, click **+** to create a subscription.
 
 Repeat §1.3 in the **same group** with:
 
-| Field          | Value                               |
-| -------------- | ----------------------------------- |
-| Reference Name | `Wishlane Pro Yearly`               |
-| Product ID     | `com.berrynora.wishlane.pro.yearly` |
-| Duration       | `1 Year`                            |
-| Price          | **$24.99**                          |
-| Display Name   | `Yearly`                            |
+| Field          | Value                                   |
+| -------------- | --------------------------------------- |
+| Reference Name | `Wishlane Premium Yearly`               |
+| Product ID     | `com.berrynora.wishlane.premium.yearly` |
+| Duration       | `1 Year`                                |
+| Price          | **$24.99**                              |
+| Display Name   | `Yearly`                                |
 
 ### 1.5 Set the subscription ranking
 
@@ -162,12 +162,12 @@ contain the billing library — any recent Wishlane build does.
 
 1. Play Console → Wishlane → **Monetise with Play** → **Products** → **Subscriptions**.
 2. **Create subscription**.
-3. **Product ID**: `wishlane_pro`
+3. **Product ID**: `playstore.wishlane.premium`
 
    > **Permanent and unreusable**, like Apple's. Lowercase letters, digits, underscores and
    > periods only; must start with a letter or digit.
 
-4. **Name**: `Wishlane Pro` (user-visible, ≤55 characters).
+4. **Name**: `Wishlane Premium` (user-visible, ≤55 characters).
 5. **Create**.
 
 Then on the subscription's page fill in:
@@ -178,13 +178,13 @@ Then on the subscription's page fill in:
 - **Description** — a short summary of the subscription.
 
 Note the shape difference from Apple: one Play _subscription_ holds many _base plans_, so
-monthly and yearly are two base plans under `wishlane_pro`, not two products.
+monthly and yearly are two base plans under `playstore.wishlane.premium`, not two products.
 
 ### 2.3 Add the monthly base plan
 
 On the subscription page → **Base plans and offers** → **Add base plan**.
 
-1. **Base plan ID**: `monthly` — permanent; lowercase letters, digits and hyphens.
+1. **Base plan ID**: `wishlane-monthly` — permanent; lowercase letters, digits and hyphens.
 2. **Type**: **Auto-renewing** (the alternative, _Prepaid_, does not renew and is not what we
    sell).
 3. **Billing period**: **Monthly** (P1M).
@@ -204,12 +204,15 @@ On the subscription page → **Base plans and offers** → **Add base plan**.
 
 **Add base plan** again on the same subscription:
 
-| Field          | Value         |
-| -------------- | ------------- |
-| Base plan ID   | `yearly`      |
-| Type           | Auto-renewing |
-| Billing period | Yearly (P1Y)  |
-| Price (US)     | **$24.99**    |
+| Field          | Value             |
+| -------------- | ----------------- |
+| Base plan ID   | `wishlane-annaul` |
+| Type           | Auto-renewing     |
+| Billing period | Yearly (P1Y)      |
+| Price (US)     | **$24.99**        |
+
+> The live base plan ID really is spelled `wishlane-annaul`. Play base plan IDs are permanent,
+> so RevenueCat must keep that exact spelling.
 
 Same grace period and account hold settings. **Activate** it.
 
@@ -228,10 +231,10 @@ Licence testers purchase for free and get compressed renewals (monthly ≈ 5 min
 
 **Product catalog → Entitlements → + New**:
 
-| Field       | Value                 |
-| ----------- | --------------------- |
-| Identifier  | `wishlane-premium`    |
-| Description | `Wishlane Pro access` |
+| Field       | Value                     |
+| ----------- | ------------------------- |
+| Identifier  | `wishlane-premium`        |
+| Description | `Wishlane Premium access` |
 
 `wishlane-premium` is hard-coded in the app and on the server. Any other value silently leaves
 every user on Free.
@@ -242,15 +245,15 @@ every user on Free.
 
 **App Store products** — use the Apple product IDs verbatim:
 
-- `com.berrynora.wishlane.pro.monthly`
-- `com.berrynora.wishlane.pro.yearly`
+- `com.berrynora.wishlane.premium.monthly`
+- `com.berrynora.wishlane.premium.yearly`
 
 **Play Store products** — Google's identifier is `subscriptionId:basePlanId`:
 
-- `wishlane_pro:monthly`
-- `wishlane_pro:yearly`
+- `playstore.wishlane.premium:wishlane-monthly`
+- `playstore.wishlane.premium:wishlane-annaul`
 
-> Getting the Android format wrong is a common trip-up. It is **not** just `wishlane_pro` —
+> Getting the Android format wrong is a common trip-up. It is **not** just `playstore.wishlane.premium` —
 > each base plan is its own RevenueCat product, and the colon form is what the SDK reports
 > back.
 
@@ -275,10 +278,10 @@ Open **Entitlements → `wishlane-premium` → Attach products** and add all fou
    is not current is never shown.
 3. Inside the offering, **+ New package** twice, using RevenueCat's **standard identifiers**:
 
-| Package | Identifier    | Attach                                                        | Paywall renders                               |
-| ------- | ------------- | ------------------------------------------------------------- | --------------------------------------------- |
-| Annual  | `$rc_annual`  | `com.berrynora.wishlane.pro.yearly` + `wishlane_pro:yearly`   | "Yearly", per-month price, **SAVE 48%** badge |
-| Monthly | `$rc_monthly` | `com.berrynora.wishlane.pro.monthly` + `wishlane_pro:monthly` | "Monthly", "Billed monthly"                   |
+| Package | Identifier    | Attach                                                                                   | Paywall renders                               |
+| ------- | ------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Annual  | `$rc_annual`  | `com.berrynora.wishlane.premium.yearly` + `playstore.wishlane.premium:wishlane-annaul`   | "Yearly", per-month price, **SAVE 48%** badge |
+| Monthly | `$rc_monthly` | `com.berrynora.wishlane.premium.monthly` + `playstore.wishlane.premium:wishlane-monthly` | "Monthly", "Billed monthly"                   |
 
 Each package holds **one product per store** — attach the iOS and Android product to the same
 package so the app shows one row on both platforms.
@@ -354,7 +357,7 @@ checkout that simply never renders.
 
 | Field        | Value                                                       |
 | ------------ | ----------------------------------------------------------- |
-| Name         | `Wishlane Pro`                                              |
+| Name         | `Wishlane Premium`                                          |
 | Tax category | **Standard digital goods** (or _SaaS_, per your accountant) |
 | Description  | Short summary shown at checkout                             |
 | Image        | Wishlane icon, optional but improves the checkout           |
@@ -368,21 +371,21 @@ On the product page → **New price**, twice.
 
 **Monthly**
 
-| Field          | Value                    |
-| -------------- | ------------------------ |
-| Description    | `Wishlane Pro — Monthly` |
-| Type           | Recurring                |
-| Billing period | 1 month                  |
-| Amount         | **$3.99 USD**            |
+| Field          | Value                        |
+| -------------- | ---------------------------- |
+| Description    | `Wishlane Premium — Monthly` |
+| Type           | Recurring                    |
+| Billing period | 1 month                      |
+| Amount         | **$3.99 USD**                |
 
 **Yearly**
 
-| Field          | Value                   |
-| -------------- | ----------------------- |
-| Description    | `Wishlane Pro — Yearly` |
-| Type           | Recurring               |
-| Billing period | 1 year                  |
-| Amount         | **$24.99 USD**          |
+| Field          | Value                       |
+| -------------- | --------------------------- |
+| Description    | `Wishlane Premium — Yearly` |
+| Type           | Recurring                   |
+| Billing period | 1 year                      |
+| Amount         | **$24.99 USD**              |
 
 Optionally add other currencies, and a **trial period** on either price if you want the web
 funnel to mirror a mobile free trial.
@@ -486,16 +489,16 @@ disagree silently.
 **Google**
 
 - [ ] Build published to internal testing
-- [ ] Subscription `wishlane_pro` created with benefits
-- [ ] Base plan `monthly` P1M $3.99 — **Activated**
-- [ ] Base plan `yearly` P1Y $24.99 — **Activated**
+- [ ] Subscription `playstore.wishlane.premium` created with benefits
+- [ ] Base plan `wishlane-monthly` P1M $3.99 — **Activated**
+- [ ] Base plan `wishlane-annaul` P1Y $24.99 — **Activated**
 - [ ] Grace period and account hold configured
 - [ ] License testers added
 
 **RevenueCat**
 
 - [ ] Entitlement identifier is exactly `wishlane-premium`
-- [ ] Four products imported — Android ones in `wishlane_pro:monthly` form
+- [ ] Four products imported — Android ones in `playstore.wishlane.premium:wishlane-monthly` form
 - [ ] All four **attached to the entitlement**
 - [ ] Offering marked **Current**; packages `$rc_annual` and `$rc_monthly`, each holding both
       stores' products

@@ -633,7 +633,7 @@ function CreateWishlistForm({
                   onClick={() => handleColorSelect(c)}
                   title={
                     locked
-                      ? t("Upgrade to Pro", {
+                      ? t("Upgrade to Premium", {
                           $id: "wishlist.modal.coverColor.upgradeToPro",
                         })
                       : undefined
