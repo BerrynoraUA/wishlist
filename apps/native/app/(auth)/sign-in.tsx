@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeroStatusBar } from "@/components/ui/hero-status-bar";
 import Svg, { Path } from "react-native-svg";
 import { useGT } from "gt-react-native";
+import { openLegalPage } from "@/lib/legal-links";
 
 type SocialProvider = "apple" | "google";
 
@@ -134,6 +135,33 @@ export default function SignInScreen() {
               onPress={() => router.push("/email-auth" as never)}
               className="border border-white/40 bg-white/15"
             />
+          </View>
+
+          {/* App Review 1.2: every sign-in path accepts the terms that ban objectionable content. */}
+          <View className="mt-4 items-center gap-1.5">
+            <Text className="text-center text-xs leading-5 text-white/80">
+              {t("By continuing, you agree to the Terms of Use and Privacy Policy.")}
+            </Text>
+            <View className="flex-row gap-5">
+              <Pressable
+                accessibilityRole="link"
+                hitSlop={8}
+                onPress={() => void openLegalPage("terms-of-service")}
+              >
+                <Text className="text-xs font-semibold text-white underline">
+                  {t("Terms of Use")}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="link"
+                hitSlop={8}
+                onPress={() => void openLegalPage("privacy-policy")}
+              >
+                <Text className="text-xs font-semibold text-white underline">
+                  {t("Privacy Policy")}
+                </Text>
+              </Pressable>
+            </View>
           </View>
 
           {error ? (
