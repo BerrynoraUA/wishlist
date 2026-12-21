@@ -1,6 +1,6 @@
 {
   "bcp47": "nb",
-  "title": "Ønskeliste - Wishlane",
+  "title": "Secret Santa-app - Wishlane",
   "appleName": "Ønskeliste - Wishlane",
   "subtitle": "Gaveliste & hemmelig nisse",
   "shortDescription": "Secret Santa-app for hemmelig nisse: del ønskeliste og gaveliste med venner.",
@@ -26,7 +26,7 @@
   "sections": [
     {
       "heading": "En ønskeliste på sekunder",
-      "body": "Lim inn en hvilken som helst produktlenke, så fyller Wishlane inn tittel, beskrivelse, bilde og pris for deg. Gi listen et navn, velg en farge, sett en dato – ferdig. Perfekt som gaveliste til bursdag, jul og andre anledninger."
+      "body": "Lim inn en hvilken som helst produktlenke, så fyller Wishlane inn tittel, beskrivelse, bilde og pris for deg. Gi listen et navn, velg en farge, sett en dato – ferdig. Perfekt som gaveliste til bursdag, jul og andre anledninger. Enkelt å dele ønskeliste med familie og venner."
     },
     {
       "heading": "Del på dine premisser",

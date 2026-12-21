@@ -3,7 +3,7 @@ Wishlane transformă întrebarea „și tu ce vrei, de fapt?” în ceva ce toat
 Creează liste de dorințe frumoase, împarte-le cu oamenii care contează și lasă-i să rezerve cadourile: nimeni nu cumpără același lucru de două ori.
 
 <b>O listă în câteva secunde</b>
-Lipește orice link de produs, iar Wishlane completează titlul, descrierea, imaginea și prețul. Dă un nume listei, alege o culoare, setează data evenimentului și gata.
+Lipește orice link de produs, iar Wishlane completează titlul, descrierea, imaginea și prețul. Dă un nume listei, alege o culoare, setează data evenimentului și gata. Creează și distribuie lista de dorințe pentru orice ocazie.
 
 <b>Împarte cum vrei tu</b>
 Fiecare listă poate fi publică, doar pentru prieteni sau complet privată. Trimite linkul oricui sau conectează-te cu prietenii după numele de utilizator: tu le vezi listele, ei pe ale tale.
@@ -12,7 +12,7 @@ Fiecare listă poate fi publică, doar pentru prieteni sau complet privată. Tri
 Rezervă un produs din lista unui prieten: ceilalți văd că e deja luat, așa că nimeni nu cumpără același cadou de două ori.
 
 <b>Moș Anonim, organizat</b>
-Creează un grup, invită pe toată lumea cu un singur link și lasă Wishlane să facă extragerea. Fiecare vede lista de dorințe a persoanei extrase, așa că darurile chiar nimeresc.
+Creează un grup, invită pe toată lumea cu un singur link și lasă Wishlane să facă extragerea. Fiecare vede lista de dorințe a persoanei extrase, așa că darurile chiar nimeresc. Perfect pentru schimb de cadouri și tragerea la sorți de Moș Crăciun secret.
 
 <b>Descoperă ce își doresc ceilalți</b>
 Răsfoiește listele publice ale prietenilor, urmărește zilele de naștere și evenimentele apropiate cu numărătoare inversă și nu mai ajunge niciodată cu mâna goală.

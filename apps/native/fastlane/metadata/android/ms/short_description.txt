@@ -1,1 +1,1 @@
-Kongsi senarai hajat dengan rakan dan cabut nama untuk Santa Rahsia.
+Aplikasi Secret Santa, senarai hajat hadiah, senarai hadiah & pertukaran hadiah.

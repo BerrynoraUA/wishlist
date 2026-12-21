@@ -1,23 +1,11 @@
 {
   "bcp47": "nl",
-  "title": "Verlanglijst - Wishlane",
-  "appleName": "Verlanglijstje - Wishlane",
-  "subtitle": "Lootjes trekken voor kerst",
-  "shortDescription": "Secret Santa app voor lootjes trekken kerst en je verlanglijst delen.",
+  "title": "Secret Santa App - Wishlane",
+  "appleName": "Lootjes Trekken - Wishlane",
+  "subtitle": "Verlanglijstje maken & delen",
+  "shortDescription": "Verlanglijst delen, cadeaulijst maken en lootjes trekken kerst met vrienden.",
   "promoText": "Plak een link, maak een mooi verlanglijstje en deel het met vrienden. Zij reserveren wat ze kopen: niemand krijgt twee keer hetzelfde cadeau.",
-  "keywords": [
-    "cadeaulijst",
-    "cadeau",
-    "ideeën",
-    "maken",
-    "wensenlijst",
-    "verjaardag",
-    "delen",
-    "verlanglijst",
-    "sint",
-    "sinterklaas",
-    "secret"
-  ],
+  "keywords": ["kerst", "cadeaulijst", "cadeau", "ideeën", "wensenlijst", "verjaardag"],
   "intro": [
     "Wishlane maakt van „wat wil je nou eigenlijk?” iets waar iedereen plezier aan beleeft.",
     "Maak mooie verlanglijstjes, deel ze met de mensen die ertoe doen en laat hen cadeaus reserveren: niemand koopt twee keer hetzelfde."
@@ -25,7 +13,7 @@
   "sections": [
     {
       "heading": "In seconden een lijstje",
-      "body": "Plak een productlink en Wishlane vult titel, beschrijving, afbeelding en prijs voor je in. Geef je lijstje een naam, kies een kleur, stel een datum in en je bent klaar. Gebruik het als verlanglijst voor verjaardagen of de feestdagen."
+      "body": "Plak een productlink en Wishlane vult titel, beschrijving, afbeelding en prijs voor je in. Geef je lijstje een naam, kies een kleur, stel een datum in en je bent klaar. Gebruik het als verlanglijst voor verjaardagen of de feestdagen. Handig als cadeaulijst, verlanglijstje verjaardag of om je verlanglijst delen met familie."
     },
     {
       "heading": "Deel op jouw voorwaarden",

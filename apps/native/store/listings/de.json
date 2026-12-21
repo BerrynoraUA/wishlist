@@ -1,22 +1,11 @@
 {
   "bcp47": "de",
-  "title": "Wunschliste - Wishlane",
-  "appleName": "Wunschliste teilen - Wishlane",
-  "subtitle": "Geschenkeliste & Wichteln",
-  "shortDescription": "Deine Wichtel App: Wunschliste teilen & Namen fürs Wichteln ziehen.",
+  "title": "Wichteln Wunschliste Wishlane",
+  "appleName": "Wichteln Wunschliste Wishlane",
+  "subtitle": "Wunschzettel & Geschenkeliste",
+  "shortDescription": "Deine Wichtel App: Wunschliste teilen, Namen fürs Wichteln auslosen.",
   "promoText": "Link einfügen, schöne Wunschliste erstellen und mit Freunden teilen. Sie reservieren, was sie kaufen – so bekommt niemand dasselbe Geschenk zweimal.",
-  "keywords": [
-    "wunschzettel",
-    "geschenkideen",
-    "weihnachten",
-    "erstellen",
-    "geburtstag",
-    "familien",
-    "geschenke",
-    "ideen",
-    "wünsche",
-    "liste"
-  ],
+  "keywords": ["teilen", "geschenkideen", "weihnachten", "erstellen", "geburtstag", "familien"],
   "intro": [
     "Wishlane macht aus „Was wünschst du dir eigentlich?“ etwas, das allen Spaß macht.",
     "Erstelle schöne Wunschlisten, teile sie mit den Menschen, die dir wichtig sind, und lass sie Geschenke reservieren – so kauft niemand dasselbe zweimal."
@@ -24,7 +13,7 @@
   "sections": [
     {
       "heading": "Wunschliste in Sekunden",
-      "body": "Füge einen beliebigen Produktlink ein und Wishlane ergänzt Titel, Beschreibung, Bild und Preis automatisch. Liste benennen, Farbe wählen, Datum setzen – fertig. Ideal als Geschenkeliste oder Weihnachtswunschliste für Familie und Freunde."
+      "body": "Füge einen beliebigen Produktlink ein und Wishlane ergänzt Titel, Beschreibung, Bild und Preis automatisch. Liste benennen, Farbe wählen, Datum setzen – fertig. Ideal als Geschenkeliste oder Weihnachtswunschliste für Familie und Freunde. Dein Geschenkplaner und deine Geschenkliste für Familie und Freunde."
     },
     {
       "heading": "Teilen, wie du willst",
@@ -36,7 +25,7 @@
     },
     {
       "heading": "Wichteln, organisiert",
-      "body": "Gruppe erstellen, alle mit einem Link einladen und Wishlane die Auslosung übernehmen lassen. Jede Person sieht die Wunschliste ihres Loses – so treffen die Geschenke ins Schwarze. Keine separate Wichtel App nötig."
+      "body": "Gruppe erstellen, alle mit einem Link einladen und Wishlane die Auslosung übernehmen lassen. Jede Person sieht die Wunschliste ihres Loses – so treffen die Geschenke ins Schwarze. Keine separate Wichtel App nötig. Einfach Namen fürs Wichteln auslosen ohne Zettelchaos."
     },
     {
       "heading": "Entdecke, was andere wollen",

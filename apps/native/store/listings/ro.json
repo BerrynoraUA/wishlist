@@ -1,9 +1,9 @@
 {
   "bcp47": "ro",
-  "title": "Wishlane: liste de dorințe",
+  "title": "Schimb de cadouri - Wishlane",
   "appleName": "Wishlane: Listă de cadouri",
   "subtitle": "Tragere la sorți Moș Crăciun",
-  "shortDescription": "Partajează lista de dorințe și trage la sorți pentru Moș Crăciun secret.",
+  "shortDescription": "Moș Crăciun secret, listă de cadouri și distribuie lista de dorințe ușor.",
   "promoText": "Lipește orice link, creează o listă frumoasă și trimite-o prietenilor. Ei rezervă ce vor cumpăra: nimeni nu primește același cadou de două ori.",
   "keywords": [
     "zi naștere",
@@ -23,7 +23,7 @@
   "sections": [
     {
       "heading": "O listă în câteva secunde",
-      "body": "Lipește orice link de produs, iar Wishlane completează titlul, descrierea, imaginea și prețul. Dă un nume listei, alege o culoare, setează data evenimentului și gata."
+      "body": "Lipește orice link de produs, iar Wishlane completează titlul, descrierea, imaginea și prețul. Dă un nume listei, alege o culoare, setează data evenimentului și gata. Creează și distribuie lista de dorințe pentru orice ocazie."
     },
     {
       "heading": "Împarte cum vrei tu",
@@ -35,7 +35,7 @@
     },
     {
       "heading": "Moș Anonim, organizat",
-      "body": "Creează un grup, invită pe toată lumea cu un singur link și lasă Wishlane să facă extragerea. Fiecare vede lista de dorințe a persoanei extrase, așa că darurile chiar nimeresc."
+      "body": "Creează un grup, invită pe toată lumea cu un singur link și lasă Wishlane să facă extragerea. Fiecare vede lista de dorințe a persoanei extrase, așa că darurile chiar nimeresc. Perfect pentru schimb de cadouri și tragerea la sorți de Moș Crăciun secret."
     },
     {
       "heading": "Descoperă ce își doresc ceilalți",

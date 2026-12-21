@@ -1,13 +1,12 @@
 {
   "bcp47": "ms",
-  "title": "Wishlane: senarai hajat",
+  "title": "Secret Santa - Wishlane",
   "appleName": "Secret Santa - Wishlane",
   "subtitle": "Senarai Hajat & Tukar Hadiah",
-  "shortDescription": "Kongsi senarai hajat dengan rakan dan cabut nama untuk Santa Rahsia.",
+  "shortDescription": "Aplikasi Secret Santa, senarai hajat hadiah, senarai hadiah & pertukaran hadiah.",
   "promoText": "Tampal mana-mana pautan, cipta senarai hajat yang cantik dan kongsikannya. Rakan menempah apa yang akan dibeli: tiada siapa dapat hadiah sama dua kali.",
   "keywords": [
     "wishlist",
-    "hadiah",
     "kado",
     "undian",
     "hari",
@@ -16,7 +15,6 @@
     "keluarga",
     "kawan",
     "kongsi",
-    "senarai",
     "idea"
   ],
   "intro": [
@@ -26,7 +24,7 @@
   "sections": [
     {
       "heading": "Senarai hajat dalam beberapa saat",
-      "body": "Tampal mana-mana pautan produk dan Wishlane akan mengisi tajuk, penerangan, gambar serta harga untuk anda. Namakan senarai, pilih warna, tetapkan tarikh acara dan siap."
+      "body": "Tampal mana-mana pautan produk dan Wishlane akan mengisi tajuk, penerangan, gambar serta harga untuk anda. Namakan senarai, pilih warna, tetapkan tarikh acara dan siap. Sesuai untuk senarai hajat krismas dan hari lahir."
     },
     {
       "heading": "Kongsi ikut cara anda",
@@ -38,7 +36,7 @@
     },
     {
       "heading": "Secret Santa, tersusun",
-      "body": "Cipta kumpulan, jemput semua orang dengan satu pautan dan biarkan Wishlane membuat cabutan. Setiap orang melihat senarai hajat pasangannya, jadi hadiah benar-benar kena pada tempatnya."
+      "body": "Cipta kumpulan, jemput semua orang dengan satu pautan dan biarkan Wishlane membuat cabutan. Setiap orang melihat senarai hajat pasangannya, jadi hadiah benar-benar kena pada tempatnya. Aplikasi Secret Santa terbaik untuk pertukaran hadiah bersama rakan."
     },
     {
       "heading": "Terokai apa yang orang mahu",

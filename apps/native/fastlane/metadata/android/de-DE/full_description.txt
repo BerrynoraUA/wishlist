@@ -3,7 +3,7 @@ Wishlane macht aus „Was wünschst du dir eigentlich?“ etwas, das allen Spaß
 Erstelle schöne Wunschlisten, teile sie mit den Menschen, die dir wichtig sind, und lass sie Geschenke reservieren – so kauft niemand dasselbe zweimal.
 
 <b>Wunschliste in Sekunden</b>
-Füge einen beliebigen Produktlink ein und Wishlane ergänzt Titel, Beschreibung, Bild und Preis automatisch. Liste benennen, Farbe wählen, Datum setzen – fertig. Ideal als Geschenkeliste oder Weihnachtswunschliste für Familie und Freunde.
+Füge einen beliebigen Produktlink ein und Wishlane ergänzt Titel, Beschreibung, Bild und Preis automatisch. Liste benennen, Farbe wählen, Datum setzen – fertig. Ideal als Geschenkeliste oder Weihnachtswunschliste für Familie und Freunde. Dein Geschenkplaner und deine Geschenkliste für Familie und Freunde.
 
 <b>Teilen, wie du willst</b>
 Jede Wunschliste ist öffentlich, nur für Freunde oder komplett privat. Sende einen Link an alle oder verbinde dich per Benutzername mit Freunden – du siehst ihre Listen, sie deine.
@@ -12,7 +12,7 @@ Jede Wunschliste ist öffentlich, nur für Freunde oder komplett privat. Sende e
 Reserviere einen Eintrag auf der Liste einer Freundin oder eines Freundes: Alle anderen sehen, dass er vergeben ist – so kauft niemand dasselbe Geschenk zweimal.
 
 <b>Wichteln, organisiert</b>
-Gruppe erstellen, alle mit einem Link einladen und Wishlane die Auslosung übernehmen lassen. Jede Person sieht die Wunschliste ihres Loses – so treffen die Geschenke ins Schwarze. Keine separate Wichtel App nötig.
+Gruppe erstellen, alle mit einem Link einladen und Wishlane die Auslosung übernehmen lassen. Jede Person sieht die Wunschliste ihres Loses – so treffen die Geschenke ins Schwarze. Keine separate Wichtel App nötig. Einfach Namen fürs Wichteln auslosen ohne Zettelchaos.
 
 <b>Entdecke, was andere wollen</b>
 Stöbere in den öffentlichen Wunschlisten deiner Freunde, sieh anstehende Geburtstage und Anlässe mit Countdown und stehe nie wieder mit leeren Händen da.

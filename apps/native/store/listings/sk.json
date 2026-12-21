@@ -1,9 +1,9 @@
 {
   "bcp47": "sk",
-  "title": "Wishlane: zoznamy želaní",
+  "title": "Tajný Santa - Wishlane",
   "appleName": "Wishlane: Sledovanie darčekov",
   "subtitle": "Žrebovanie tajného Santu",
-  "shortDescription": "Zdieľaj zoznam želaní s priateľmi. Žrebovanie mien pre tajného Santu.",
+  "shortDescription": "Zoznam želaní, zoznam darčekov a výmena darčekov na Tajný Santa s priateľmi.",
   "promoText": "Vložte akýkoľvek odkaz, vytvorte krásny zoznam želaní a zdieľajte ho s priateľmi. Rezervujú si, čo kúpia – nikto nedostane rovnaký darček dvakrát.",
   "keywords": [
     "narodeniny",
@@ -25,7 +25,7 @@
   "sections": [
     {
       "heading": "Zoznam želaní za pár sekúnd",
-      "body": "Vložte odkaz na akýkoľvek produkt a Wishlane za vás doplní názov, popis, obrázok aj cenu. Pomenujte zoznam, vyberte farbu, nastavte dátum udalosti a je hotovo."
+      "body": "Vložte odkaz na akýkoľvek produkt a Wishlane za vás doplní názov, popis, obrázok aj cenu. Pomenujte zoznam, vyberte farbu, nastavte dátum udalosti a je hotovo. Skvelý zoznam darčekov na narodeniny, Vianoce aj oslavy."
     },
     {
       "heading": "Zdieľajte podľa seba",
@@ -37,7 +37,7 @@
     },
     {
       "heading": "Tajný Santa bez starostí",
-      "body": "Vytvorte skupinu, pozvite všetkých jediným odkazom a žrebovanie nechajte na Wishlane. Každý vidí zoznam želaní toho, koho si vyžreboval, takže darčeky naozaj sedia."
+      "body": "Vytvorte skupinu, pozvite všetkých jediným odkazom a žrebovanie nechajte na Wishlane. Každý vidí zoznam želaní toho, koho si vyžreboval, takže darčeky naozaj sedia. Ideálne na výmena darčekov a žrebovanie s priateľmi."
     },
     {
       "heading": "Zistite, čo si kto praje",

@@ -1,22 +1,20 @@
 {
   "bcp47": "pt-BR",
-  "title": "Wishlane: listas de desejos",
-  "appleName": "Wishlane: Lista de presentes",
-  "subtitle": "Sorteio de amigo secreto",
-  "shortDescription": "Compartilhe listas de desejos e sorteie os nomes para o amigo secreto.",
+  "title": "Amigo Secreto - Wishlane",
+  "appleName": "Amigo Secreto - Wishlane",
+  "subtitle": "Lista de presentes e desejos",
+  "shortDescription": "Sorteio de amigo secreto, lista de desejos e lista de presentes para amigos.",
   "promoText": "Cole qualquer link, monte uma lista de desejos linda e compartilhe. Seus amigos reservam o que vão comprar: ninguém ganha o mesmo presente duas vezes.",
   "keywords": [
-    "desejos",
+    "sorteio",
     "sorteador",
     "ideias",
-    "aniversário",
     "natal",
+    "aniversário",
     "troca",
-    "família",
-    "grupo",
-    "nome",
-    "organizador",
-    "compartilhar"
+    "presente",
+    "compartilhar",
+    "amigos"
   ],
   "intro": [
     "O Wishlane transforma o «e você, o que quer de verdade?» em algo que todo mundo curte.",
@@ -25,7 +23,7 @@
   "sections": [
     {
       "heading": "Uma lista em segundos",
-      "body": "Cole qualquer link de produto e o Wishlane preenche título, descrição, imagem e preço para você. Dê um nome à lista, escolha uma cor, defina a data do evento e pronto."
+      "body": "Cole qualquer link de produto e o Wishlane preenche título, descrição, imagem e preço para você. Dê um nome à lista, escolha uma cor, defina a data do evento e pronto. Monte sua lista de desejos de Natal ou aniversário em segundos."
     },
     {
       "heading": "Compartilhe do seu jeito",
@@ -37,7 +35,7 @@
     },
     {
       "heading": "Amigo secreto organizado",
-      "body": "Crie um grupo, convide todo mundo com um único link e deixe o Wishlane fazer o sorteio. Cada pessoa vê a lista de quem tirou, então os presentes acertam em cheio."
+      "body": "Crie um grupo, convide todo mundo com um único link e deixe o Wishlane fazer o sorteio. Cada pessoa vê a lista de quem tirou, então os presentes acertam em cheio. Ideal para organizar a troca de presentes com amigos e família."
     },
     {
       "heading": "Descubra o que as pessoas querem",

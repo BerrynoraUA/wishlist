@@ -12,7 +12,7 @@ Chaque liste est publique, réservée aux amis ou totalement privée. Envoyez un
 Réservez un article sur la liste d'un ami : les autres voient qu'il est pris, et personne n'achète deux fois le même cadeau.
 
 <b>Secret Santa, organisé</b>
-Créez un groupe, invitez tout le monde avec un seul lien et laissez Wishlane faire le tirage. Chacun voit la liste d'envies de la personne tirée, alors les cadeaux font mouche. Parfait pour organiser un Père Noël secret entre amis ou en famille.
+Créez un groupe, invitez tout le monde avec un seul lien et laissez Wishlane faire le tirage. Chacun voit la liste d'envies de la personne tirée, alors les cadeaux font mouche. Parfait pour organiser un Père Noël secret entre amis ou en famille. Votre application Père Noël secret pour un tirage au sort du Père Noël secret et un échange de cadeaux réussi.
 
 <b>Découvrez les envies des autres</b>
 Parcourez les listes publiques de vos amis, suivez les anniversaires et événements à venir avec un compte à rebours et n'arrivez plus jamais les mains vides.

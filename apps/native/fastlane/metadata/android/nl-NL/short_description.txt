@@ -1,1 +1,1 @@
-Secret Santa app voor lootjes trekken kerst en je verlanglijst delen.
+Verlanglijst delen, cadeaulijst maken en lootjes trekken kerst met vrienden.

@@ -1,23 +1,23 @@
 {
   "bcp47": "en",
-  "title": "Wishlist & Gifts - Wishlane",
-  "appleName": "Wishlist Maker - Wishlane",
-  "subtitle": "Secret Santa & Gift Tracker",
-  "shortDescription": "Secret Santa draw & wish list maker. Share gift lists and reserve presents.",
+  "title": "Secret Santa Wishlist Wishlane",
+  "appleName": "Secret Santa Wishlist Wishlane",
+  "subtitle": "Christmas Gift List & Tracker",
+  "shortDescription": "Secret Santa draw, wish list & gift registry. Share gift list & gift exchange.",
   "promoText": "Paste any link, build a beautiful wishlist, and share it with friends. They reserve what they're buying - so nobody gets the same present twice.",
   "keywords": [
-    "list",
-    "wish",
-    "registry",
-    "christmas",
+    "maker",
     "exchange",
     "generator",
-    "birthday",
+    "registry",
     "ideas",
+    "birthday",
+    "wish",
     "family",
     "group",
     "organizer",
-    "planner"
+    "planner",
+    "universal"
   ],
   "intro": [
     "Wishlane turns \"so, what do you actually want?\" into something everyone enjoys.",
