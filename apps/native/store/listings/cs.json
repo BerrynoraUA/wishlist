@@ -1,18 +1,22 @@
 {
   "bcp47": "cs",
-  "title": "Wishlane: seznamy přání",
-  "appleName": "Wishlane",
-  "subtitle": "Seznamy přání a dárky",
-  "shortDescription": "Vytvářejte seznamy přání, sdílejte je s přáteli a zapomeňte na dvojité dárky.",
+  "title": "Tajný Santa - Wishlane",
+  "appleName": "Wishlane: Seznam dárků",
+  "subtitle": "Losování tajného Ježíška",
+  "shortDescription": "Seznam přání, seznam dárků a losování tajného santy pro přátele a rodinu.",
   "promoText": "Vložte jakýkoli odkaz, vytvořte krásný seznam přání a sdílejte ho s přáteli. Rezervují si, co koupí – nikdo nedostane stejný dárek dvakrát.",
   "keywords": [
-    "seznam přání",
-    "dárek",
     "narozeniny",
     "vánoce",
-    "tajný ježíšek",
-    "tipy na dárky",
-    "nákupy"
+    "výměna",
+    "rodina",
+    "skupina",
+    "svátek",
+    "jméno",
+    "organizátor",
+    "plánovač",
+    "sdílet",
+    "přání"
   ],
   "intro": [
     "Wishlane promění otázku „tak co si vlastně přeješ?“ v něco, co baví všechny.",
@@ -21,7 +25,7 @@
   "sections": [
     {
       "heading": "Seznam přání za pár vteřin",
-      "body": "Vložte odkaz na jakýkoli produkt a Wishlane za vás doplní název, popis, obrázek i cenu. Pojmenujte seznam, vyberte barvu, nastavte datum události a je hotovo."
+      "body": "Vložte odkaz na jakýkoli produkt a Wishlane za vás doplní název, popis, obrázek i cenu. Pojmenujte seznam, vyberte barvu, nastavte datum události a je hotovo. Funguje jako seznam dárků k narozeninám, Vánocům i oslavám."
     },
     {
       "heading": "Sdílejte podle sebe",
@@ -33,7 +37,7 @@
     },
     {
       "heading": "Tajný Ježíšek bez starostí",
-      "body": "Vytvořte skupinu, pozvěte všechny jediným odkazem a losování nechte na Wishlane. Každý vidí seznam přání toho, koho si vylosoval, takže dárky opravdu sedí."
+      "body": "Vytvořte skupinu, pozvěte všechny jediným odkazem a losování nechte na Wishlane. Každý vidí seznam přání toho, koho si vylosoval, takže dárky opravdu sedí. Snadné losování tajného santy pro vaši skupinu na Tajný Santa."
     },
     {
       "heading": "Objevte, co si kdo přeje",

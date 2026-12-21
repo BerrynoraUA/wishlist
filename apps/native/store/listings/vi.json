@@ -1,18 +1,21 @@
 {
   "bcp47": "vi",
-  "title": "Wishlane: danh sách ước",
-  "appleName": "Wishlane",
-  "subtitle": "Danh sách ước và quà tặng",
-  "shortDescription": "Tạo danh sách ước, chia sẻ với bạn bè và không còn quà trùng.",
+  "title": "Danh sách quà mong muốn",
+  "appleName": "Secret Santa & Quà - Wishlane",
+  "subtitle": "Danh sách ước & tặng phẩm",
+  "shortDescription": "Danh sách quà tặng, ông già noel bí mật và danh sách mong muốn giáng sinh.",
   "promoText": "Dán bất kỳ liên kết nào, tạo danh sách ước thật đẹp rồi chia sẻ với bạn bè. Họ giữ chỗ món sẽ mua: không ai nhận cùng một món quà hai lần.",
   "keywords": [
-    "danh sách ước",
-    "quà tặng",
-    "sinh nhật",
-    "giáng sinh",
-    "secret santa",
-    "ý tưởng quà",
-    "mua sắm"
+    "wishlist",
+    "điều",
+    "bốc thăm",
+    "ông già noel",
+    "bí mật",
+    "trao đổi",
+    "bạn bè",
+    "món",
+    "lễ",
+    "tết"
   ],
   "intro": [
     "Wishlane biến câu hỏi \"rốt cuộc bạn muốn gì?\" thành điều ai cũng thấy vui.",
@@ -21,7 +24,7 @@
   "sections": [
     {
       "heading": "Tạo danh sách trong vài giây",
-      "body": "Dán bất kỳ liên kết sản phẩm nào và Wishlane sẽ tự điền tên, mô tả, hình ảnh và giá. Đặt tên danh sách, chọn màu, thêm ngày diễn ra sự kiện là xong."
+      "body": "Dán bất kỳ liên kết sản phẩm nào và Wishlane sẽ tự điền tên, mô tả, hình ảnh và giá. Đặt tên danh sách, chọn màu, thêm ngày diễn ra sự kiện là xong. Dùng làm danh sách quà tặng sinh nhật hoặc danh sách mong muốn giáng sinh."
     },
     {
       "heading": "Chia sẻ theo ý bạn",
@@ -33,7 +36,7 @@
     },
     {
       "heading": "Secret Santa gọn gàng",
-      "body": "Tạo nhóm, mời mọi người bằng một liên kết duy nhất và để Wishlane bốc thăm. Mỗi người xem được danh sách ước của người mình bốc trúng nên món quà luôn đúng ý."
+      "body": "Tạo nhóm, mời mọi người bằng một liên kết duy nhất và để Wishlane bốc thăm. Mỗi người xem được danh sách ước của người mình bốc trúng nên món quà luôn đúng ý. Tổ chức bốc thăm ông già noel bí mật thật nhanh gọn."
     },
     {
       "heading": "Khám phá điều mọi người mong",

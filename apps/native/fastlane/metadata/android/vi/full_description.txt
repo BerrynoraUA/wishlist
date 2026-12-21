@@ -3,7 +3,7 @@ Wishlane biến câu hỏi "rốt cuộc bạn muốn gì?" thành điều ai c�
 Tạo những danh sách ước thật đẹp, chia sẻ với người quan trọng và để họ giữ chỗ món quà: không ai mua trùng.
 
 <b>Tạo danh sách trong vài giây</b>
-Dán bất kỳ liên kết sản phẩm nào và Wishlane sẽ tự điền tên, mô tả, hình ảnh và giá. Đặt tên danh sách, chọn màu, thêm ngày diễn ra sự kiện là xong.
+Dán bất kỳ liên kết sản phẩm nào và Wishlane sẽ tự điền tên, mô tả, hình ảnh và giá. Đặt tên danh sách, chọn màu, thêm ngày diễn ra sự kiện là xong. Dùng làm danh sách quà tặng sinh nhật hoặc danh sách mong muốn giáng sinh.
 
 <b>Chia sẻ theo ý bạn</b>
 Mỗi danh sách có thể công khai, chỉ bạn bè hoặc hoàn toàn riêng tư. Gửi liên kết cho bất kỳ ai, hoặc kết bạn bằng tên người dùng: bạn thấy danh sách của họ, họ thấy của bạn.
@@ -12,7 +12,7 @@ Mỗi danh sách có thể công khai, chỉ bạn bè hoặc hoàn toàn riêng
 Giữ chỗ một món trong danh sách của bạn bè: những người khác thấy món đó đã có người nhận, nên không ai mua trùng quà.
 
 <b>Secret Santa gọn gàng</b>
-Tạo nhóm, mời mọi người bằng một liên kết duy nhất và để Wishlane bốc thăm. Mỗi người xem được danh sách ước của người mình bốc trúng nên món quà luôn đúng ý.
+Tạo nhóm, mời mọi người bằng một liên kết duy nhất và để Wishlane bốc thăm. Mỗi người xem được danh sách ước của người mình bốc trúng nên món quà luôn đúng ý. Tổ chức bốc thăm ông già noel bí mật thật nhanh gọn.
 
 <b>Khám phá điều mọi người mong</b>
 Xem danh sách công khai của bạn bè, theo dõi sinh nhật và sự kiện sắp tới kèm đếm ngược, để không bao giờ đến tay không nữa.

@@ -3,7 +3,7 @@ Wishlane muuttaa kysymyksen ”no mitä sä oikeasti haluat?” kaikille mukavak
 Luo kauniita toivelistoja, jaa ne sinulle tärkeille ihmisille ja anna heidän varata lahjoja – kukaan ei osta samaa kahdesti.
 
 <b>Toivelista sekunneissa</b>
-Liitä mikä tahansa tuotelinkki, niin Wishlane täyttää otsikon, kuvauksen, kuvan ja hinnan puolestasi. Nimeä lista, valitse väri, aseta tapahtuman päivä – valmista tuli.
+Liitä mikä tahansa tuotelinkki, niin Wishlane täyttää otsikon, kuvauksen, kuvan ja hinnan puolestasi. Nimeä lista, valitse väri, aseta tapahtuman päivä – valmista tuli. Toimii kätevästi syntymäpäivän tai joulun lahjalista-sovelluksena.
 
 <b>Jaa omilla ehdoillasi</b>
 Jokainen lista voi olla julkinen, vain kavereille tai täysin yksityinen. Lähetä linkki kenelle tahansa tai lisää kavereita käyttäjänimellä – sinä näet heidän listansa, he sinun.
@@ -12,7 +12,7 @@ Jokainen lista voi olla julkinen, vain kavereille tai täysin yksityinen. Lähet
 Varaa tuote kaverin listalta: muut näkevät sen olevan varattu, joten kukaan ei osta samaa lahjaa kahdesti.
 
 <b>Salainen joulupukki järjestyksessä</b>
-Luo ryhmä, kutsu kaikki yhdellä linkillä ja anna Wishlanen hoitaa arvonta. Jokainen näkee arpomansa henkilön toivelistan, joten lahjat osuvat oikeaan.
+Luo ryhmä, kutsu kaikki yhdellä linkillä ja anna Wishlanen hoitaa arvonta. Jokainen näkee arpomansa henkilön toivelistan, joten lahjat osuvat oikeaan. Helppo Secret Santa arvonta ystävien ja perheen kesken.
 
 <b>Näe mitä muut toivovat</b>
 Selaa kaveriesi julkisia toivelistoja, seuraa tulevia syntymäpäiviä ja juhlia lähtölaskennalla äläkä saavu enää koskaan tyhjin käsin.

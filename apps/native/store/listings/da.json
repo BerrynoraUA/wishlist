@@ -1,11 +1,24 @@
 {
   "bcp47": "da",
-  "title": "Wishlane: ønskelister",
-  "appleName": "Wishlane",
-  "subtitle": "Ønskelister, delt smukt",
-  "shortDescription": "Lav ønskelister, del dem med venner, og undgå dobbeltgaver.",
+  "title": "Secret Santa App - Wishlane",
+  "appleName": "Ønskeliste - Wishlane",
+  "subtitle": "Pakkeleg & gaveideer",
+  "shortDescription": "Secret Santa app & ønskeliste: del gaveliste og træk lod med venner.",
   "promoText": "Indsæt et link, lav en flot ønskeliste, og del den med vennerne. De reserverer det, de køber – så ingen får den samme gave to gange.",
-  "keywords": ["ønskeliste", "gave", "fødselsdag", "jul", "pakkeleg", "gaveidéer", "shopping"],
+  "keywords": [
+    "gaveliste",
+    "ønskeseddel",
+    "ønsker",
+    "gave",
+    "gaver",
+    "hemmelig",
+    "nisse",
+    "lodtrækning",
+    "fødselsdag",
+    "jul",
+    "familie",
+    "venner"
+  ],
   "intro": [
     "Wishlane gør spørgsmålet »hvad ønsker du dig egentlig?« til noget, alle synes er sjovt.",
     "Lav flotte ønskelister, del dem med de mennesker, der betyder noget, og lad dem reservere gaver – så ingen køber det samme to gange."
@@ -13,7 +26,7 @@
   "sections": [
     {
       "heading": "En ønskeliste på sekunder",
-      "body": "Indsæt et hvilket som helst produktlink, så udfylder Wishlane titel, beskrivelse, billede og pris for dig. Navngiv listen, vælg en farve, sæt en dato – så er du klar."
+      "body": "Indsæt et hvilket som helst produktlink, så udfylder Wishlane titel, beskrivelse, billede og pris for dig. Navngiv listen, vælg en farve, sæt en dato – så er du klar. Perfekt som ønskeliste og gaveliste til fødselsdag, jul og højtider."
     },
     {
       "heading": "Del på dine egne præmisser",
@@ -25,7 +38,7 @@
     },
     {
       "heading": "Pakkeleg med styr på det",
-      "body": "Opret en gruppe, invitér alle med ét link, og lad Wishlane stå for lodtrækningen. Alle ser ønskelisten for den, de har trukket, så gaverne rammer plet."
+      "body": "Opret en gruppe, invitér alle med ét link, og lad Wishlane stå for lodtrækningen. Alle ser ønskelisten for den, de har trukket, så gaverne rammer plet. Din Secret Santa app til nem Secret Santa lodtrækning og pakkeleg."
     },
     {
       "heading": "Opdag hvad andre ønsker sig",

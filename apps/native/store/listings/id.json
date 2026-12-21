@@ -1,19 +1,23 @@
 {
   "bcp47": "id",
-  "title": "Wishlane: wishlist & hadiah",
-  "appleName": "Wishlane",
-  "subtitle": "Wishlist, dibagikan cantik",
-  "shortDescription": "Buat wishlist, bagikan ke teman, dan tak ada lagi hadiah kembar.",
+  "title": "Daftar Keinginan - Wishlane",
+  "appleName": "Wishlist & Kado - Wishlane",
+  "subtitle": "Daftar Keinginan & Hadiah",
+  "shortDescription": "Daftar keinginan hadiah & undian Secret Santa. Bagikan wishlist ke teman.",
   "promoText": "Tempel tautan apa pun, buat wishlist yang cantik, lalu bagikan ke teman. Mereka memesan yang akan mereka beli: tak ada yang dapat hadiah sama dua kali.",
   "keywords": [
-    "wishlist",
-    "hadiah",
-    "kado",
-    "ulang tahun",
+    "sinterklas",
+    "rahasia",
+    "undian",
+    "secret",
+    "santa",
+    "ulang",
+    "tahun",
     "natal",
-    "tukar kado",
-    "ide hadiah",
-    "belanja"
+    "keluarga",
+    "teman",
+    "ide",
+    "list"
   ],
   "intro": [
     "Wishlane mengubah pertanyaan \"jadi, kamu sebenarnya mau apa?\" jadi hal yang menyenangkan buat semua.",
@@ -22,7 +26,7 @@
   "sections": [
     {
       "heading": "Wishlist dalam hitungan detik",
-      "body": "Tempel tautan produk apa pun dan Wishlane akan mengisi judul, deskripsi, gambar, serta harga untukmu. Beri nama daftarnya, pilih warna, atur tanggal acara, selesai."
+      "body": "Tempel tautan produk apa pun dan Wishlane akan mengisi judul, deskripsi, gambar, serta harga untukmu. Beri nama daftarnya, pilih warna, atur tanggal acara, selesai. Cocok untuk daftar keinginan natal, ulang tahun, dan berbagai acara."
     },
     {
       "heading": "Bagikan sesuai maumu",
@@ -34,7 +38,7 @@
     },
     {
       "heading": "Tukar kado jadi rapi",
-      "body": "Buat grup, undang semua orang dengan satu tautan, dan biarkan Wishlane melakukan undian. Setiap orang melihat wishlist pasangannya, jadi hadiahnya benar-benar tepat sasaran."
+      "body": "Buat grup, undang semua orang dengan satu tautan, dan biarkan Wishlane melakukan undian. Setiap orang melihat wishlist pasangannya, jadi hadiahnya benar-benar tepat sasaran. Aplikasi Secret Santa praktis untuk undian Secret Santa bersama teman."
     },
     {
       "heading": "Temukan keinginan orang lain",

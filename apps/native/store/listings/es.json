@@ -1,18 +1,20 @@
 {
   "bcp47": "es",
-  "title": "Wishlane: listas de deseos",
-  "appleName": "Wishlane",
-  "subtitle": "Listas de deseos y regalos",
-  "shortDescription": "Crea listas de deseos, compártelas y olvídate de los regalos repetidos.",
+  "title": "Amigo Invisible - Wishlane",
+  "appleName": "Amigo Invisible - Wishlane",
+  "subtitle": "Lista de deseos y regalos",
+  "shortDescription": "Lista de deseos de regalos y sorteo de Amigo Invisible con amigos y familia.",
   "promoText": "Pega cualquier enlace, crea una lista de deseos preciosa y compártela. Tus amigos reservan lo que van a comprar: nadie recibe el mismo regalo dos veces.",
   "keywords": [
-    "lista de deseos",
-    "regalo",
-    "cumpleaños",
+    "sorteo",
+    "ideas",
     "navidad",
-    "amigo invisible",
-    "ideas de regalo",
-    "compras"
+    "cumpleaños",
+    "intercambio",
+    "compartir",
+    "regalo",
+    "familia",
+    "amigos"
   ],
   "intro": [
     "Wishlane convierte el «¿y tú qué quieres?» en algo que todos disfrutan.",
@@ -21,7 +23,7 @@
   "sections": [
     {
       "heading": "Una lista en segundos",
-      "body": "Pega cualquier enlace de producto y Wishlane rellena el título, la descripción, la imagen y el precio. Ponle nombre a la lista, elige un color, marca la fecha del evento y listo."
+      "body": "Pega cualquier enlace de producto y Wishlane rellena el título, la descripción, la imagen y el precio. Ponle nombre a la lista, elige un color, marca la fecha del evento y listo. Úsala como lista de deseos de Navidad o cumpleaños."
     },
     {
       "heading": "Comparte a tu manera",
@@ -33,7 +35,7 @@
     },
     {
       "heading": "Amigo invisible, resuelto",
-      "body": "Crea un grupo, invita a todos con un solo enlace y deja que Wishlane haga el sorteo. Cada persona ve la lista de deseos de quien le ha tocado, así que los regalos aciertan."
+      "body": "Crea un grupo, invita a todos con un solo enlace y deja que Wishlane haga el sorteo. Cada persona ve la lista de deseos de quien le ha tocado, así que los regalos aciertan. Perfecta para organizar el intercambio de regalos."
     },
     {
       "heading": "Descubre qué quieren los demás",

@@ -1,18 +1,21 @@
 {
   "bcp47": "it",
-  "title": "Wishlane: liste dei desideri",
-  "appleName": "Wishlane",
-  "subtitle": "Liste dei desideri e regali",
-  "shortDescription": "Crea liste dei desideri, condividile e niente più regali doppi.",
+  "title": "Babbo Natale Segreto Wishlane",
+  "appleName": "Babbo Natale Segreto Wishlane",
+  "subtitle": "Lista dei desideri e regali",
+  "shortDescription": "Lista dei desideri, scambio di regali e app Secret Santa per Babbo Natale.",
   "promoText": "Incolla un link, crea una bella lista dei desideri e condividila. Gli amici prenotano ciò che compreranno: nessuno riceve lo stesso regalo due volte.",
   "keywords": [
-    "lista desideri",
-    "regalo",
+    "sorteggio",
+    "scambio",
+    "idee",
     "compleanno",
-    "natale",
-    "babbo natale segreto",
-    "idee regalo",
-    "shopping"
+    "app",
+    "secret",
+    "santa",
+    "condividere",
+    "famiglia",
+    "amici"
   ],
   "intro": [
     "Wishlane trasforma il «ma tu cosa vuoi davvero?» in un momento piacevole per tutti.",
@@ -21,7 +24,7 @@
   "sections": [
     {
       "heading": "Una lista in pochi secondi",
-      "body": "Incolla un link a un prodotto e Wishlane compila titolo, descrizione, immagine e prezzo per te. Dai un nome alla lista, scegli un colore, imposta la data dell'evento e hai finito."
+      "body": "Incolla un link a un prodotto e Wishlane compila titolo, descrizione, immagine e prezzo per te. Dai un nome alla lista, scegli un colore, imposta la data dell'evento e hai finito. Usala come lista dei desideri compleanno, Natale o qualsiasi occasione. Ottima anche come lista nozze o lista compleanno."
     },
     {
       "heading": "Condividi come vuoi tu",
@@ -33,7 +36,7 @@
     },
     {
       "heading": "Babbo Natale segreto, organizzato",
-      "body": "Crea un gruppo, invita tutti con un solo link e lascia che Wishlane faccia l'estrazione. Ognuno vede la lista di chi gli è stato assegnato, così i regali fanno centro."
+      "body": "Crea un gruppo, invita tutti con un solo link e lascia che Wishlane faccia l'estrazione. Ognuno vede la lista di chi gli è stato assegnato, così i regali fanno centro. L'app Secret Santa ideale per lo scambio di regali con amici e famiglia."
     },
     {
       "heading": "Scopri cosa desiderano gli altri",

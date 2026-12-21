@@ -3,7 +3,7 @@ Wishlane convierte el «¿y tú qué quieres?» en algo que todos disfrutan.
 Crea listas de deseos preciosas, compártelas con quienes te importan y deja que reserven regalos: nadie compra lo mismo dos veces.
 
 <b>Una lista en segundos</b>
-Pega cualquier enlace de producto y Wishlane rellena el título, la descripción, la imagen y el precio. Ponle nombre a la lista, elige un color, marca la fecha del evento y listo.
+Pega cualquier enlace de producto y Wishlane rellena el título, la descripción, la imagen y el precio. Ponle nombre a la lista, elige un color, marca la fecha del evento y listo. Úsala como lista de deseos de Navidad o cumpleaños.
 
 <b>Comparte a tu manera</b>
 Cada lista puede ser pública, solo para amigos o totalmente privada. Envía un enlace a quien quieras o conecta con amigos por nombre de usuario: verás sus listas y ellos las tuyas.
@@ -12,7 +12,7 @@ Cada lista puede ser pública, solo para amigos o totalmente privada. Envía un 
 Reserva un artículo de la lista de un amigo y los demás verán que está cogido, así nadie compra el mismo regalo dos veces.
 
 <b>Amigo invisible, resuelto</b>
-Crea un grupo, invita a todos con un solo enlace y deja que Wishlane haga el sorteo. Cada persona ve la lista de deseos de quien le ha tocado, así que los regalos aciertan.
+Crea un grupo, invita a todos con un solo enlace y deja que Wishlane haga el sorteo. Cada persona ve la lista de deseos de quien le ha tocado, así que los regalos aciertan. Perfecta para organizar el intercambio de regalos.
 
 <b>Descubre qué quieren los demás</b>
 Explora las listas públicas de tus amigos, consulta cumpleaños y eventos próximos con cuenta atrás y no vuelvas a llegar con las manos vacías.

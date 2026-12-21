@@ -1,11 +1,23 @@
 {
   "bcp47": "fi",
-  "title": "Wishlane: toivelistat",
-  "appleName": "Wishlane",
-  "subtitle": "Toivelistat, kauniisti jaettu",
-  "shortDescription": "Luo toivelistoja, jaa ne kavereille ja unohda tuplalahjat.",
+  "title": "Secret Santa Arvonta Wishlane",
+  "appleName": "Wishlane: Lahjalista",
+  "subtitle": "Salaisen joulupukin arvonta",
+  "shortDescription": "Secret Santa arvonta ja salainen joulupukki: jaa toivelista ja lahjalista.",
   "promoText": "Liitä mikä tahansa linkki, luo kaunis toivelista ja jaa se kavereille. He varaavat ostamansa lahjat – kukaan ei saa samaa lahjaa kahdesti.",
-  "keywords": ["toivelista", "lahja", "syntymäpäivä", "joulu", "salainen joulupukki", "lahjaideat"],
+  "keywords": [
+    "syntymäpäivä",
+    "joulu",
+    "vaihto",
+    "perhe",
+    "ryhmä",
+    "juhlapäivä",
+    "tekijä",
+    "nimi",
+    "suunnittelija",
+    "jaa",
+    "toivelista"
+  ],
   "intro": [
     "Wishlane muuttaa kysymyksen ”no mitä sä oikeasti haluat?” kaikille mukavaksi hetkeksi.",
     "Luo kauniita toivelistoja, jaa ne sinulle tärkeille ihmisille ja anna heidän varata lahjoja – kukaan ei osta samaa kahdesti."
@@ -13,7 +25,7 @@
   "sections": [
     {
       "heading": "Toivelista sekunneissa",
-      "body": "Liitä mikä tahansa tuotelinkki, niin Wishlane täyttää otsikon, kuvauksen, kuvan ja hinnan puolestasi. Nimeä lista, valitse väri, aseta tapahtuman päivä – valmista tuli."
+      "body": "Liitä mikä tahansa tuotelinkki, niin Wishlane täyttää otsikon, kuvauksen, kuvan ja hinnan puolestasi. Nimeä lista, valitse väri, aseta tapahtuman päivä – valmista tuli. Toimii kätevästi syntymäpäivän tai joulun lahjalista-sovelluksena."
     },
     {
       "heading": "Jaa omilla ehdoillasi",
@@ -25,7 +37,7 @@
     },
     {
       "heading": "Salainen joulupukki järjestyksessä",
-      "body": "Luo ryhmä, kutsu kaikki yhdellä linkillä ja anna Wishlanen hoitaa arvonta. Jokainen näkee arpomansa henkilön toivelistan, joten lahjat osuvat oikeaan."
+      "body": "Luo ryhmä, kutsu kaikki yhdellä linkillä ja anna Wishlanen hoitaa arvonta. Jokainen näkee arpomansa henkilön toivelistan, joten lahjat osuvat oikeaan. Helppo Secret Santa arvonta ystävien ja perheen kesken."
     },
     {
       "heading": "Näe mitä muut toivovat",

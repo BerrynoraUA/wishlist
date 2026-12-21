@@ -1,18 +1,20 @@
 {
   "bcp47": "ro",
-  "title": "Wishlane: liste de dorințe",
-  "appleName": "Wishlane",
-  "subtitle": "Liste de dorințe și cadouri",
-  "shortDescription": "Creează liste de dorințe, împarte-le cu prietenii și scapă de cadourile duble.",
+  "title": "Schimb de cadouri - Wishlane",
+  "appleName": "Wishlane: Listă de cadouri",
+  "subtitle": "Tragere la sorți Moș Crăciun",
+  "shortDescription": "Moș Crăciun secret, listă de cadouri și distribuie lista de dorințe ușor.",
   "promoText": "Lipește orice link, creează o listă frumoasă și trimite-o prietenilor. Ei rezervă ce vor cumpăra: nimeni nu primește același cadou de două ori.",
   "keywords": [
-    "listă de dorințe",
-    "cadou",
-    "zi de naștere",
-    "crăciun",
-    "moș anonim",
-    "idei de cadouri",
-    "cumpărături"
+    "zi naștere",
+    "schimb",
+    "familie",
+    "grup",
+    "sărbătoare",
+    "creator",
+    "nume",
+    "organizator",
+    "planificator"
   ],
   "intro": [
     "Wishlane transformă întrebarea „și tu ce vrei, de fapt?” în ceva ce toată lumea savurează.",
@@ -21,7 +23,7 @@
   "sections": [
     {
       "heading": "O listă în câteva secunde",
-      "body": "Lipește orice link de produs, iar Wishlane completează titlul, descrierea, imaginea și prețul. Dă un nume listei, alege o culoare, setează data evenimentului și gata."
+      "body": "Lipește orice link de produs, iar Wishlane completează titlul, descrierea, imaginea și prețul. Dă un nume listei, alege o culoare, setează data evenimentului și gata. Creează și distribuie lista de dorințe pentru orice ocazie."
     },
     {
       "heading": "Împarte cum vrei tu",
@@ -33,7 +35,7 @@
     },
     {
       "heading": "Moș Anonim, organizat",
-      "body": "Creează un grup, invită pe toată lumea cu un singur link și lasă Wishlane să facă extragerea. Fiecare vede lista de dorințe a persoanei extrase, așa că darurile chiar nimeresc."
+      "body": "Creează un grup, invită pe toată lumea cu un singur link și lasă Wishlane să facă extragerea. Fiecare vede lista de dorințe a persoanei extrase, așa că darurile chiar nimeresc. Perfect pentru schimb de cadouri și tragerea la sorți de Moș Crăciun secret."
     },
     {
       "heading": "Descoperă ce își doresc ceilalți",

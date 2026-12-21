@@ -1,18 +1,21 @@
 {
   "bcp47": "fr",
-  "title": "Wishlane : listes d'envies",
-  "appleName": "Wishlane",
-  "subtitle": "Listes d'envies et cadeaux",
-  "shortDescription": "Créez des listes d'envies, partagez-les et dites adieu aux cadeaux en double.",
+  "title": "Père Noël secret - Wishlane",
+  "appleName": "Secret Santa & Liste Wishlane",
+  "subtitle": "Cadeaux, souhaits & Père Noël",
+  "shortDescription": "Liste de souhaits cadeaux, liste de cadeaux et tirage du Père Noël secret.",
   "promoText": "Collez un lien, créez une belle liste d'envies et partagez-la. Vos proches réservent ce qu'ils achètent : personne ne reçoit deux fois le même cadeau.",
   "keywords": [
-    "liste d'envies",
-    "cadeau",
+    "de",
+    "idées",
+    "tirage",
+    "sort",
+    "envies",
     "anniversaire",
-    "noël",
-    "secret santa",
-    "idées cadeaux",
-    "shopping"
+    "famille",
+    "échange",
+    "partager",
+    "cadeau"
   ],
   "intro": [
     "Wishlane transforme le « bon, tu veux quoi au juste ? » en un moment agréable.",
@@ -21,7 +24,7 @@
   "sections": [
     {
       "heading": "Une liste en quelques secondes",
-      "body": "Collez n'importe quel lien produit et Wishlane remplit le titre, la description, l'image et le prix. Nommez la liste, choisissez une couleur, ajoutez la date de l'événement, c'est prêt."
+      "body": "Collez n'importe quel lien produit et Wishlane remplit le titre, la description, l'image et le prix. Nommez la liste, choisissez une couleur, ajoutez la date de l'événement, c'est prêt. Utilisez-la comme liste de souhaits cadeaux pour un anniversaire ou Noël."
     },
     {
       "heading": "Partagez comme vous voulez",
@@ -33,7 +36,7 @@
     },
     {
       "heading": "Secret Santa, organisé",
-      "body": "Créez un groupe, invitez tout le monde avec un seul lien et laissez Wishlane faire le tirage. Chacun voit la liste d'envies de la personne tirée, alors les cadeaux font mouche."
+      "body": "Créez un groupe, invitez tout le monde avec un seul lien et laissez Wishlane faire le tirage. Chacun voit la liste d'envies de la personne tirée, alors les cadeaux font mouche. Parfait pour organiser un Père Noël secret entre amis ou en famille. Votre application Père Noël secret pour un tirage au sort du Père Noël secret et un échange de cadeaux réussi."
     },
     {
       "heading": "Découvrez les envies des autres",

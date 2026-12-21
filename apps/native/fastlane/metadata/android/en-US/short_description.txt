@@ -1,1 +1,1 @@
-Create wishlists, share them with friends, and never double up on gifts.
+Secret Santa app & wishlist draw: share gift list, wish list & gift registry.

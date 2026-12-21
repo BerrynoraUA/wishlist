@@ -1,1 +1,1 @@
-Skapa önskelistor, dela dem med vänner och slipp dubbla presenter.
+Secret Santa app & önskelista: dela presentlista och dra hemlig tomte.

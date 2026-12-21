@@ -1,11 +1,24 @@
 {
   "bcp47": "nb",
-  "title": "Wishlane: ønskelister",
-  "appleName": "Wishlane",
-  "subtitle": "Ønskelister, delt pent",
-  "shortDescription": "Lag ønskelister, del dem med venner, og unngå doble gaver.",
+  "title": "Secret Santa-app - Wishlane",
+  "appleName": "Ønskeliste - Wishlane",
+  "subtitle": "Gaveliste & hemmelig nisse",
+  "shortDescription": "Secret Santa-app for hemmelig nisse: del ønskeliste og gaveliste med venner.",
   "promoText": "Lim inn en lenke, lag en fin ønskeliste og del den med vennene. De reserverer det de kjøper – så ingen får den samme gaven to ganger.",
-  "keywords": ["ønskeliste", "gave", "bursdag", "jul", "julenissetrekning", "gavetips", "shopping"],
+  "keywords": [
+    "nissetrekning",
+    "secret",
+    "santa",
+    "gaveideer",
+    "gaver",
+    "jul",
+    "bursdag",
+    "gavebytte",
+    "familie",
+    "venner",
+    "deling",
+    "planlegger"
+  ],
   "intro": [
     "Wishlane gjør spørsmålet «ja, men hva ønsker du deg egentlig?» til noe alle liker.",
     "Lag fine ønskelister, del dem med menneskene som betyr noe, og la dem reservere gaver – så ingen kjøper det samme to ganger."
@@ -13,7 +26,7 @@
   "sections": [
     {
       "heading": "En ønskeliste på sekunder",
-      "body": "Lim inn en hvilken som helst produktlenke, så fyller Wishlane inn tittel, beskrivelse, bilde og pris for deg. Gi listen et navn, velg en farge, sett en dato – ferdig."
+      "body": "Lim inn en hvilken som helst produktlenke, så fyller Wishlane inn tittel, beskrivelse, bilde og pris for deg. Gi listen et navn, velg en farge, sett en dato – ferdig. Perfekt som gaveliste til bursdag, jul og andre anledninger. Enkelt å dele ønskeliste med familie og venner."
     },
     {
       "heading": "Del på dine premisser",
@@ -25,7 +38,7 @@
     },
     {
       "heading": "Julenissetrekning, ordnet",
-      "body": "Opprett en gruppe, inviter alle med én lenke, og la Wishlane ta trekningen. Alle ser ønskelisten til den de trakk, så gavene treffer blink."
+      "body": "Opprett en gruppe, inviter alle med én lenke, og la Wishlane ta trekningen. Alle ser ønskelisten til den de trakk, så gavene treffer blink. Ingen egen Secret Santa-app nødvendig for hemmelig nisse."
     },
     {
       "heading": "Oppdag hva andre ønsker seg",

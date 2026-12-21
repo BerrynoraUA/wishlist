@@ -1,1 +1,1 @@
-Lag ønskelister, del dem med venner, og unngå doble gaver.
+Secret Santa-app for hemmelig nisse: del ønskeliste og gaveliste med venner.
