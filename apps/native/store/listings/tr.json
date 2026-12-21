@@ -1,18 +1,21 @@
 {
   "bcp47": "tr",
   "title": "Wishlane: dilek listeleri",
-  "appleName": "Wishlane",
-  "subtitle": "Dilek listeleri ve hediyeler",
-  "shortDescription": "Dilek listeleri oluşturun, arkadaşlarınızla paylaşın, aynı hediyeye son verin.",
+  "appleName": "Wishlane: Hediye Takibi",
+  "subtitle": "Gizli Noel Baba Çekilişi",
+  "shortDescription": "Arkadaşlarınla istek listelerini paylaş, Gizli Noel Baba için isim çek.",
   "promoText": "Herhangi bir bağlantıyı yapıştırın, şık bir dilek listesi oluşturun ve paylaşın. Arkadaşlarınız alacaklarını ayırır: kimse aynı hediyeyi iki kez almaz.",
   "keywords": [
-    "dilek listesi",
-    "hediye",
     "doğum günü",
-    "yılbaşı",
-    "gizli kardeş",
-    "hediye fikirleri",
-    "alışveriş"
+    "değiş tokuş",
+    "aile",
+    "grup",
+    "tatil",
+    "yapımcı",
+    "isim",
+    "düzenleyici",
+    "planlayıcı",
+    "paylaş"
   ],
   "intro": [
     "Wishlane, \"e sen aslında ne istiyorsun?\" sorusunu herkesin keyif aldığı bir şeye dönüştürür.",

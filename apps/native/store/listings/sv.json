@@ -1,18 +1,23 @@
 {
   "bcp47": "sv",
   "title": "Wishlane: önskelistor",
-  "appleName": "Wishlane",
-  "subtitle": "Önskelistor, snyggt delade",
-  "shortDescription": "Skapa önskelistor, dela dem med vänner och slipp dubbla presenter.",
+  "appleName": "Wishlane: Presentlista",
+  "subtitle": "Dra lott om hemlig tomte",
+  "shortDescription": "Dela önskelistor med vänner och dra lott om vem som blir hemlig tomte.",
   "promoText": "Klistra in en länk, skapa en snygg önskelista och dela den med vänner. De bokar det de köper – ingen får samma present två gånger.",
   "keywords": [
-    "önskelista",
-    "present",
     "födelsedag",
     "jul",
-    "hemlig tomte",
-    "presenttips",
-    "shopping"
+    "utbyte",
+    "familj",
+    "grupp",
+    "helgdag",
+    "skapare",
+    "namn",
+    "organisatör",
+    "planerare",
+    "dela",
+    "slumpmässig"
   ],
   "intro": [
     "Wishlane gör frågan ”ja men vad vill du egentligen ha?” till något alla gillar.",

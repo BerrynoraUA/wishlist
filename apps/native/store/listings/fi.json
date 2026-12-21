@@ -1,11 +1,23 @@
 {
   "bcp47": "fi",
   "title": "Wishlane: toivelistat",
-  "appleName": "Wishlane",
-  "subtitle": "Toivelistat, kauniisti jaettu",
-  "shortDescription": "Luo toivelistoja, jaa ne kavereille ja unohda tuplalahjat.",
+  "appleName": "Wishlane: Lahjalista",
+  "subtitle": "Salaisen joulupukin arvonta",
+  "shortDescription": "Jaa toivelistat ystäville ja arvo nimet salaiselle joulupukille.",
   "promoText": "Liitä mikä tahansa linkki, luo kaunis toivelista ja jaa se kavereille. He varaavat ostamansa lahjat – kukaan ei saa samaa lahjaa kahdesti.",
-  "keywords": ["toivelista", "lahja", "syntymäpäivä", "joulu", "salainen joulupukki", "lahjaideat"],
+  "keywords": [
+    "syntymäpäivä",
+    "joulu",
+    "vaihto",
+    "perhe",
+    "ryhmä",
+    "juhlapäivä",
+    "tekijä",
+    "nimi",
+    "suunnittelija",
+    "jaa",
+    "toivelista"
+  ],
   "intro": [
     "Wishlane muuttaa kysymyksen ”no mitä sä oikeasti haluat?” kaikille mukavaksi hetkeksi.",
     "Luo kauniita toivelistoja, jaa ne sinulle tärkeille ihmisille ja anna heidän varata lahjoja – kukaan ei osta samaa kahdesti."

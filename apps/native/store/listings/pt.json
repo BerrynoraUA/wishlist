@@ -1,18 +1,22 @@
 {
   "bcp47": "pt-BR",
   "title": "Wishlane: listas de desejos",
-  "appleName": "Wishlane",
-  "subtitle": "Listas de desejos e presentes",
-  "shortDescription": "Crie listas de desejos, compartilhe com amigos e acabe com presentes repetidos.",
+  "appleName": "Wishlane: Lista de presentes",
+  "subtitle": "Sorteio de amigo secreto",
+  "shortDescription": "Compartilhe listas de desejos e sorteie os nomes para o amigo secreto.",
   "promoText": "Cole qualquer link, monte uma lista de desejos linda e compartilhe. Seus amigos reservam o que vão comprar: ninguém ganha o mesmo presente duas vezes.",
   "keywords": [
-    "lista de desejos",
-    "presente",
+    "desejos",
+    "sorteador",
+    "ideias",
     "aniversário",
     "natal",
-    "amigo secreto",
-    "ideias de presente",
-    "compras"
+    "troca",
+    "família",
+    "grupo",
+    "nome",
+    "organizador",
+    "compartilhar"
   ],
   "intro": [
     "O Wishlane transforma o «e você, o que quer de verdade?» em algo que todo mundo curte.",

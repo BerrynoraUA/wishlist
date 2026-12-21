@@ -1,18 +1,21 @@
 {
   "bcp47": "ro",
   "title": "Wishlane: liste de dorințe",
-  "appleName": "Wishlane",
-  "subtitle": "Liste de dorințe și cadouri",
-  "shortDescription": "Creează liste de dorințe, împarte-le cu prietenii și scapă de cadourile duble.",
+  "appleName": "Wishlane: Listă de cadouri",
+  "subtitle": "Tragere la sorți Moș Crăciun",
+  "shortDescription": "Partajează lista de dorințe și trage la sorți pentru Moș Crăciun secret.",
   "promoText": "Lipește orice link, creează o listă frumoasă și trimite-o prietenilor. Ei rezervă ce vor cumpăra: nimeni nu primește același cadou de două ori.",
   "keywords": [
-    "listă de dorințe",
-    "cadou",
-    "zi de naștere",
+    "zi naștere",
     "crăciun",
-    "moș anonim",
-    "idei de cadouri",
-    "cumpărături"
+    "schimb",
+    "familie",
+    "grup",
+    "sărbătoare",
+    "creator",
+    "nume",
+    "organizator",
+    "planificator"
   ],
   "intro": [
     "Wishlane transformă întrebarea „și tu ce vrei, de fapt?” în ceva ce toată lumea savurează.",

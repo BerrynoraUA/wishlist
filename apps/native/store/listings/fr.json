@@ -1,18 +1,23 @@
 {
   "bcp47": "fr",
   "title": "Wishlane : listes d'envies",
-  "appleName": "Wishlane",
-  "subtitle": "Listes d'envies et cadeaux",
-  "shortDescription": "Créez des listes d'envies, partagez-les et dites adieu aux cadeaux en double.",
+  "appleName": "Wishlane : Liste de cadeaux",
+  "subtitle": "Tirage du Père Noël secret",
+  "shortDescription": "Partagez vos listes de souhaits et tirez au sort pour le Noël secret.",
   "promoText": "Collez un lien, créez une belle liste d'envies et partagez-la. Vos proches réservent ce qu'ils achètent : personne ne reçoit deux fois le même cadeau.",
   "keywords": [
-    "liste d'envies",
-    "cadeau",
+    "secret",
+    "santa",
+    "souhaits",
+    "idées",
     "anniversaire",
     "noël",
-    "secret santa",
-    "idées cadeaux",
-    "shopping"
+    "échange",
+    "famille",
+    "groupe",
+    "fête",
+    "nom",
+    "organisateur"
   ],
   "intro": [
     "Wishlane transforme le « bon, tu veux quoi au juste ? » en un moment agréable.",

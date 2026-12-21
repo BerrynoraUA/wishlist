@@ -29,6 +29,10 @@ const NATIVE_ROOT = path.join(__dirname, "..");
 const PLAY_DIR = path.join(NATIVE_ROOT, "fastlane", "metadata", "android");
 const IOS_LOCALES_DIR = path.join(__dirname, "ios-locales");
 
+// The home-screen name. Listing names (`appleName`, `title`) carry search keywords and
+// would be truncated under the icon, so the installed app keeps just the brand.
+const APP_DISPLAY_NAME = "Wishlane";
+
 const checkOnly = process.argv.includes("--check");
 const stale = [];
 const problems = [];
@@ -58,12 +62,12 @@ for (const appLocale of APP_LOCALES) {
 
   const nativeStrings = {
     ios: {
-      CFBundleDisplayName: listing.appleName,
+      CFBundleDisplayName: APP_DISPLAY_NAME,
       NSPhotoLibraryUsageDescription: listing.permissions.photos,
       NSFaceIDUsageDescription: listing.permissions.faceId,
     },
     android: {
-      app_name: listing.appleName,
+      app_name: APP_DISPLAY_NAME,
     },
   };
   writeFile(

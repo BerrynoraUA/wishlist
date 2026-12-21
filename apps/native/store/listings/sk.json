@@ -1,18 +1,22 @@
 {
   "bcp47": "sk",
   "title": "Wishlane: zoznamy želaní",
-  "appleName": "Wishlane",
-  "subtitle": "Zoznamy želaní a darčeky",
-  "shortDescription": "Vytvárajte zoznamy želaní, zdieľajte ich a zabudnite na dvojité darčeky.",
+  "appleName": "Wishlane: Sledovanie darčekov",
+  "subtitle": "Žrebovanie tajného Santu",
+  "shortDescription": "Zdieľaj zoznam želaní s priateľmi. Žrebovanie mien pre tajného Santu.",
   "promoText": "Vložte akýkoľvek odkaz, vytvorte krásny zoznam želaní a zdieľajte ho s priateľmi. Rezervujú si, čo kúpia – nikto nedostane rovnaký darček dvakrát.",
   "keywords": [
-    "zoznam želaní",
-    "darček",
     "narodeniny",
     "vianoce",
-    "tajný Santa",
-    "tipy na darčeky",
-    "nákupy"
+    "výmena",
+    "rodina",
+    "skupina",
+    "sviatok",
+    "meno",
+    "organizátor",
+    "plánovač",
+    "zdieľať",
+    "želaní"
   ],
   "intro": [
     "Wishlane premení otázku „tak čo si vlastne praješ?“ na niečo, čo baví všetkých.",

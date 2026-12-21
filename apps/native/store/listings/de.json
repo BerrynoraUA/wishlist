@@ -1,18 +1,20 @@
 {
   "bcp47": "de",
   "title": "Wishlane: Wunschlisten",
-  "appleName": "Wishlane",
-  "subtitle": "Wunschlisten, schön geteilt",
-  "shortDescription": "Wunschlisten erstellen, mit Freunden teilen und doppelte Geschenke vermeiden.",
+  "appleName": "Wishlane: Wunschlisten teilen",
+  "subtitle": "Geschenkeliste & Wichteln",
+  "shortDescription": "Teile Wunschlisten mit Freunden und zieh Namen fürs Wichteln.",
   "promoText": "Link einfügen, schöne Wunschliste erstellen und mit Freunden teilen. Sie reservieren, was sie kaufen – so bekommt niemand dasselbe Geschenk zweimal.",
   "keywords": [
-    "wunschliste",
-    "geschenk",
+    "wunschzettel",
+    "geschenkideen",
     "geburtstag",
     "weihnachten",
-    "wichteln",
-    "geschenkideen",
-    "shopping"
+    "austausch",
+    "familie",
+    "gruppe",
+    "teilen",
+    "organisator"
   ],
   "intro": [
     "Wishlane macht aus „Was wünschst du dir eigentlich?“ etwas, das allen Spaß macht.",

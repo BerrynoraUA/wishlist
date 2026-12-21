@@ -1,18 +1,21 @@
 {
   "bcp47": "pl",
   "title": "Wishlane: listy życzeń",
-  "appleName": "Wishlane",
-  "subtitle": "Listy życzeń i prezenty",
-  "shortDescription": "Twórz i udostępniaj listy życzeń – bez powtórzonych prezentów.",
+  "appleName": "Wishlane: Śledzenie prezentów",
+  "subtitle": "Prezenty i losowanie Mikołaja",
+  "shortDescription": "Udostępniaj listy życzeń i losuj imiona na mikołajki.",
   "promoText": "Wklej dowolny link, stwórz piękną listę życzeń i udostępnij ją znajomym. Rezerwują to, co kupią – nikt nie dostanie dwa razy tego samego prezentu.",
   "keywords": [
-    "lista życzeń",
-    "prezent",
     "urodziny",
-    "święta",
-    "mikołajki",
-    "pomysły na prezent",
-    "zakupy"
+    "boże narodzenie",
+    "wymiana",
+    "rodzina",
+    "grupa",
+    "święto",
+    "imię",
+    "organizator",
+    "planer",
+    "udostępniać"
   ],
   "intro": [
     "Wishlane zamienia pytanie „no dobra, co ty właściwie chcesz?” w coś, co cieszy wszystkich.",

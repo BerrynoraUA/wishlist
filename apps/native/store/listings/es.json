@@ -1,18 +1,22 @@
 {
   "bcp47": "es",
   "title": "Wishlane: listas de deseos",
-  "appleName": "Wishlane",
-  "subtitle": "Listas de deseos y regalos",
-  "shortDescription": "Crea listas de deseos, compártelas y olvídate de los regalos repetidos.",
+  "appleName": "Wishlane: Listas de deseos",
+  "subtitle": "Sorteo del amigo invisible",
+  "shortDescription": "Comparte listas de deseos y sortea los nombres para el amigo invisible.",
   "promoText": "Pega cualquier enlace, crea una lista de deseos preciosa y compártela. Tus amigos reservan lo que van a comprar: nadie recibe el mismo regalo dos veces.",
   "keywords": [
-    "lista de deseos",
-    "regalo",
+    "regalos",
+    "ideas",
     "cumpleaños",
     "navidad",
-    "amigo invisible",
-    "ideas de regalo",
-    "compras"
+    "intercambio",
+    "familia",
+    "grupo",
+    "fiesta",
+    "nombre",
+    "organizador",
+    "compartida"
   ],
   "intro": [
     "Wishlane convierte el «¿y tú qué quieres?» en algo que todos disfrutan.",

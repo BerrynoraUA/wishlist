@@ -1,17 +1,23 @@
 {
   "bcp47": "hr",
   "title": "Wishlane: liste želja",
-  "appleName": "Wishlane",
-  "subtitle": "Liste želja i darovi",
-  "shortDescription": "Stvarajte i dijelite liste želja – bez dvostrukih darova.",
+  "appleName": "Wishlane: Praćenje darova",
+  "subtitle": "Izvlačenje tajnog Djeda Mraza",
+  "shortDescription": "Podijeli popis želja s prijateljima. Izvlačenje imena za Tajnog Djeda Mraza.",
   "promoText": "Zalijepite poveznicu, stvorite lijepu listu želja i podijelite je s prijateljima. Rezerviraju ono što kupuju – nitko ne dobiva isti dar dvaput.",
   "keywords": [
-    "lista želja",
-    "dar",
     "rođendan",
     "božić",
-    "tajni Djed Božićnjak",
-    "ideje za darove"
+    "razmjena",
+    "obitelj",
+    "grupa",
+    "blagdan",
+    "ime",
+    "organizator",
+    "planer",
+    "podijeliti",
+    "želja",
+    "nasumično"
   ],
   "intro": [
     "Wishlane pretvara pitanje „pa što zapravo želiš?” u nešto u čemu svi uživaju.",

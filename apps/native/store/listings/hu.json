@@ -1,18 +1,22 @@
 {
   "bcp47": "hu",
   "title": "Wishlane: kívánságlisták",
-  "appleName": "Wishlane",
-  "subtitle": "Kívánságlisták és ajándékok",
-  "shortDescription": "Készíts és ossz meg kívánságlistákat – dupla ajándékok nélkül.",
+  "appleName": "Wishlane: ajándéklista app",
+  "subtitle": "Titkos mikulás sorsolása",
+  "shortDescription": "Oszd meg a kívánságlistád, és sorsolj nevet a titkos mikulásra.",
   "promoText": "Illessz be bármilyen linket, készíts szép kívánságlistát, és oszd meg a barátaiddal. Lefoglalják, amit megvesznek: senki nem kapja kétszer ugyanazt.",
   "keywords": [
-    "kívánságlista",
-    "ajándék",
     "születésnap",
     "karácsony",
-    "titkos mikulás",
-    "ajándékötlet",
-    "vásárlás"
+    "csere",
+    "család",
+    "csoport",
+    "ünnep",
+    "készítő",
+    "név",
+    "szervező",
+    "tervező",
+    "megosztás"
   ],
   "intro": [
     "A Wishlane a „na és mit szeretnél valójában?” kérdést olyanná teszi, amit mindenki élvez.",

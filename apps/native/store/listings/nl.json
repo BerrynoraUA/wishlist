@@ -1,18 +1,22 @@
 {
   "bcp47": "nl",
   "title": "Wishlane: verlanglijstjes",
-  "appleName": "Wishlane",
-  "subtitle": "Verlanglijstjes en cadeaus",
-  "shortDescription": "Maak verlanglijstjes, deel ze met vrienden en voorkom dubbele cadeaus.",
+  "appleName": "Wishlane: Verlanglijst",
+  "subtitle": "Lootjes trekken voor kerst",
+  "shortDescription": "Deel verlanglijstjes met vrienden en trek lootjes voor kerst.",
   "promoText": "Plak een link, maak een mooi verlanglijstje en deel het met vrienden. Zij reserveren wat ze kopen: niemand krijgt twee keer hetzelfde cadeau.",
   "keywords": [
-    "verlanglijstje",
-    "cadeau",
     "verjaardag",
-    "kerst",
-    "secret santa",
-    "cadeau-ideeën",
-    "shoppen"
+    "kerstmis",
+    "uitwisseling",
+    "familie",
+    "groep",
+    "feestdag",
+    "maker",
+    "naam",
+    "organisator",
+    "planner",
+    "delen"
   ],
   "intro": [
     "Wishlane maakt van „wat wil je nou eigenlijk?” iets waar iedereen plezier aan beleeft.",

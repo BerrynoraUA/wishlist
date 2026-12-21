@@ -1,18 +1,22 @@
 {
   "bcp47": "it",
   "title": "Wishlane: liste dei desideri",
-  "appleName": "Wishlane",
-  "subtitle": "Liste dei desideri e regali",
-  "shortDescription": "Crea liste dei desideri, condividile e niente più regali doppi.",
+  "appleName": "Wishlane - Lista desideri",
+  "subtitle": "Sorteggio Babbo Natale segreto",
+  "shortDescription": "Condividi liste dei desideri e sorteggia i nomi per il Babbo Natale segreto.",
   "promoText": "Incolla un link, crea una bella lista dei desideri e condividila. Gli amici prenotano ciò che compreranno: nessuno riceve lo stesso regalo due volte.",
   "keywords": [
-    "lista desideri",
+    "regali",
+    "idee",
     "regalo",
+    "scambio",
+    "estrazione",
     "compleanno",
-    "natale",
-    "babbo natale segreto",
-    "idee regalo",
-    "shopping"
+    "famiglia",
+    "gruppo",
+    "nome",
+    "organizzatore",
+    "condividere"
   ],
   "intro": [
     "Wishlane trasforma il «ma tu cosa vuoi davvero?» in un momento piacevole per tutti.",

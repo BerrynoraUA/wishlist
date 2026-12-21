@@ -1,18 +1,22 @@
 {
   "bcp47": "cs",
   "title": "Wishlane: seznamy přání",
-  "appleName": "Wishlane",
-  "subtitle": "Seznamy přání a dárky",
-  "shortDescription": "Vytvářejte seznamy přání, sdílejte je s přáteli a zapomeňte na dvojité dárky.",
+  "appleName": "Wishlane: Seznam dárků",
+  "subtitle": "Losování tajného Ježíška",
+  "shortDescription": "Sdílej seznam přání s přáteli. Losování jmen pro tajného Santu.",
   "promoText": "Vložte jakýkoli odkaz, vytvořte krásný seznam přání a sdílejte ho s přáteli. Rezervují si, co koupí – nikdo nedostane stejný dárek dvakrát.",
   "keywords": [
-    "seznam přání",
-    "dárek",
     "narozeniny",
     "vánoce",
-    "tajný ježíšek",
-    "tipy na dárky",
-    "nákupy"
+    "výměna",
+    "rodina",
+    "skupina",
+    "svátek",
+    "jméno",
+    "organizátor",
+    "plánovač",
+    "sdílet",
+    "přání"
   ],
   "intro": [
     "Wishlane promění otázku „tak co si vlastně přeješ?“ v něco, co baví všechny.",
