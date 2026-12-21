@@ -1,1 +1,1 @@
-Dela önskelistor med vänner och dra lott om vem som blir hemlig tomte.
+Secret Santa app & önskelista: dela presentlista och dra hemlig tomte.

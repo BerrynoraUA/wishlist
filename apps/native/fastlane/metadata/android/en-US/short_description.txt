@@ -1,1 +1,1 @@
-Create wishlists, share with friends, reserve gifts and draw Secret Santa.
+Secret Santa draw & wish list maker. Share gift lists and reserve presents.

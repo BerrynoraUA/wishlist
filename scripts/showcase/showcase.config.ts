@@ -316,7 +316,7 @@ const config: ShowcaseConfig = {
       height: 500,
       maximumFileSizeBytes: 15 * 1024 * 1024,
       wordmark: "Wishlane",
-      tagline: "Save anything from any shop",
+      tagline: "Secret Santa & Gift Tracker",
     },
     background: {
       light: ["#FFFCFD", "#FFE6F1"],

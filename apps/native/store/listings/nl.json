@@ -1,22 +1,22 @@
 {
   "bcp47": "nl",
-  "title": "Wishlane: verlanglijstjes",
-  "appleName": "Wishlane: Verlanglijst",
+  "title": "Verlanglijst - Wishlane",
+  "appleName": "Verlanglijstje - Wishlane",
   "subtitle": "Lootjes trekken voor kerst",
-  "shortDescription": "Deel verlanglijstjes met vrienden en trek lootjes voor kerst.",
+  "shortDescription": "Secret Santa app voor lootjes trekken kerst en je verlanglijst delen.",
   "promoText": "Plak een link, maak een mooi verlanglijstje en deel het met vrienden. Zij reserveren wat ze kopen: niemand krijgt twee keer hetzelfde cadeau.",
   "keywords": [
+    "cadeaulijst",
+    "cadeau",
+    "ideeën",
+    "maken",
+    "wensenlijst",
     "verjaardag",
-    "kerstmis",
-    "uitwisseling",
-    "familie",
-    "groep",
-    "feestdag",
-    "maker",
-    "naam",
-    "organisator",
-    "planner",
-    "delen"
+    "delen",
+    "verlanglijst",
+    "sint",
+    "sinterklaas",
+    "secret"
   ],
   "intro": [
     "Wishlane maakt van „wat wil je nou eigenlijk?” iets waar iedereen plezier aan beleeft.",
@@ -25,7 +25,7 @@
   "sections": [
     {
       "heading": "In seconden een lijstje",
-      "body": "Plak een productlink en Wishlane vult titel, beschrijving, afbeelding en prijs voor je in. Geef je lijstje een naam, kies een kleur, stel een datum in en je bent klaar."
+      "body": "Plak een productlink en Wishlane vult titel, beschrijving, afbeelding en prijs voor je in. Geef je lijstje een naam, kies een kleur, stel een datum in en je bent klaar. Gebruik het als verlanglijst voor verjaardagen of de feestdagen."
     },
     {
       "heading": "Deel op jouw voorwaarden",
@@ -37,7 +37,7 @@
     },
     {
       "heading": "Secret Santa, geregeld",
-      "body": "Maak een groep, nodig iedereen uit met één link en laat Wishlane de loting doen. Iedereen ziet het verlanglijstje van zijn of haar match, dus de cadeaus zitten altijd goed."
+      "body": "Maak een groep, nodig iedereen uit met één link en laat Wishlane de loting doen. Iedereen ziet het verlanglijstje van zijn of haar match, dus de cadeaus zitten altijd goed. De ideale Secret Santa app voor lootjes trekken kerst en Sinterklaas."
     },
     {
       "heading": "Ontdek wat anderen willen",

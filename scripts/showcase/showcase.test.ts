@@ -324,7 +324,7 @@ describe("play feature graphic", () => {
   it("keeps the wordmark and tagline clear of the edges Play may crop", () => {
     const svg = buildFeatureGraphicSvg(spec, "light", showcaseConfig.frames, cards);
     expect(svg).toContain(spec.wordmark);
-    expect(svg).toContain(spec.tagline);
+    expect(svg).toContain(spec.tagline.replaceAll("&", "&amp;"));
     // Every <text> starts at least 5% in from the left edge.
     const xs = [...svg.matchAll(/<text x="(\d+(?:\.\d+)?)"/gu)].map((m) => Number(m[1]));
     expect(xs.length).toBeGreaterThan(0);

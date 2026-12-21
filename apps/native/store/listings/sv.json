@@ -1,9 +1,9 @@
 {
   "bcp47": "sv",
-  "title": "Wishlane: önskelistor",
+  "title": "Önskelista - Wishlane",
   "appleName": "Wishlane: Presentlista",
   "subtitle": "Dra lott om hemlig tomte",
-  "shortDescription": "Dela önskelistor med vänner och dra lott om vem som blir hemlig tomte.",
+  "shortDescription": "Secret Santa app & önskelista: dela presentlista och dra hemlig tomte.",
   "promoText": "Klistra in en länk, skapa en snygg önskelista och dela den med vänner. De bokar det de köper – ingen får samma present två gånger.",
   "keywords": [
     "födelsedag",
@@ -26,7 +26,7 @@
   "sections": [
     {
       "heading": "En önskelista på sekunder",
-      "body": "Klistra in vilken produktlänk som helst så fyller Wishlane i titel, beskrivning, bild och pris åt dig. Namnge listan, välj en färg, ange ett datum – klart."
+      "body": "Klistra in vilken produktlänk som helst så fyller Wishlane i titel, beskrivning, bild och pris åt dig. Namnge listan, välj en färg, ange ett datum – klart. Perfekt som presentlista till födelsedagen eller önskelista till jul."
     },
     {
       "heading": "Dela på dina villkor",
@@ -38,7 +38,7 @@
     },
     {
       "heading": "Hemlig tomte, organiserad",
-      "body": "Skapa en grupp, bjud in alla med en enda länk och låt Wishlane sköta dragningen. Alla ser önskelistan för den de dragit, så presenterna träffar rätt."
+      "body": "Skapa en grupp, bjud in alla med en enda länk och låt Wishlane sköta dragningen. Alla ser önskelistan för den de dragit, så presenterna träffar rätt. Ingen separat Secret Santa app behövs."
     },
     {
       "heading": "Upptäck vad andra önskar sig",

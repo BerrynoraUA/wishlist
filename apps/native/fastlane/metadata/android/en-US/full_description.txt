@@ -3,7 +3,7 @@ Wishlane turns "so, what do you actually want?" into something everyone enjoys.
 Create beautiful wishlists, share them with the people who matter, and let them reserve gifts - so nobody buys the same thing twice.
 
 <b>Create a wishlist in seconds</b>
-Paste any product link and Wishlane fills in the title, description, image and price for you. Name your list, pick an accent colour, set an event date, and you're done. Use it as a birthday wish list, a gift registry for any occasion, or a running list of gift ideas.
+Paste any product link and Wishlane fills in the title, description, image and price for you. Name your list, pick an accent colour, set an event date, and you're done. Use it as a birthday or Christmas wishlist, a gift registry for any occasion, or a running wish list of gift ideas.
 
 <b>Share on your terms</b>
 Every wishlist is public, friends-only, or completely private. Send a link to anyone, or connect with friends by username - you'll see their lists, they'll see yours.
@@ -12,7 +12,7 @@ Every wishlist is public, friends-only, or completely private. Send a link to an
 Reserve an item on a friend's list and everyone else can see it's taken, so nobody buys the same present twice.
 
 <b>Secret Santa, organised</b>
-Create a group, invite everyone with a single link, and let Wishlane run the draw. Each person sees their match's wishlist, so the gifts actually land. No separate Secret Santa app needed.
+Create a gift exchange group, invite everyone with a single link, and let Wishlane run the Secret Santa draw. Each person sees their match's wishlist, so the gifts actually land. No separate Secret Santa app needed.
 
 <b>Discover what people want</b>
 Browse your friends' public wishlists, see upcoming birthdays and events with countdowns, and never show up empty-handed again.

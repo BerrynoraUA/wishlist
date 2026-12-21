@@ -1,22 +1,23 @@
 {
   "bcp47": "da",
   "title": "Wishlane: ønskelister",
-  "appleName": "Wishlane: Gaveliste",
-  "subtitle": "Træk lod om en hemmelig nisse",
+  "appleName": "Ønskeliste - Wishlane",
+  "subtitle": "Pakkeleg & gaveideer",
   "shortDescription": "Del ønskelister med venner, og træk lod om en hemmelig nisse.",
   "promoText": "Indsæt et link, lav en flot ønskeliste, og del den med vennerne. De reserverer det, de køber – så ingen får den samme gave to gange.",
   "keywords": [
+    "gaveliste",
+    "ønskeseddel",
+    "ønsker",
+    "gave",
+    "gaver",
+    "hemmelig",
+    "nisse",
+    "lodtrækning",
     "fødselsdag",
     "jul",
-    "udveksling",
     "familie",
-    "gruppe",
-    "helligdag",
-    "skaber",
-    "navn",
-    "organisator",
-    "planlægger",
-    "del"
+    "venner"
   ],
   "intro": [
     "Wishlane gør spørgsmålet »hvad ønsker du dig egentlig?« til noget, alle synes er sjovt.",

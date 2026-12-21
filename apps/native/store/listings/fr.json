@@ -1,23 +1,22 @@
 {
   "bcp47": "fr",
-  "title": "Wishlane : listes d'envies",
+  "title": "Liste de souhaits - Wishlane",
   "appleName": "Wishlane : Liste de cadeaux",
   "subtitle": "Tirage du Père Noël secret",
-  "shortDescription": "Partagez vos listes de souhaits et tirez au sort pour le Noël secret.",
+  "shortDescription": "Tirage du Père Noël secret et liste de souhaits cadeaux à partager entre amis.",
   "promoText": "Collez un lien, créez une belle liste d'envies et partagez-la. Vos proches réservent ce qu'ils achètent : personne ne reçoit deux fois le même cadeau.",
   "keywords": [
-    "secret",
     "santa",
     "souhaits",
     "idées",
     "anniversaire",
-    "noël",
     "échange",
     "famille",
     "groupe",
     "fête",
     "nom",
-    "organisateur"
+    "organisateur",
+    "cadeau"
   ],
   "intro": [
     "Wishlane transforme le « bon, tu veux quoi au juste ? » en un moment agréable.",
@@ -26,7 +25,7 @@
   "sections": [
     {
       "heading": "Une liste en quelques secondes",
-      "body": "Collez n'importe quel lien produit et Wishlane remplit le titre, la description, l'image et le prix. Nommez la liste, choisissez une couleur, ajoutez la date de l'événement, c'est prêt."
+      "body": "Collez n'importe quel lien produit et Wishlane remplit le titre, la description, l'image et le prix. Nommez la liste, choisissez une couleur, ajoutez la date de l'événement, c'est prêt. Utilisez-la comme liste de souhaits cadeaux pour un anniversaire ou Noël."
     },
     {
       "heading": "Partagez comme vous voulez",
@@ -38,7 +37,7 @@
     },
     {
       "heading": "Secret Santa, organisé",
-      "body": "Créez un groupe, invitez tout le monde avec un seul lien et laissez Wishlane faire le tirage. Chacun voit la liste d'envies de la personne tirée, alors les cadeaux font mouche."
+      "body": "Créez un groupe, invitez tout le monde avec un seul lien et laissez Wishlane faire le tirage. Chacun voit la liste d'envies de la personne tirée, alors les cadeaux font mouche. Parfait pour organiser un Père Noël secret entre amis ou en famille."
     },
     {
       "heading": "Découvrez les envies des autres",

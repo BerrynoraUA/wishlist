@@ -1,24 +1,23 @@
 {
   "bcp47": "en",
-  "title": "Wishlane: Wishlists & Gifts",
-  "appleName": "Wishlane: Wishlist Maker",
+  "title": "Wishlist & Gifts - Wishlane",
+  "appleName": "Wishlist Maker - Wishlane",
   "subtitle": "Secret Santa & Gift Tracker",
-  "shortDescription": "Create wishlists, share with friends, reserve gifts and draw Secret Santa.",
+  "shortDescription": "Secret Santa draw & wish list maker. Share gift lists and reserve presents.",
   "promoText": "Paste any link, build a beautiful wishlist, and share it with friends. They reserve what they're buying - so nobody gets the same present twice.",
   "keywords": [
+    "list",
+    "wish",
+    "registry",
+    "christmas",
     "exchange",
-    "draw",
     "generator",
     "birthday",
-    "christmas",
+    "ideas",
     "family",
     "group",
-    "holiday",
-    "name",
     "organizer",
-    "planner",
-    "share",
-    "ideas"
+    "planner"
   ],
   "intro": [
     "Wishlane turns \"so, what do you actually want?\" into something everyone enjoys.",
@@ -27,7 +26,7 @@
   "sections": [
     {
       "heading": "Create a wishlist in seconds",
-      "body": "Paste any product link and Wishlane fills in the title, description, image and price for you. Name your list, pick an accent colour, set an event date, and you're done. Use it as a birthday wish list, a gift registry for any occasion, or a running list of gift ideas."
+      "body": "Paste any product link and Wishlane fills in the title, description, image and price for you. Name your list, pick an accent colour, set an event date, and you're done. Use it as a birthday or Christmas wishlist, a gift registry for any occasion, or a running wish list of gift ideas."
     },
     {
       "heading": "Share on your terms",
@@ -39,7 +38,7 @@
     },
     {
       "heading": "Secret Santa, organised",
-      "body": "Create a group, invite everyone with a single link, and let Wishlane run the draw. Each person sees their match's wishlist, so the gifts actually land. No separate Secret Santa app needed."
+      "body": "Create a gift exchange group, invite everyone with a single link, and let Wishlane run the Secret Santa draw. Each person sees their match's wishlist, so the gifts actually land. No separate Secret Santa app needed."
     },
     {
       "heading": "Discover what people want",

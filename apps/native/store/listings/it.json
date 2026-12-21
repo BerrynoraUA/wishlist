@@ -1,14 +1,13 @@
 {
   "bcp47": "it",
-  "title": "Wishlane: liste dei desideri",
+  "title": "Lista dei desideri - Wishlane",
   "appleName": "Wishlane - Lista desideri",
   "subtitle": "Sorteggio Babbo Natale segreto",
-  "shortDescription": "Condividi liste dei desideri e sorteggia i nomi per il Babbo Natale segreto.",
+  "shortDescription": "Lista dei desideri, scambio di regali e sorteggio per Babbo Natale segreto.",
   "promoText": "Incolla un link, crea una bella lista dei desideri e condividila. Gli amici prenotano ciò che compreranno: nessuno riceve lo stesso regalo due volte.",
   "keywords": [
     "regali",
     "idee",
-    "regalo",
     "scambio",
     "estrazione",
     "compleanno",
@@ -25,7 +24,7 @@
   "sections": [
     {
       "heading": "Una lista in pochi secondi",
-      "body": "Incolla un link a un prodotto e Wishlane compila titolo, descrizione, immagine e prezzo per te. Dai un nome alla lista, scegli un colore, imposta la data dell'evento e hai finito."
+      "body": "Incolla un link a un prodotto e Wishlane compila titolo, descrizione, immagine e prezzo per te. Dai un nome alla lista, scegli un colore, imposta la data dell'evento e hai finito. Usala come lista dei desideri compleanno, Natale o qualsiasi occasione."
     },
     {
       "heading": "Condividi come vuoi tu",
@@ -37,7 +36,7 @@
     },
     {
       "heading": "Babbo Natale segreto, organizzato",
-      "body": "Crea un gruppo, invita tutti con un solo link e lascia che Wishlane faccia l'estrazione. Ognuno vede la lista di chi gli è stato assegnato, così i regali fanno centro."
+      "body": "Crea un gruppo, invita tutti con un solo link e lascia che Wishlane faccia l'estrazione. Ognuno vede la lista di chi gli è stato assegnato, così i regali fanno centro. L'app Secret Santa ideale per lo scambio di regali con amici e famiglia."
     },
     {
       "heading": "Scopri cosa desiderano gli altri",

@@ -1,1 +1,1 @@
-Del ønskelister med venner og trekk navn til hemmelig nisse.
+Secret Santa-app for hemmelig nisse: del ønskeliste og gaveliste med venner.

@@ -1,11 +1,22 @@
 {
   "bcp47": "vi",
   "title": "Wishlane: danh sách ước",
-  "appleName": "Wishlane: Danh sách quà",
-  "subtitle": "Bốc thăm Ông già Noel bí mật",
+  "appleName": "Secret Santa & Quà - Wishlane",
+  "subtitle": "Danh sách ước & tặng quà",
   "shortDescription": "Chia sẻ danh sách mong muốn và bốc thăm Ông già Noel bí mật.",
   "promoText": "Dán bất kỳ liên kết nào, tạo danh sách ước thật đẹp rồi chia sẻ với bạn bè. Họ giữ chỗ món sẽ mua: không ai nhận cùng một món quà hai lần.",
-  "keywords": ["điều ước", "sinh nhật", "giáng sinh", "trao đổi", "gia đình", "chia sẻ", "nhóm"],
+  "keywords": [
+    "wishlist",
+    "điều ước",
+    "bốc thăm",
+    "ông già noel",
+    "bí mật",
+    "trao đổi",
+    "sinh nhật",
+    "giáng sinh",
+    "bạn bè",
+    "gia đình"
+  ],
   "intro": [
     "Wishlane biến câu hỏi \"rốt cuộc bạn muốn gì?\" thành điều ai cũng thấy vui.",
     "Tạo những danh sách ước thật đẹp, chia sẻ với người quan trọng và để họ giữ chỗ món quà: không ai mua trùng."
