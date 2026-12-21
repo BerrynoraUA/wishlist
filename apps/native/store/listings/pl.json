@@ -1,9 +1,9 @@
 {
   "bcp47": "pl",
-  "title": "Wishlane: listy życzeń",
+  "title": "Lista życzeń - Wishlane",
   "appleName": "Lista życzeń - Wishlane",
   "subtitle": "Mikołajki i losowanie imion",
-  "shortDescription": "Udostępniaj listy życzeń i losuj imiona na mikołajki.",
+  "shortDescription": "Lista życzeń, mikołajki losowanie i Secret Santa. Dziel się listą prezentów.",
   "promoText": "Wklej dowolny link, stwórz piękną listę życzeń i udostępnij ją znajomym. Rezerwują to, co kupią – nikt nie dostanie dwa razy tego samego prezentu.",
   "keywords": [
     "prezenty",
@@ -26,7 +26,7 @@
   "sections": [
     {
       "heading": "Lista życzeń w kilka sekund",
-      "body": "Wklej dowolny link do produktu, a Wishlane sam uzupełni tytuł, opis, zdjęcie i cenę. Nazwij listę, wybierz kolor, ustaw datę wydarzenia i gotowe."
+      "body": "Wklej dowolny link do produktu, a Wishlane sam uzupełni tytuł, opis, zdjęcie i cenę. Nazwij listę, wybierz kolor, ustaw datę wydarzenia i gotowe. Świetna jako lista prezentów na urodziny, święta i każdą okazję."
     },
     {
       "heading": "Udostępniaj na swoich zasadach",
@@ -38,7 +38,7 @@
     },
     {
       "heading": "Mikołajki bez chaosu",
-      "body": "Stwórz grupę, zaproś wszystkich jednym linkiem i pozwól Wishlane przeprowadzić losowanie. Każdy widzi listę życzeń wylosowanej osoby, więc prezenty naprawdę trafiają."
+      "body": "Stwórz grupę, zaproś wszystkich jednym linkiem i pozwól Wishlane przeprowadzić losowanie. Każdy widzi listę życzeń wylosowanej osoby, więc prezenty naprawdę trafiają. Wygodna aplikacja Secret Santa na losowanie Secret Santa i wymiana prezentów."
     },
     {
       "heading": "Odkrywaj, czego pragną inni",

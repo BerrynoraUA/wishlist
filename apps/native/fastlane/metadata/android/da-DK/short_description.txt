@@ -1,1 +1,1 @@
-Del ønskelister med venner, og træk lod om en hemmelig nisse.
+Secret Santa app & ønskeliste: del gaveliste og træk lod med venner.

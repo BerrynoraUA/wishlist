@@ -1,1 +1,1 @@
-Udostępniaj listy życzeń i losuj imiona na mikołajki.
+Lista życzeń, mikołajki losowanie i Secret Santa. Dziel się listą prezentów.

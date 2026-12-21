@@ -1,18 +1,23 @@
 {
   "bcp47": "ms",
   "title": "Wishlane: senarai hajat",
-  "appleName": "Wishlane: Penjejak Hadiah",
-  "subtitle": "Cabutan nama Santa Rahsia",
+  "appleName": "Secret Santa - Wishlane",
+  "subtitle": "Senarai Hajat & Tukar Hadiah",
   "shortDescription": "Kongsi senarai hajat dengan rakan dan cabut nama untuk Santa Rahsia.",
   "promoText": "Tampal mana-mana pautan, cipta senarai hajat yang cantik dan kongsikannya. Rakan menempah apa yang akan dibeli: tiada siapa dapat hadiah sama dua kali.",
   "keywords": [
-    "senarai hajat",
-    "hari lahir",
+    "wishlist",
+    "hadiah",
+    "kado",
+    "undian",
+    "hari",
+    "lahir",
     "krismas",
-    "pertukaran",
     "keluarga",
-    "kumpulan",
-    "kongsi"
+    "kawan",
+    "kongsi",
+    "senarai",
+    "idea"
   ],
   "intro": [
     "Wishlane menukar soalan \"jadi, apa yang kamu nak sebenarnya?\" kepada sesuatu yang semua orang nikmati.",

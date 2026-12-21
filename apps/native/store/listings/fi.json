@@ -1,9 +1,9 @@
 {
   "bcp47": "fi",
-  "title": "Wishlane: toivelistat",
+  "title": "Toivelista - Wishlane",
   "appleName": "Wishlane: Lahjalista",
   "subtitle": "Salaisen joulupukin arvonta",
-  "shortDescription": "Jaa toivelistat ystäville ja arvo nimet salaiselle joulupukille.",
+  "shortDescription": "Secret Santa arvonta ja salainen joulupukki: jaa toivelista ja lahjalista.",
   "promoText": "Liitä mikä tahansa linkki, luo kaunis toivelista ja jaa se kavereille. He varaavat ostamansa lahjat – kukaan ei saa samaa lahjaa kahdesti.",
   "keywords": [
     "syntymäpäivä",
@@ -25,7 +25,7 @@
   "sections": [
     {
       "heading": "Toivelista sekunneissa",
-      "body": "Liitä mikä tahansa tuotelinkki, niin Wishlane täyttää otsikon, kuvauksen, kuvan ja hinnan puolestasi. Nimeä lista, valitse väri, aseta tapahtuman päivä – valmista tuli."
+      "body": "Liitä mikä tahansa tuotelinkki, niin Wishlane täyttää otsikon, kuvauksen, kuvan ja hinnan puolestasi. Nimeä lista, valitse väri, aseta tapahtuman päivä – valmista tuli. Toimii kätevästi syntymäpäivän tai joulun lahjalista-sovelluksena."
     },
     {
       "heading": "Jaa omilla ehdoillasi",
@@ -37,7 +37,7 @@
     },
     {
       "heading": "Salainen joulupukki järjestyksessä",
-      "body": "Luo ryhmä, kutsu kaikki yhdellä linkillä ja anna Wishlanen hoitaa arvonta. Jokainen näkee arpomansa henkilön toivelistan, joten lahjat osuvat oikeaan."
+      "body": "Luo ryhmä, kutsu kaikki yhdellä linkillä ja anna Wishlanen hoitaa arvonta. Jokainen näkee arpomansa henkilön toivelistan, joten lahjat osuvat oikeaan. Helppo Secret Santa arvonta ystävien ja perheen kesken."
     },
     {
       "heading": "Näe mitä muut toivovat",

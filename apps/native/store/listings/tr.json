@@ -1,9 +1,9 @@
 {
   "bcp47": "tr",
-  "title": "Wishlane: dilek listeleri",
+  "title": "İstek Listesi - Wishlane",
   "appleName": "Wishlane: Hediye Takibi",
   "subtitle": "Gizli Noel Baba Çekilişi",
-  "shortDescription": "Arkadaşlarınla istek listelerini paylaş, Gizli Noel Baba için isim çek.",
+  "shortDescription": "Hediye istek listesi paylaş ve Gizli Noel Baba (Secret Santa) çekilişi yap.",
   "promoText": "Herhangi bir bağlantıyı yapıştırın, şık bir dilek listesi oluşturun ve paylaşın. Arkadaşlarınız alacaklarını ayırır: kimse aynı hediyeyi iki kez almaz.",
   "keywords": [
     "doğum günü",
@@ -24,7 +24,7 @@
   "sections": [
     {
       "heading": "Saniyeler içinde dilek listesi",
-      "body": "Herhangi bir ürün bağlantısını yapıştırın; Wishlane başlığı, açıklamayı, görseli ve fiyatı sizin için doldursun. Listeye ad verin, bir renk seçin, etkinlik tarihini girin ve bitti."
+      "body": "Herhangi bir ürün bağlantısını yapıştırın; Wishlane başlığı, açıklamayı, görseli ve fiyatı sizin için doldursun. Listeye ad verin, bir renk seçin, etkinlik tarihini girin ve bitti. Doğum günü, hediye listesi veya yılbaşı dilek listesi olarak kullan."
     },
     {
       "heading": "Paylaşım kuralını siz koyun",
@@ -36,7 +36,7 @@
     },
     {
       "heading": "Gizli kardeş, düzenli",
-      "body": "Bir grup oluşturun, tek bağlantıyla herkesi davet edin ve çekilişi Wishlane yapsın. Herkes eşleştiği kişinin dilek listesini görür, böylece hediyeler tam isabet eder."
+      "body": "Bir grup oluşturun, tek bağlantıyla herkesi davet edin ve çekilişi Wishlane yapsın. Herkes eşleştiği kişinin dilek listesini görür, böylece hediyeler tam isabet eder. Arkadaşlarla Gizli Noel Baba ve Secret Santa çekilişi için ideal."
     },
     {
       "heading": "Kimin ne istediğini keşfedin",

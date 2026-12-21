@@ -1,23 +1,23 @@
 {
   "bcp47": "sv",
   "title": "Önskelista - Wishlane",
-  "appleName": "Wishlane: Presentlista",
+  "appleName": "Önskelista - Wishlane",
   "subtitle": "Dra lott om hemlig tomte",
   "shortDescription": "Secret Santa app & önskelista: dela presentlista och dra hemlig tomte.",
   "promoText": "Klistra in en länk, skapa en snygg önskelista och dela den med vänner. De bokar det de köper – ingen får samma present två gånger.",
   "keywords": [
+    "presentlista",
+    "present",
+    "presenter",
+    "secret",
+    "santa",
     "födelsedag",
     "jul",
     "utbyte",
     "familj",
     "grupp",
-    "helgdag",
-    "skapare",
-    "namn",
-    "organisatör",
-    "planerare",
     "dela",
-    "slumpmässig"
+    "tips"
   ],
   "intro": [
     "Wishlane gör frågan ”ja men vad vill du egentligen ha?” till något alla gillar.",

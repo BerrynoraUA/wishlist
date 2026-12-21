@@ -6,7 +6,7 @@ Create beautiful wishlists, share them with the people who matter, and let them 
 Paste any product link and Wishlane fills in the title, description, image and price for you. Name your list, pick an accent colour, set an event date, and you're done. Use it as a birthday or Christmas wishlist, a gift registry for any occasion, or a running wish list of gift ideas.
 
 <b>Share on your terms</b>
-Every wishlist is public, friends-only, or completely private. Send a link to anyone, or connect with friends by username - you'll see their lists, they'll see yours.
+Every list is public, friends-only, or completely private. Send a link to anyone, or connect with friends by username - you'll see their lists, they'll see yours.
 
 <b>No duplicate gifts</b>
 Reserve an item on a friend's list and everyone else can see it's taken, so nobody buys the same present twice.
@@ -15,10 +15,10 @@ Reserve an item on a friend's list and everyone else can see it's taken, so nobo
 Create a gift exchange group, invite everyone with a single link, and let Wishlane run the Secret Santa draw. Each person sees their match's wishlist, so the gifts actually land. No separate Secret Santa app needed.
 
 <b>Discover what people want</b>
-Browse your friends' public wishlists, see upcoming birthdays and events with countdowns, and never show up empty-handed again.
+Browse your friends' public gift lists, see upcoming birthdays and events with countdowns, and never show up empty-handed again.
 
 <b>Stay in the loop</b>
-Get notified when a friend adds a wishlist, sends you a request, or reserves something from yours.
+Get notified when a friend adds a new list, sends you a request, or reserves something from yours.
 
 <b>Wishlane Premium</b>
 Upgrade for unlimited lists and items, collaborator access on shared lists, and custom colours and priorities.

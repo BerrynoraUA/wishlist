@@ -1,1 +1,1 @@
-Arkadaşlarınla istek listelerini paylaş, Gizli Noel Baba için isim çek.
+Hediye istek listesi paylaş ve Gizli Noel Baba (Secret Santa) çekilişi yap.
