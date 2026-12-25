@@ -289,7 +289,8 @@ function Glint({
   children: React.ReactNode;
 }) {
   const offset = useDerivedValue(() => {
-    const from = SLIDER_THUMB + (GLINT_WIDTHS[0] - size) / 2;
+    // Behind the thumb, clear of the label, because the glint rests there between sweeps.
+    const from = SLIDER_THUMB - (GLINT_WIDTHS[0] + size) / 2;
     return (
       DIRECTION * interpolate(sweep.value, [0.15, 0.75], [from, from + trackWidth.value], "clamp")
     );
