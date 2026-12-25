@@ -14,6 +14,7 @@ import { SettingsSectionProvider } from "@/components/settings/settings-section"
 import { ProfileEditSheet } from "@/components/settings/sheets/profile-edit-sheet";
 import { SubscriptionSettings } from "@/components/settings/subscription-settings";
 import { useAuth } from "@/providers/auth-provider";
+import { useKeyboardReveal } from "@/hooks/use-keyboard-reveal";
 import { useKnownAccounts } from "@/hooks/use-known-accounts";
 import { useSettings, useProfile, useUpdateSettings } from "@/hooks/use-settings";
 import { WishlistAccent } from "@wishlist/backend/types/wishlist";
@@ -72,6 +73,7 @@ export default function ProfileScreen() {
   const isLoading = settingsLoading || profileLoading;
   const [isEditingProfile, setIsEditingProfile] = React.useState(false);
   const hero = useSettingsHero({ hasPhoto: Boolean(profile?.avatar_url) });
+  const keyboardReveal = useKeyboardReveal(hero);
   const androidTabBarInset =
     process.env.EXPO_OS === "android"
       ? NAV_TAB_BAR_HEIGHT / 2 -
@@ -140,7 +142,11 @@ export default function ProfileScreen() {
           />
         );
       case "personal-details":
-        return profile ? <PersonalDetailsSettings key={profile.id} profile={profile} /> : null;
+        return profile ? (
+          <View {...keyboardReveal.sectionProps}>
+            <PersonalDetailsSettings key={profile.id} profile={profile} />
+          </View>
+        ) : null;
       case "subscription":
         return <SubscriptionSettings />;
       case "notifications":
@@ -181,6 +187,7 @@ export default function ProfileScreen() {
           <GestureHandlerRootView style={{ flex: 1 }}>
             <GestureDetector gesture={hero.pullGesture}>
               <Animated.ScrollView
+                ref={keyboardReveal.scrollRef}
                 className="flex-1"
                 automaticallyAdjustKeyboardInsets
                 keyboardShouldPersistTaps="handled"
@@ -190,6 +197,7 @@ export default function ProfileScreen() {
                   <SettingsHeroTapArea hero={hero} onPress={() => setIsEditingProfile(true)} />
                 ) : null}
                 <Animated.View
+                  ref={keyboardReveal.contentRef}
                   pointerEvents="box-none"
                   style={[
                     {
