@@ -5,6 +5,7 @@ import {
   SecretSantaLaunchCard,
   SecretSantaPeopleSection,
   SecretSantaReceiverCard,
+  SecretSantaRevealCard,
 } from "@/components/secret-santa/secret-santa-detail-sections";
 import { SecretSantaCreateEditSheet } from "@/components/secret-santa/sheets/secret-santa-create-edit-sheet";
 import { SecretSantaInviteSheet } from "@/components/secret-santa/sheets/secret-santa-invite-sheet";
@@ -30,6 +31,7 @@ import {
   useRemoveSecretSantaParticipant,
   useSecretSantaDetails,
 } from "@/hooks/use-secret-santa";
+import { useSecretSantaRevealed } from "@/hooks/use-secret-santa-revealed";
 import { useCurrentUserId } from "@/hooks/use-user";
 import {
   MIN_PARTICIPANTS_TO_LAUNCH,
@@ -81,6 +83,7 @@ export default function SecretSantaDetailScreen() {
 
   const { contentWidth, contentStyle } = useContentLayout({ maxWidth: 900 });
   const data = detailsQuery.data;
+  const { revealed, markRevealed } = useSecretSantaRevealed(eventId, data);
   const isOwner = Boolean(currentUserId && data?.owner_id === currentUserId);
   const isStarted = Boolean(data?.is_started);
   const participants = data?.participants ?? [];
@@ -230,14 +233,27 @@ export default function SecretSantaDetailScreen() {
                 <View className="gap-5" style={contentStyle}>
                   {isStarted ? (
                     <>
-                      {data.my_receiver ? (
-                        <SecretSantaReceiverCard eventId={data.id} receiver={data.my_receiver} />
-                      ) : null}
-                      <SecretSantaGiftSuggestions
-                        receiverId={data.my_receiver?.id}
-                        budget={data.budget}
-                        currency={data.currency}
-                      />
+                      {data.my_receiver && !revealed ? (
+                        <SecretSantaRevealCard
+                          participants={participants}
+                          revealing={celebrating}
+                          onReveal={() => setCelebrating(true)}
+                        />
+                      ) : (
+                        <>
+                          {data.my_receiver ? (
+                            <SecretSantaReceiverCard
+                              eventId={data.id}
+                              receiver={data.my_receiver}
+                            />
+                          ) : null}
+                          <SecretSantaGiftSuggestions
+                            receiverId={data.my_receiver?.id}
+                            budget={data.budget}
+                            currency={data.currency}
+                          />
+                        </>
+                      )}
                       <SecretSantaPeopleSection
                         title={t("Participants")}
                         emptyText={t("No participants have accepted yet.")}
@@ -324,9 +340,11 @@ export default function SecretSantaDetailScreen() {
             }}
             onLaunched={() => setCelebrating(true)}
           />
-          {celebrating ? (
+          {celebrating && data.my_receiver ? (
             <SecretSantaLaunchCelebration
+              participants={participants}
               receiver={data.my_receiver}
+              onReveal={markRevealed}
               onClose={() => setCelebrating(false)}
             />
           ) : null}

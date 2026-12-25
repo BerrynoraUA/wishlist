@@ -10,7 +10,6 @@ import {
   useRegisterPushNotifications,
 } from "@/hooks/use-notifications";
 import { NotificationPermissionSheet } from "@/components/notifications/notification-permission-sheet";
-import { SecretSantaLaunchWatcher } from "@/components/secret-santa/secret-santa-launch-watcher";
 import { ToastHost } from "@/components/ui/toast";
 import { AppBlurTarget } from "@/components/ui/app-blur-target";
 import { useEnsureDefaultAvatar, useSettings, useUpdateSettings } from "@/hooks/use-settings";
@@ -331,12 +330,7 @@ function NotificationPushBootstrap() {
   if (SHOWCASE_ENABLED) return null;
   if (!user?.id) return null;
 
-  return (
-    <>
-      <NotificationPermissionSheet userId={user.id} />
-      {appReady ? <SecretSantaLaunchWatcher userId={user.id} /> : null}
-    </>
-  );
+  return <NotificationPermissionSheet userId={user.id} />;
 }
 
 function AuthenticatedThemeGate({ children }: { children: ReactNode }) {

@@ -4,7 +4,7 @@ import { useGT } from "gt-next";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { SecretSantaPageShell } from "@/app/secret-santa/components/secret-santa-page-shell/SecretSantaPageShell";
 import { SecretSantaDetailHero } from "@/app/secret-santa/components/detail/secret-santa-detail-hero/SecretSantaDetailHero";
@@ -12,6 +12,8 @@ import { SecretSantaLaunchCard } from "@/app/secret-santa/components/detail/secr
 import { LaunchSecretSantaModal } from "@/app/secret-santa/components/detail/launch-secret-santa-modal/LaunchSecretSantaModal";
 import { SecretSantaPeopleSection } from "@/app/secret-santa/components/detail/secret-santa-people-section/SecretSantaPeopleSection";
 import { SecretSantaReceiverCard } from "@/app/secret-santa/components/detail/secret-santa-receiver-card/SecretSantaReceiverCard";
+import { SecretSantaRevealCard } from "@/app/secret-santa/components/detail/secret-santa-reveal-card/SecretSantaRevealCard";
+import { SecretSantaRevealOverlay } from "@/app/secret-santa/components/detail/secret-santa-reveal-overlay/SecretSantaRevealOverlay";
 import { SecretSantaGiftSuggestions } from "@/app/secret-santa/components/detail/secret-santa-gift-suggestions/SecretSantaGiftSuggestions";
 import { EditSecretSantaModal } from "@/app/secret-santa/components/edit-secret-santa-modal/EditSecretSantaModal";
 import { DeleteConfirmModal } from "@/components/ui/DeleteConfirmModal/DeleteConfirmModal";
@@ -20,6 +22,7 @@ import {
   useLeaveSecretSantaEvent,
   useRemoveSecretSantaInvite,
   useRemoveSecretSantaParticipant,
+  useRevealSecretSantaMatch,
 } from "@/hooks/use-secret-santa";
 import { getAccentFromId } from "@/app/secret-santa/helpers";
 import { useSecretSantaDetailPage } from "@/app/secret-santa/hooks/use-secret-santa-detail-page";
@@ -59,6 +62,9 @@ export default function SecretSantaDetailPage() {
   const deleteEvent = useDeleteSecretSantaEvent();
   const leaveEvent = useLeaveSecretSantaEvent();
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const revealMatch = useRevealSecretSantaMatch(eventId);
+  const matchRef = useRef<HTMLElement>(null);
+  const [revealing, setRevealing] = useState(false);
 
   if (isLoading) {
     return null;
@@ -119,13 +125,22 @@ export default function SecretSantaDetailPage() {
         />
 
         <div className={styles.layout}>
-          {isStarted ? (
+          {isStarted && data.my_receiver && !data.match_revealed ? (
+            <div className={styles.startedLayout}>
+              <SecretSantaRevealCard
+                participants={participants}
+                revealing={revealing}
+                onReveal={() => setRevealing(true)}
+              />
+              {participantsSection}
+            </div>
+          ) : isStarted ? (
             <div className={styles.startedLayout}>
               <div className={styles.startedTopRow}>
                 <div className={styles.startedMainColumn}>{participantsSection}</div>
 
                 {data.my_receiver && (
-                  <aside className={styles.startedSidebar}>
+                  <aside ref={matchRef} tabIndex={-1} className={styles.startedSidebar}>
                     <SecretSantaReceiverCard receiver={data.my_receiver} />
                   </aside>
                 )}
@@ -179,9 +194,23 @@ export default function SecretSantaDetailPage() {
         <LaunchSecretSantaModal
           open={launchOpen}
           onClose={() => setLaunchOpen(false)}
+          onLaunched={() => setRevealing(true)}
           eventId={eventId}
           participants={participants}
         />
+
+        {revealing && isStarted && data.my_receiver ? (
+          <SecretSantaRevealOverlay
+            participants={participants}
+            receiver={data.my_receiver}
+            onReveal={() => revealMatch.mutate()}
+            onClose={() => {
+              setRevealing(false);
+              // The button that opened the draw is gone, so keyboard focus moves to the match.
+              matchRef.current?.focus({ preventScroll: true });
+            }}
+          />
+        ) : null}
 
         <EditSecretSantaModal open={editOpen} onClose={() => setEditOpen(false)} event={data} />
 

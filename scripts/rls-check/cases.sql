@@ -300,6 +300,20 @@ select pg_temp.run('flow', 'C3 owner reads participants and launches the draw', 
 select pg_temp.run('flow', 'C3 participant sees own assignment', 'B',
   array['select public.get_secret_santa_details({SS_DONE}) -> ''my_receiver'' ->> ''id'''],
   'select {result} = {F}::text');
+select pg_temp.run('flow', 'C3 match stays covered until its participant reveals it', 'B',
+  array['select public.get_secret_santa_details({SS_DONE}) ->> ''match_revealed'''],
+  'select {result} = ''false''');
+select pg_temp.run('flow', 'C3 participant reveals only their own match', 'B',
+  array['select public.reveal_secret_santa_match({SS_DONE})',
+        'select public.get_secret_santa_details({SS_DONE}) ->> ''match_revealed'''],
+  'select {result} = ''true'' and (select count(*) from public.secret_santa_participants where revealed_at is not null) = 1');
+select pg_temp.run('flow', 'C3 revealing before the draw does not uncover the later match', 'B',
+  array['select public.reveal_secret_santa_match({SS_OPEN})',
+        'select public.get_secret_santa_details({SS_OPEN}) ->> ''match_revealed'''],
+  'select {result} = ''false''');
+select pg_temp.run('exploit', 'C3 anon calls the reveal', 'ANON',
+  array['select public.reveal_secret_santa_match({SS_DONE})'],
+  'select {result} is not null');
 select pg_temp.run('flow', 'C3 participant sees the member list', 'B',
   array['select jsonb_array_length(public.get_secret_santa_details({SS_DONE}) -> ''participants'')'],
   'select {result}::int = 3');

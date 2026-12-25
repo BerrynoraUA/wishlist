@@ -16,9 +16,11 @@ import {
   listSecretSantaEvents,
   removeSecretSantaInvite,
   removeSecretSantaParticipant,
+  revealSecretSantaMatch,
 } from "@/api/secret-santa";
 import { notificationKeys } from "@/hooks/use-notifications";
 import { settingsKeys } from "@/hooks/use-settings";
+import { debugError } from "@/lib/debug-log";
 import { normalizeSearchQuery } from "@/lib/wishlists";
 import { useAuth } from "@/providers/auth-provider";
 import type {
@@ -27,6 +29,7 @@ import type {
   ListSecretSantaEventsParams,
   UpdateSecretSantaEventInput,
 } from "@wishlist/backend/types/secret-santa";
+import { useIsFocused } from "expo-router";
 import {
   infiniteQueryOptions,
   queryOptions,
@@ -98,10 +101,16 @@ export function secretSantaDetailsQueryOptions(authUserId: string | undefined, e
 
 export function useSecretSantaDetails(eventId?: string) {
   const { user } = useAuth();
+  const focused = useIsFocused();
 
   return useQuery({
     ...secretSantaDetailsQueryOptions(user?.id, eventId ?? ""),
     enabled: Boolean(user?.id && eventId),
+    // The organizer can draw at any moment: a push must not open onto a cached undrawn event,
+    // and an event left open has to notice.
+    refetchOnMount: "always",
+    refetchInterval: (query) =>
+      focused && query.state.data?.is_started === false ? 10_000 : false,
   });
 }
 
@@ -293,6 +302,24 @@ export function useLaunchSecretSanta() {
       await queryClient.invalidateQueries({ queryKey: secretSantaKeys.all });
     },
     onError: hapticError,
+  });
+}
+
+/** Saves a reveal already remembered on this device to the account. */
+export function useRevealSecretSantaMatch() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  return useMutation({
+    meta: { offline: "wait" },
+    mutationFn: (eventId: string) => revealSecretSantaMatch(eventId),
+    onSuccess: (_data, eventId) =>
+      queryClient.setQueryData<SecretSantaDetails>(
+        secretSantaKeys.detail(user?.id, eventId),
+        (details) => details && { ...details, match_revealed: true },
+      ),
+    // The device still remembers, and opening the event again retries.
+    onError: (error) => debugError("Failed to save the Secret Santa reveal", error),
   });
 }
 
