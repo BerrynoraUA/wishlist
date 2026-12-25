@@ -47,14 +47,13 @@ export function ItemRibbon({
 }) {
   const { theme } = useUniwind();
   const [phase] = React.useState(phaseProp);
-  /** How much of the ribbon is stuck down, from the top-right corner. */
-  const stuck = useSharedValue(phase === "enter" ? 0 : 1);
+  const stuckFraction = useSharedValue(phase === "enter" ? 0 : 1);
   const glint = useSharedValue(0);
   const handleExited = React.useEffectEvent(() => onExited?.());
 
   React.useEffect(() => {
     if (phase === "enter") {
-      stuck.value = withSequence(
+      stuckFraction.value = withSequence(
         withTiming(0.2, { duration: TACK_MS, easing: Easing.out(Easing.cubic) }),
         withTiming(1, { duration: UNROLL_MS, easing: Easing.bezier(0.5, 0, 0.35, 1) }),
       );
@@ -63,26 +62,27 @@ export function ItemRibbon({
         withTiming(1, { duration: GLINT_MS, easing: Easing.inOut(Easing.quad) }),
       );
     } else if (phase === "exit") {
-      stuck.value = withTiming(0, { duration: PEEL_MS, easing: Easing.bezier(0.5, 0, 0.2, 1) });
+      stuckFraction.value = withTiming(0, {
+        duration: PEEL_MS,
+        easing: Easing.bezier(0.5, 0, 0.2, 1),
+      });
       const timeout = setTimeout(handleExited, PEEL_MS);
       return () => clearTimeout(timeout);
     }
-  }, [glint, phase, stuck]);
+  }, [glint, phase, stuckFraction]);
 
-  // The clip slides in while its content slides back, so the ribbon is uncovered in place.
   const clipStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: `${(1 - stuck.value) * 100}%` }],
+    transform: [{ translateX: `${(1 - stuckFraction.value) * 100}%` }],
   }));
   const contentStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: `${(stuck.value - 1) * 100}%` }],
+    transform: [{ translateX: `${(stuckFraction.value - 1) * 100}%` }],
   }));
   const rollTrackStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: `${(0.5 - stuck.value) * 100}%` }],
+    transform: [{ translateX: `${(0.5 - stuckFraction.value) * 100}%` }],
   }));
-  // The roll gets thinner as the ribbon runs out.
   const rollStyle = useAnimatedStyle(() => ({
-    opacity: stuck.value === 1 ? 0 : 1,
-    transform: [{ scaleX: interpolate(stuck.value, [0, 1], [1, 0.4]) }],
+    opacity: stuckFraction.value === 1 ? 0 : 1,
+    transform: [{ scaleX: interpolate(stuckFraction.value, [0, 1], [1, 0.4]) }],
   }));
   const glintStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: `${(0.5 - glint.value) * 120}%` }],
@@ -90,7 +90,7 @@ export function ItemRibbon({
 
   const height = isDetail ? 44 : 28;
   // Dark themes use light accents, except the default pink.
-  const isLightColor = getThemeMode(theme) === "dark" && (purchased || theme !== "dark");
+  const needsDarkShade = getThemeMode(theme) === "dark" && (purchased || theme !== "dark");
   const colorClassName = purchased ? "bg-success" : "bg-brand";
 
   return (
@@ -101,7 +101,6 @@ export function ItemRibbon({
       importantForAccessibility="no-hide-descendants"
       className="absolute inset-0 items-center justify-center overflow-hidden"
     >
-      {/* The image is square, so 45° runs exactly corner to corner. */}
       <View
         className="w-[150%] justify-center"
         style={{ height: height + 24, transform: [{ rotate: "-45deg" }] }}
@@ -112,10 +111,9 @@ export function ItemRibbon({
               <View className={cn("absolute inset-0 opacity-80", colorClassName)} />
               {/* Keeps the white label at WCAG AA on every accent, over any photo. */}
               <View
-                className={cn("absolute inset-0", isLightColor ? "bg-black/45" : "bg-black/20")}
+                className={cn("absolute inset-0", needsDarkShade ? "bg-black/45" : "bg-black/20")}
               />
               <View className="absolute inset-0 bg-linear-to-b from-white/12 via-white/0 to-black/12" />
-              {/* Woven edges. */}
               <View className="absolute inset-x-0 top-[3px] h-hairline bg-white/30" />
               <View className="absolute inset-x-0 bottom-[3px] h-hairline bg-white/30" />
               {phase === "enter" ? (
