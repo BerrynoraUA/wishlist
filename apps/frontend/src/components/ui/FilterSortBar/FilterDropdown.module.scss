@@ -152,6 +152,10 @@
 .check {
   color: var(--color-brand);
   flex-shrink: 0;
+
+  svg {
+    display: block;
+  }
 }
 
 @keyframes dropdownIn {
