@@ -375,7 +375,7 @@ export function SecretSantaLaunchCelebration({
     const revealAt = reduceMotion ? 0 : POP_AT;
     const interactiveAt = reduceMotion ? 0 : BUTTON_AT;
     const timers = [
-      setTimeout(hapticImpact, SPIN_MS + SETTLE_MS),
+      reduceMotion ? undefined : setTimeout(hapticImpact, SPIN_MS + SETTLE_MS),
       setTimeout(() => {
         hapticSuccess();
         onReveal();
