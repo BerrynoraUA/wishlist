@@ -27,6 +27,9 @@ export const PREFERENCE_KEYS = {
   userGuideCompleted: (userId: string) => `preferences.userGuideCompleted.${userId}`,
   /** Per-user JSON list of Secret Santa event ids whose draw celebration already played. */
   secretSantaCelebrated: (userId: string) => `preferences.secretSantaCelebrated.${userId}`,
+  /** Which design an item was last wrapped or boxed with, so undoing can play it back. */
+  giftDesign: (packaging: string, itemId: string) =>
+    `preferences.giftDesign.${packaging}.${itemId}`,
 } as const;
 
 /**
