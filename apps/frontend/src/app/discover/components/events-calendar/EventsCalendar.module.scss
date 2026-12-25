@@ -403,5 +403,10 @@
 
   &:hover {
     background: rgba(255, 255, 255, 0.1);
+    color: var(--color-text);
   }
+}
+
+:global([data-theme="dark"]) .dayNumberToday {
+  color: #fff5fa;
 }
