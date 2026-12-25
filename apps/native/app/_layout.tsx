@@ -33,6 +33,7 @@ import {
   readBootThemeSettings,
   writeBootThemeSettings,
 } from "@/lib/boot-cache";
+import { AgeGate } from "@/components/age-gate/age-gate";
 import { AnimatedSplash, MarkAppReady, useAppReady } from "@/components/splash/animated-splash";
 import { ShowcaseCaptureCoordinator } from "@/components/showcase/showcase-capture-coordinator";
 import { SHOWCASE_ENABLED } from "@/lib/showcase/showcase-control";
@@ -115,57 +116,59 @@ export default function RootLayout() {
     // holds the intent until `CreateMenuHost` mounts and consumes it.
     <ShareIntentProvider>
       <AnimatedSplash>
-        <PostHogProvider
-          apiKey={posthogEnabled ? posthogApiKey : "__POSTHOG_DISABLED__"}
-          options={{
-            host: posthogHost,
-            disabled: !posthogEnabled,
-            // Batch harder than the defaults: analytics should not be sending requests
-            // while the app is still starting up and competing for the network.
-            flushAt: 20,
-            flushInterval: 30_000,
-            preloadFeatureFlags: false,
-          }}
-          autocapture={{ captureScreens: false }}
-        >
-          <GTProvider>
-            <IntlLocaleGate />
-            <RtlDirectionGate />
-            <PersistQueryClientProvider
-              client={queryClient}
-              persistOptions={{
-                persister: queryCachePersister,
-                maxAge: Infinity,
-                buster: QUERY_CACHE_BUSTER,
-                dehydrateOptions: {
-                  shouldDehydrateQuery: shouldPersistQuery,
-                  shouldDehydrateMutation: shouldPersistMutation,
-                },
-              }}
-              // Replays writes queued offline in an earlier session; a no-op while offline,
-              // in which case they run on reconnect.
-              onSuccess={() => queryClient.resumePausedMutations()}
-            >
-              <AppStateLifecycle />
-              <AuthProvider>
-                <SubscriptionProvider>
-                  <PostHogScreenTracker />
-                  <ThemeProvider value={navigationTheme}>
-                    <SafeAreaProvider>
-                      <ReanimatedTrueSheetProvider>
-                        <StatusBar style={themeMode === "dark" ? "light" : "dark"} />
-                        <AppBlurTarget>
-                          <AuthGate />
-                          <ShowcaseCaptureCoordinator />
-                        </AppBlurTarget>
-                      </ReanimatedTrueSheetProvider>
-                    </SafeAreaProvider>
-                  </ThemeProvider>
-                </SubscriptionProvider>
-              </AuthProvider>
-            </PersistQueryClientProvider>
-          </GTProvider>
-        </PostHogProvider>
+        <AgeGate>
+          <PostHogProvider
+            apiKey={posthogEnabled ? posthogApiKey : "__POSTHOG_DISABLED__"}
+            options={{
+              host: posthogHost,
+              disabled: !posthogEnabled,
+              // Batch harder than the defaults: analytics should not be sending requests
+              // while the app is still starting up and competing for the network.
+              flushAt: 20,
+              flushInterval: 30_000,
+              preloadFeatureFlags: false,
+            }}
+            autocapture={{ captureScreens: false }}
+          >
+            <GTProvider>
+              <IntlLocaleGate />
+              <RtlDirectionGate />
+              <PersistQueryClientProvider
+                client={queryClient}
+                persistOptions={{
+                  persister: queryCachePersister,
+                  maxAge: Infinity,
+                  buster: QUERY_CACHE_BUSTER,
+                  dehydrateOptions: {
+                    shouldDehydrateQuery: shouldPersistQuery,
+                    shouldDehydrateMutation: shouldPersistMutation,
+                  },
+                }}
+                // Replays writes queued offline in an earlier session; a no-op while offline,
+                // in which case they run on reconnect.
+                onSuccess={() => queryClient.resumePausedMutations()}
+              >
+                <AppStateLifecycle />
+                <AuthProvider>
+                  <SubscriptionProvider>
+                    <PostHogScreenTracker />
+                    <ThemeProvider value={navigationTheme}>
+                      <SafeAreaProvider>
+                        <ReanimatedTrueSheetProvider>
+                          <StatusBar style={themeMode === "dark" ? "light" : "dark"} />
+                          <AppBlurTarget>
+                            <AuthGate />
+                            <ShowcaseCaptureCoordinator />
+                          </AppBlurTarget>
+                        </ReanimatedTrueSheetProvider>
+                      </SafeAreaProvider>
+                    </ThemeProvider>
+                  </SubscriptionProvider>
+                </AuthProvider>
+              </PersistQueryClientProvider>
+            </GTProvider>
+          </PostHogProvider>
+        </AgeGate>
       </AnimatedSplash>
     </ShareIntentProvider>
   );

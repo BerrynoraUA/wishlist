@@ -60,6 +60,9 @@
       "bundleIdentifier": "com.berrynora.wishlane",
       "appleTeamId": "U538D62BBJ",
       "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.developer.declared-age-range": true
+      },
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
         "ITSAppUsesNonExemptEncryption": false

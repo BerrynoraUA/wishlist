@@ -72,6 +72,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "expo": "~57.0.32",
+    "expo-age-range": "~57.0.5",
     "expo-apple-authentication": "~57.0.2",
     "expo-application": "~57.0.3",
     "expo-blur": "~57.0.3",
