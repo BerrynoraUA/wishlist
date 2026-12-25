@@ -397,3 +397,11 @@
     color: rgba(209, 213, 219, 0.72);
   }
 }
+
+:global([data-theme="dark"]) .exportButton {
+  background: rgba(255, 255, 255, 0.06);
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
