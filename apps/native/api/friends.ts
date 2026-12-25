@@ -231,7 +231,6 @@ export async function getProfilesByIds(userIds: string[]): Promise<PublicProfile
   return (data ?? []) as PublicProfile[];
 }
 
-/** Null unless they are a friend: the RPC shares these details with friends only. */
 export async function getFriendProfile(
   userId: string,
 ): Promise<Pick<UserProfile, "height" | "shoe_size"> | null> {

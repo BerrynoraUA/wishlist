@@ -1,9 +1,8 @@
--- Half shoe sizes such as 42.5 were rejected by the bigint columns.
 alter table public.profiles
   alter column height type numeric,
   alter column shoe_size type numeric;
 
--- A function's return type cannot be replaced in place. Only height and shoe_size change.
+-- A function's return type cannot be replaced in place.
 drop function public.get_profile_details(uuid);
 
 create function public.get_profile_details(p_user_id uuid default auth.uid())

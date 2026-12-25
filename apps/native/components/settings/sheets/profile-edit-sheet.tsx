@@ -34,7 +34,6 @@ type ProfileFormValues = {
   nickname: string;
 };
 
-/** Mounted only while open, so every visit starts from the saved profile. */
 export function ProfileEditSheet({
   profile,
   onClose,
@@ -228,7 +227,6 @@ export function ProfileEditSheet({
   const isSaving = updateProfile.isPending || avatarUpload.isUploading;
 
   function handleDidDismiss() {
-    // A photo uploads as soon as it is picked, so leaving without saving has to drop it.
     if (!savedRef.current) avatarUpload.onClear();
     onClose();
   }

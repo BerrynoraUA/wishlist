@@ -49,18 +49,13 @@ const HERO_BOTTOM_GAP = 24;
 const DOCKED_NAME_TOP_GAP = 5;
 const DOCKED_NAME_SCALE = 17 / 28;
 const DOCKED_NAME_HEIGHT = NAME_HEIGHT * DOCKED_NAME_SCALE;
-/** Ends at the first card, which rests as far under the docked name as under the nickname. */
 const DOCKED_BAR_HEIGHT = DOCKED_NAME_TOP_GAP + DOCKED_NAME_HEIGHT + HERO_BOTTOM_GAP;
-/**
- * The room the nickname and the larger name leave behind, scrolled away while docking. Whole
- * points, or the snap rests a fraction short and a speck of the avatar shows in screenshots.
- */
-const DOCK_COLLAPSE = Math.round(NAME_HEIGHT + NICKNAME_HEIGHT - DOCKED_NAME_HEIGHT);
+/** The list can come to rest a fraction of a point short of fully docked. */
+const MELTED = 0.99;
+const DOCK_COLLAPSE = NAME_HEIGHT + NICKNAME_HEIGHT - DOCKED_NAME_HEIGHT;
 
-/** How far up the full-width photo the name sits, over its faded lower edge. */
 const PHOTO_NAME_OVERLAP = 64;
-/** On anything wider, such as a tablet, a full-width square photo would fill the screen. */
-const PHOTO_MAX_ASPECT = 0.6;
+const PHOTO_MAX_HEIGHT_RATIO = 0.6;
 
 const PULL_TO_EXPAND = 56;
 const SCROLL_TO_COLLAPSE = 12;
@@ -69,16 +64,12 @@ const EXPAND_SPRING = { duration: 450, dampingRatio: 0.9 };
 type HeroLayout = {
   topInset: number;
   windowWidth: number;
-  /** The photo is drawn once at this size and scaled down, so it never relayouts. */
   photoSize: number;
   avatar: Circle;
-  /** Null without a Dynamic Island, or with Reduce Motion: the avatar fades out instead. */
   island: Island | null;
   nameTop: number;
-  /** Scroll distance over which the avatar melts and the name docks. */
   dockDistance: number;
   height: number;
-  /** How much further down everything under the photo sits while it is expanded. */
   expandShift: number;
 };
 
@@ -89,7 +80,7 @@ function useHeroLayout(): HeroLayout {
   const reduceMotion = useReducedMotion();
 
   return React.useMemo(() => {
-    const photoSize = Math.min(width, height * PHOTO_MAX_ASPECT);
+    const photoSize = Math.min(width, height * PHOTO_MAX_HEIGHT_RATIO);
     const nameTop = top + AVATAR_TOP_GAP + AVATAR_SIZE + NAME_TOP_GAP;
 
     return {
@@ -110,7 +101,6 @@ function useHeroLayout(): HeroLayout {
   }, [height, horizontal.left, horizontal.right, reduceMotion, top, width]);
 }
 
-/** Scroll and expansion state shared by the hero layer and the scroll view under it. */
 export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
   const layout = useHeroLayout();
   const canExpand = hasPhoto && layout.photoSize === layout.windowWidth;
@@ -155,7 +145,7 @@ export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
   );
 
   // Android never scrolls past the top, so `onScroll` cannot see the pull there.
-  const pullStart = useSharedValue<number | null>(null);
+  const translationAtTop = useSharedValue<number | null>(null);
   const pullGesture = React.useMemo(
     () =>
       Gesture.Simultaneous(
@@ -165,20 +155,19 @@ export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
           .activeOffsetY(10)
           .failOffsetX([-20, 20])
           .onBegin(() => {
-            pullStart.set(null);
+            translationAtTop.set(null);
           })
           .onUpdate(({ translationY }) => {
-            // Counted from where the list reached its top, not from where the finger landed.
             if (scrollY.get() > 0 || expandTarget.get() === 1) {
-              pullStart.set(null);
+              translationAtTop.set(null);
               return;
             }
-            const start = pullStart.get();
-            if (start === null) pullStart.set(translationY);
+            const start = translationAtTop.get();
+            if (start === null) translationAtTop.set(translationY);
             else if (translationY - start > PULL_TO_EXPAND) setExpansion(true);
           }),
       ),
-    [canExpand, expandTarget, pullStart, scrollY, setExpansion],
+    [canExpand, expandTarget, translationAtTop, scrollY, setExpansion],
   );
 
   const contentStyle = useAnimatedStyle(() => ({
@@ -195,7 +184,6 @@ export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
     scrollProps: {
       onScroll,
       scrollEventThrottle: 16,
-      // Never rests on a half-melted avatar; past the docked name it scrolls freely.
       snapToOffsets: [0, layout.dockDistance],
       snapToEnd: false,
     },
@@ -204,7 +192,6 @@ export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
 
 type SettingsHeroState = ReturnType<typeof useSettingsHero>;
 
-/** The tappable area behind the hero, inside the scroll view so drags on it still scroll. */
 export function SettingsHeroTapArea({
   hero,
   onPress,
@@ -225,10 +212,6 @@ export function SettingsHeroTapArea({
   );
 }
 
-/**
- * The profile header drawn over the settings list. Scrolling up melts the avatar into the
- * Dynamic Island and docks the name under it; pulling down opens it into a full-width photo.
- */
 export function SettingsHero({
   hero,
   avatarUrl,
@@ -263,7 +246,6 @@ export function SettingsHero({
   }));
 
   const badgeStyle = useAnimatedStyle(() => ({
-    // Gone before the avatar starts to melt or open up.
     opacity:
       interpolate(progress.get(), [0, 0.08], [1, 0], Extrapolation.CLAMP) *
       interpolate(expansion.get(), [0, 0.15], [1, 0], Extrapolation.CLAMP),
@@ -416,9 +398,8 @@ function HeroPhoto({
     const radius = interpolate(e, [0, 1], [circleSize / 2, 0], Extrapolation.CLAMP);
 
     return {
-      // Inside the island it is black on black; without one it fades away on the way up.
       opacity: island
-        ? progress.get() < 1
+        ? progress.get() < MELTED
           ? 1
           : 0
         : interpolate(progress.get(), [0.35, 0.8], [1, 0], Extrapolation.CLAMP),
@@ -488,7 +469,6 @@ function HeroPhoto({
   );
 }
 
-/** Eased, since a straight fade shows a visible edge where it starts. */
 const PHOTO_FADE_STOPS = [
   { offset: 0, opacity: 0 },
   { offset: 0.14, opacity: 0.07 },
@@ -499,7 +479,6 @@ const PHOTO_FADE_STOPS = [
   { offset: 0.84, opacity: 1 },
 ];
 
-/** Melts the bottom of the photo into the page, behind the name. */
 function PhotoFade() {
   const background = useCSSVariable("--color-bg");
   const color = typeof background === "string" ? background : undefined;

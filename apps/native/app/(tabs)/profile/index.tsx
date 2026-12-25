@@ -195,7 +195,6 @@ export default function ProfileScreen() {
                     {
                       paddingLeft: horizontal.left + 16,
                       paddingRight: horizontal.right + 16,
-                      // With every section closed there is still room to melt the avatar away.
                       minHeight: windowHeight + hero.layout.dockDistance,
                       paddingTop: hero.layout.height,
                       paddingBottom: contentBottomPadding,

@@ -26,7 +26,6 @@ describe("getIsland", () => {
 });
 
 describe("meltPath", () => {
-  // iPhone 16, iPhone 18 Pro, iPhone Air.
   it.each([59, 62, 68])("stays drawable for the whole melt under a %ipt inset", (topInset) => {
     const island = getIsland({ windowWidth: 402, topInset })!;
     const rest = { x: 201, y: topInset + 54, radius: 50 };
@@ -34,7 +33,6 @@ describe("meltPath", () => {
       meltPath(island, meltAvatar(step / 200, rest, island.centerY)),
     );
 
-    // One unbroken stretch of liquid between rest and docked, with no invalid coordinates.
     const first = paths.findIndex((path) => path !== null);
     const end = paths.indexOf(null, first);
     expect(first).toBeGreaterThan(0);

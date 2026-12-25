@@ -21,7 +21,6 @@ type PersonalDetailsFormValues = {
   bio: string;
 };
 
-/** The photo, name and nickname are edited from the header instead, in `ProfileEditSheet`. */
 export function PersonalDetailsSettings({
   profile: { height, shoe_size: shoeSize, bio },
 }: {
@@ -35,7 +34,6 @@ export function PersonalDetailsSettings({
   });
   const bioLength = useWatch({ control, name: "bio" }).length;
 
-  // Keyed on these fields alone, so saving a new name or photo keeps unsaved edits here.
   React.useEffect(() => {
     reset(toFormValues({ height, shoeSize, bio }));
   }, [height, shoeSize, bio, reset]);
