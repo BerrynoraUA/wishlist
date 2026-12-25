@@ -93,6 +93,7 @@ export function MorphText({
   className,
   containerClassName,
   wordGap = 4,
+  maxFontSizeMultiplier,
   style,
   ...props
 }: ViewProps & {
@@ -102,6 +103,7 @@ export function MorphText({
   containerClassName?: string;
   /** Space between words, roughly a space's width at the text size. */
   wordGap?: number;
+  maxFontSizeMultiplier?: number;
 }) {
   const words = React.useMemo(() => toWords(text), [text]);
 
@@ -122,7 +124,9 @@ export function MorphText({
             layout={morphLayoutTransition}
             style={{ maxWidth: "100%" }}
           >
-            <Text className={className}>{word}</Text>
+            <Text maxFontSizeMultiplier={maxFontSizeMultiplier} className={className}>
+              {word}
+            </Text>
           </Animated.View>
         ))}
       </Animated.View>

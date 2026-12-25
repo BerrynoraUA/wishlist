@@ -16,6 +16,7 @@ import { AnimatedPressable } from "@/components/ui/animated-pressable";
 import { MORPH_EASING, MorphText } from "@/components/ui/morph-text";
 import { formatRelativeDay } from "@/lib/discover";
 import { motionDuration } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 import { useProGate } from "@/hooks/use-pro-gate";
 import { shareCalendarEvents } from "@/lib/calendar-export";
 import type { FriendUpcomingWishlist } from "@wishlist/backend/types/discover";
@@ -23,7 +24,7 @@ import { useRouter } from "expo-router";
 import { CalendarDays, Download, Lock } from "lucide-react-native";
 import { useGT, useLocale } from "gt-react-native";
 import * as React from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { getDateTimeFormat } from "@/lib/intl";
 
@@ -37,6 +38,7 @@ export function EventsCalendarSheet({
   const t = useGT();
   const locale = useLocale();
   const router = useRouter();
+  const hasLargeText = useWindowDimensions().fontScale > 1.5;
   const { isGated, openPaywall } = useProGate();
   const sheetRef = React.useRef<BottomSheetRef>(null);
   const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
@@ -147,7 +149,9 @@ export function EventsCalendarSheet({
                 ) : (
                   <Icon as={isGated ? Lock : Download} className="size-4 text-brand" />
                 )}
-                <Text className="text-brand">{t("Export")}</Text>
+                <Text maxFontSizeMultiplier={1.2} className="text-brand">
+                  {t("Export")}
+                </Text>
               </Button>
             }
           />
@@ -178,8 +182,9 @@ export function EventsCalendarSheet({
             className="text-4xl font-extrabold text-text"
             containerClassName="self-stretch"
             wordGap={9}
+            maxFontSizeMultiplier={1.3}
           />
-          <Text className="text-sm font-medium text-text-muted">
+          <Text maxFontSizeMultiplier={1.3} className="text-sm font-medium text-text-muted">
             {month === toMonthIndex(new Date()) ? thisMonthLabel : monthLabel}
           </Text>
         </View>
@@ -218,19 +223,32 @@ export function EventsCalendarSheet({
                     <View className="w-11 items-center">
                       <AvatarStack events={dayEvents} size={isShared ? 30 : 44} />
                     </View>
-                    <View className="min-w-0 flex-1 gap-0.5">
-                      <Text numberOfLines={1} className="font-extrabold text-text">
-                        {isShared
-                          ? t("{count} events", { count: dayEvents.length })
-                          : firstEvent.wishlist_title}
-                      </Text>
-                      <Text numberOfLines={1} className="text-sm text-text-muted">
-                        {formatShortDate(dateKey, locale)} · {friendNames.join(", ")}
+                    <View
+                      className={cn(
+                        "min-w-0 flex-1",
+                        hasLargeText ? "gap-0.5" : "flex-row items-center gap-3",
+                      )}
+                    >
+                      <View className={cn("min-w-0 gap-0.5", !hasLargeText && "flex-1")}>
+                        <Text
+                          numberOfLines={hasLargeText ? undefined : 1}
+                          className="font-extrabold text-text"
+                        >
+                          {isShared
+                            ? t("{count} events", { count: dayEvents.length })
+                            : firstEvent.wishlist_title}
+                        </Text>
+                        <Text
+                          numberOfLines={hasLargeText ? undefined : 1}
+                          className="text-sm text-text-muted"
+                        >
+                          {formatShortDate(dateKey, locale)} · {friendNames.join(", ")}
+                        </Text>
+                      </View>
+                      <Text className="shrink-0 text-sm font-extrabold text-text">
+                        {formatRelativeDay(dateKey, locale)}
                       </Text>
                     </View>
-                    <Text className="shrink-0 text-sm font-extrabold text-text">
-                      {formatRelativeDay(dateKey, locale)}
-                    </Text>
                   </AnimatedPressable>
                 );
               })
