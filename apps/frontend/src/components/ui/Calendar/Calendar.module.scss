@@ -492,12 +492,8 @@
 }
 
 :global([data-theme="dark"]) .monthLabelActive {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--color-brand) 86%, #171720 14%),
-    color-mix(in srgb, var(--color-brand-light) 90%, white 10%)
-  );
-  color: #fff7fb;
+  background: var(--color-brand-solid);
+  color: var(--color-on-brand);
   box-shadow: 0 14px 28px var(--brand-alpha-20);
 }
 
@@ -549,13 +545,8 @@
 :global([data-theme="dark"]) .monthOptionSelected,
 :global([data-theme="dark"]) .yearOptionSelected {
   border-color: rgba(255, 255, 255, 0.08);
-  background: linear-gradient(
-    135deg,
-    var(--color-brand),
-    color-mix(in srgb, var(--color-brand-light) 90%, white 10%) 55%,
-    color-mix(in srgb, var(--color-brand-lighter) 92%, white 8%) 100%
-  );
-  color: #fff7fb;
+  background: var(--color-brand-solid);
+  color: var(--color-on-brand);
   box-shadow:
     0 14px 30px var(--brand-alpha-25),
     0 0 0 1px rgba(255, 255, 255, 0.04);
@@ -621,30 +612,23 @@
 }
 
 :global([data-theme="dark"]) .selected {
-  background: linear-gradient(
-    135deg,
-    var(--color-brand),
-    color-mix(in srgb, var(--color-brand-light) 90%, white 10%) 55%,
-    color-mix(in srgb, var(--color-brand-lighter) 92%, white 8%) 100%
-  );
+  background: var(--color-brand-solid);
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow:
     0 12px 26px var(--brand-alpha-30),
     0 0 0 1px rgba(255, 255, 255, 0.06);
 
   &:not(.blank):hover {
-    background: linear-gradient(
-      135deg,
-      var(--color-brand),
-      color-mix(in srgb, var(--color-brand-light) 90%, white 10%) 55%,
-      color-mix(in srgb, var(--color-brand-lighter) 92%, white 8%) 100%
-    );
+    background: var(--color-brand-dark);
     border-color: rgba(255, 255, 255, 0.12);
-    opacity: 1;
+
+    .dayNumber {
+      color: var(--color-on-brand);
+    }
   }
 
   .dayNumber {
-    color: #fff7fb;
+    color: var(--color-on-brand);
   }
 }
 

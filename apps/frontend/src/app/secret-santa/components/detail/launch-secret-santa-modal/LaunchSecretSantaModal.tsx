@@ -16,11 +16,18 @@ import styles from "./LaunchSecretSantaModal.module.scss";
 type Props = {
   open: boolean;
   onClose: () => void;
+  onLaunched: () => void;
   eventId: string;
   participants: SecretSantaPerson[];
 };
 
-export function LaunchSecretSantaModal({ open, onClose, eventId, participants }: Props) {
+export function LaunchSecretSantaModal({
+  open,
+  onClose,
+  onLaunched,
+  eventId,
+  participants,
+}: Props) {
   const t = useGT();
   const router = useRouter();
   const { isPro } = useSubscription();
@@ -85,6 +92,7 @@ export function LaunchSecretSantaModal({ open, onClose, eventId, participants }:
       },
       {
         onSuccess: () => {
+          onLaunched();
           onClose();
         },
       },

@@ -1,4 +1,5 @@
 import { generateSecretSantaAssignment } from "@wishlist/backend/lib/secret-santa-assignment";
+import { SecretSantaIdleDrawRing } from "@/components/secret-santa/secret-santa-draw-ring";
 import { BottomSheet, BottomSheetHeader, type BottomSheetRef } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -25,7 +26,7 @@ export function SecretSantaLaunchSheet({
   participants: SecretSantaPerson[];
   exclusionList: SecretSantaExclusion[];
   onOpenChange: (open: boolean) => void;
-  onLaunched?: () => void;
+  onLaunched: () => void;
 }) {
   const t = useGT();
   const sheetRef = React.useRef<BottomSheetRef>(null);
@@ -64,7 +65,7 @@ export function SecretSantaLaunchSheet({
       },
       {
         onSuccess: () => {
-          onLaunched?.();
+          onLaunched();
           closeSheet();
         },
       },
@@ -79,6 +80,7 @@ export function SecretSantaLaunchSheet({
       header={<BottomSheetHeader title={t("Launch Secret Santa")} />}
     >
       <View className="gap-4 px-5">
+        <SecretSantaIdleDrawRing people={participants} drawing={launch.isPending} />
         <Text className="text-sm leading-5 text-text-muted">
           {t("Everyone will get a random match. Names can't be redrawn after the start.")}
         </Text>

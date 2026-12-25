@@ -300,6 +300,20 @@ select pg_temp.run('flow', 'C3 owner reads participants and launches the draw', 
 select pg_temp.run('flow', 'C3 participant sees own assignment', 'B',
   array['select public.get_secret_santa_details({SS_DONE}) -> ''my_receiver'' ->> ''id'''],
   'select {result} = {F}::text');
+select pg_temp.run('flow', 'C3 match stays covered until its participant reveals it', 'B',
+  array['select public.get_secret_santa_details({SS_DONE}) ->> ''match_revealed'''],
+  'select {result} = ''false''');
+select pg_temp.run('flow', 'C3 participant reveals only their own match', 'B',
+  array['select public.reveal_secret_santa_match({SS_DONE})',
+        'select public.get_secret_santa_details({SS_DONE}) ->> ''match_revealed'''],
+  'select {result} = ''true'' and (select count(*) from public.secret_santa_participants where revealed_at is not null) = 1');
+select pg_temp.run('flow', 'C3 revealing before the draw does not uncover the later match', 'B',
+  array['select public.reveal_secret_santa_match({SS_OPEN})',
+        'select public.get_secret_santa_details({SS_OPEN}) ->> ''match_revealed'''],
+  'select {result} = ''false''');
+select pg_temp.run('exploit', 'C3 anon calls the reveal', 'ANON',
+  array['select public.reveal_secret_santa_match({SS_DONE})'],
+  'select {result} is not null');
 select pg_temp.run('flow', 'C3 participant sees the member list', 'B',
   array['select jsonb_array_length(public.get_secret_santa_details({SS_DONE}) -> ''participants'')'],
   'select {result}::int = 3');
@@ -481,7 +495,7 @@ delete from auth.users where id::text like '66666666-%';
 
 -- C20 (20261203130000): personal profile fields, who voted, reporting hidden wishes, and
 -- Secret Santa leave and join around the draw.
-update public.profiles set bio = 'Gift ideas', height = 172, shoe_size = 39, "userGuideStep" = 5
+update public.profiles set bio = 'Gift ideas', height = 172, shoe_size = 39.5, "userGuideStep" = 5
 where id = (select v from ids where k = 'A');
 
 select pg_temp.run('exploit', 'C20 stranger reads personal profile columns', 'D',
@@ -494,7 +508,7 @@ select pg_temp.run('flow', 'C20 stranger cannot get personal details through the
   array['select count(*) from public.get_profile_details({A})'],
   'select {result} = ''0''');
 select pg_temp.run('flow', 'C20 friend sees sizes and bio with settings metadata hidden', 'B',
-  array['select (height = 172 and shoe_size = 39 and bio = ''Gift ideas'' and "userGuideStep" is null and created_at is null)::text from public.get_profile_details({A})'],
+  array['select (height = 172 and shoe_size = 39.5 and bio = ''Gift ideas'' and "userGuideStep" is null and created_at is null)::text from public.get_profile_details({A})'],
   'select {result} = ''true''');
 select pg_temp.run('flow', 'C20 owner updates and reads their own profile', 'A',
   array['update public.profiles set shoe_size = 40 where id = {A}',

@@ -1,74 +1,32 @@
-import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
+import { getThemeMode } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import * as React from "react";
-import { type LayoutChangeEvent, View } from "react-native";
+import { View } from "react-native";
 import Animated, {
   Easing,
+  interpolate,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
   withSequence,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { useUniwind } from "uniwind";
 
-const RESERVED_RIBBON = require("@/assets/images/ribbons/reserved.png");
-const PURCHASED_RIBBON = require("@/assets/images/ribbons/purchased.png");
-
-const RIBBON_ANGLE = "-38deg";
-const SPARKLE_COUNT = 12;
-const RESERVED_SPARKLES = ["#E052A0", "#F6B8D8", "#FFD166", "#FFFFFF"];
-const PURCHASED_SPARKLES = ["#34D399", "#A7F3D0", "#FFD166", "#FFFFFF"];
+const TACK_MS = 320;
+const UNROLL_MS = 1000;
+const PEEL_MS = 600;
+const GLINT_MS = 600;
 
 export type ItemRibbonPhase = "static" | "enter" | "exit";
 
-function Sparkle({ index, color, distance }: { index: number; color: string; distance: number }) {
-  const progress = useSharedValue(0);
-  const angle = (index / SPARKLE_COUNT) * Math.PI * 2 + (index % 2) * 0.25;
-  const reach = distance * (0.65 + (index % 3) * 0.2);
-  const size = 4 + (index % 3) * 2;
-
-  React.useEffect(() => {
-    progress.value = withDelay(
-      320 + (index % 4) * 25,
-      withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) }),
-    );
-  }, [index, progress]);
-
-  const style = useAnimatedStyle(() => ({
-    opacity: progress.value === 0 ? 0 : 1 - progress.value,
-    transform: [
-      { translateX: Math.cos(angle) * reach * progress.value },
-      { translateY: Math.sin(angle) * reach * progress.value },
-      { scale: 1.2 - progress.value * 0.6 },
-      { rotate: `${progress.value * 180}deg` },
-    ],
-  }));
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        {
-          position: "absolute",
-          width: size,
-          height: index % 2 === 0 ? size : size * 1.8,
-          borderRadius: index % 2 === 0 ? size / 2 : 1.5,
-          backgroundColor: color,
-        },
-        style,
-      ]}
-    />
-  );
-}
-
 /**
- * The reserved / purchased sash across an item image.
+ * The satin gift ribbon stuck across a reserved / purchased item image, corner to corner.
  *
- * `enter` pulls the sash in along its own diagonal, lets it overshoot and settle, stamps the
- * label on, sweeps a shine across and throws a few sparkles. `exit` slides it out the far
- * side, then calls `onExited`. `static` just shows it, for items that were already taken.
+ * `enter` tacks it onto the top-right corner, then pulls the roll down the diagonal, leaving
+ * the printed ribbon stuck down behind it, and a glint follows. `exit` peels it back the
+ * same way, then calls `onExited`. `static` just shows it, for items that were already taken.
  */
 export function ItemRibbon({
   purchased,
@@ -87,64 +45,53 @@ export function ItemRibbon({
   phase: ItemRibbonPhase;
   onExited?: () => void;
 }) {
+  const { theme } = useUniwind();
   const [phase] = React.useState(phaseProp);
-  const animated = phase !== "static";
-  const slide = useSharedValue(0);
-  const unfurl = useSharedValue(1);
-  const stamp = useSharedValue(1);
-  const labelIn = useSharedValue(phase === "enter" ? 0 : 1);
-  const shine = useSharedValue(0);
-  const visible = useSharedValue(phase === "enter" ? 0 : 1);
-  const startedRef = React.useRef(false);
-  const [width, setWidth] = React.useState(0);
+  const stuckFraction = useSharedValue(phase === "enter" ? 0 : 1);
+  const glint = useSharedValue(0);
+  const handleExited = React.useEffectEvent(() => onExited?.());
 
-  function handleLayout(event: LayoutChangeEvent) {
-    const layoutWidth = event.nativeEvent.layout.width;
-    setWidth(layoutWidth);
-    if (!animated || startedRef.current || layoutWidth === 0) return;
-    startedRef.current = true;
-
+  React.useEffect(() => {
     if (phase === "enter") {
-      slide.value = -layoutWidth;
-      unfurl.value = 0.35;
-      visible.value = 1;
-      slide.value = withSpring(0, { damping: 15, stiffness: 150, mass: 0.9 });
-      unfurl.value = withSpring(1, { damping: 10, stiffness: 160 });
-      stamp.value = withDelay(
-        300,
-        withSequence(
-          withTiming(1.07, { duration: 110, easing: Easing.out(Easing.quad) }),
-          withSpring(1, { damping: 8, stiffness: 220 }),
-        ),
+      stuckFraction.value = withSequence(
+        withTiming(0.2, { duration: TACK_MS, easing: Easing.out(Easing.cubic) }),
+        withTiming(1, { duration: UNROLL_MS, easing: Easing.bezier(0.5, 0, 0.35, 1) }),
       );
-      labelIn.value = withDelay(260, withSpring(1, { damping: 9, stiffness: 180 }));
-      shine.value = withDelay(
-        480,
-        withTiming(1, { duration: 700, easing: Easing.inOut(Easing.quad) }),
+      glint.value = withDelay(
+        TACK_MS + UNROLL_MS - 100,
+        withTiming(1, { duration: GLINT_MS, easing: Easing.inOut(Easing.quad) }),
       );
-      return;
+    } else if (phase === "exit") {
+      stuckFraction.value = withTiming(0, {
+        duration: PEEL_MS,
+        easing: Easing.bezier(0.5, 0, 0.2, 1),
+      });
+      const timeout = setTimeout(handleExited, PEEL_MS);
+      return () => clearTimeout(timeout);
     }
+  }, [glint, phase, stuckFraction]);
 
-    labelIn.value = withTiming(0, { duration: 140 });
-    slide.value = withTiming(layoutWidth, { duration: 380, easing: Easing.in(Easing.cubic) });
-    visible.value = withDelay(220, withTiming(0, { duration: 160 }));
-    if (onExited) setTimeout(onExited, 400);
-  }
-
-  const sashStyle = useAnimatedStyle(() => ({
-    opacity: visible.value,
-    transform: [{ translateX: slide.value }, { scaleY: unfurl.value }, { scale: stamp.value }],
+  const clipStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: `${(1 - stuckFraction.value) * 100}%` }],
   }));
-  const labelStyle = useAnimatedStyle(() => ({
-    opacity: labelIn.value,
-    transform: [{ scale: 1.8 - labelIn.value * 0.8 }],
+  const contentStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: `${(stuckFraction.value - 1) * 100}%` }],
   }));
-  const shineStyle = useAnimatedStyle(() => ({
-    opacity: shine.value === 0 || shine.value === 1 ? 0 : 0.55,
-    transform: [{ translateX: -60 + shine.value * (width + 120) }, { skewX: "-20deg" }],
+  const rollTrackStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: `${(0.5 - stuckFraction.value) * 100}%` }],
+  }));
+  const rollStyle = useAnimatedStyle(() => ({
+    opacity: stuckFraction.value === 1 ? 0 : 1,
+    transform: [{ scaleX: interpolate(stuckFraction.value, [0, 1], [1, 0.4]) }],
+  }));
+  const glintStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: `${(0.5 - glint.value) * 120}%` }],
   }));
 
-  const sparkleColors = purchased ? PURCHASED_SPARKLES : RESERVED_SPARKLES;
+  const height = isDetail ? 44 : 28;
+  // Dark themes use light accents, except the default pink.
+  const needsDarkShade = getThemeMode(theme) === "dark" && (purchased || theme !== "dark");
+  const colorClassName = purchased ? "bg-success" : "bg-brand";
 
   return (
     <View
@@ -152,58 +99,68 @@ export function ItemRibbon({
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      className="absolute inset-0 items-center justify-center"
+      className="absolute inset-0 items-center justify-center overflow-hidden"
     >
       <View
-        onLayout={handleLayout}
-        className={cn("w-[135%] items-center justify-center", isDetail ? "h-44" : "h-36")}
-        style={{ transform: [{ rotate: RIBBON_ANGLE }] }}
+        className="w-[150%] justify-center"
+        style={{ height: height + 24, transform: [{ rotate: "-45deg" }] }}
       >
-        <Animated.View className="absolute inset-0 items-center justify-center" style={sashStyle}>
-          <StyledImage
-            source={purchased ? PURCHASED_RIBBON : RESERVED_RIBBON}
-            contentFit="fill"
-            className="absolute left-0 size-full"
-            // Align the flat face with the label despite the artwork's transparent padding.
-            style={{ top: purchased ? "1%" : "4%" }}
-          />
-          {phase === "enter" ? (
-            // Clipped to the sash's flat face so the glint never shows outside the ribbon.
-            <View
-              className="absolute inset-x-0 overflow-hidden"
-              style={{ top: "30%", bottom: "26%" }}
-            >
-              <Animated.View className="absolute inset-y-0 w-10 bg-white" style={shineStyle} />
+        <Animated.View className="absolute inset-0 overflow-hidden" style={clipStyle}>
+          <Animated.View className="size-full justify-center" style={contentStyle}>
+            <View className="items-center justify-center overflow-hidden" style={{ height }}>
+              <View className={cn("absolute inset-0 opacity-80", colorClassName)} />
+              {/* Keeps the white label at WCAG AA on every accent, over any photo. */}
+              <View
+                className={cn("absolute inset-0", needsDarkShade ? "bg-black/45" : "bg-black/20")}
+              />
+              <View className="absolute inset-0 bg-linear-to-b from-white/12 via-white/0 to-black/12" />
+              <View className="absolute inset-x-0 top-[3px] h-hairline bg-white/30" />
+              <View className="absolute inset-x-0 bottom-[3px] h-hairline bg-white/30" />
+              {phase === "enter" ? (
+                <Animated.View
+                  className="absolute inset-0 items-center justify-center"
+                  style={glintStyle}
+                >
+                  <View className="h-full w-16 bg-linear-to-r from-white/0 via-white/30 to-white/0" />
+                </Animated.View>
+              ) : null}
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                className={cn(
+                  "max-w-[58%] text-center font-bold text-white",
+                  isDetail ? "text-base" : "text-xs",
+                  !isStamp && "uppercase tracking-widest",
+                )}
+              >
+                {label}
+              </Text>
             </View>
-          ) : null}
-          <Animated.View className="max-w-[72%]" style={labelStyle}>
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
-              className={cn(
-                "text-center font-bold uppercase",
-                purchased ? "text-[#245B45]" : "text-[#8F1F63]",
-                isStamp ? "text-sm" : "tracking-wide",
-                !isStamp && (isDetail ? "text-lg" : "text-sm"),
-              )}
-            >
-              {label}
-            </Text>
           </Animated.View>
         </Animated.View>
-      </View>
 
-      {phase === "enter"
-        ? Array.from({ length: SPARKLE_COUNT }, (_, index) => (
-            <Sparkle
-              key={index}
-              index={index}
-              color={sparkleColors[index % sparkleColors.length]!}
-              distance={isDetail ? 120 : 70}
-            />
-          ))
-        : null}
+        {phase === "static" ? null : (
+          <Animated.View
+            className="absolute inset-0 items-center justify-center"
+            style={rollTrackStyle}
+          >
+            <Animated.View
+              className={cn("overflow-hidden rounded-[3px]", colorClassName)}
+              style={[
+                {
+                  width: height * 0.6,
+                  height: height + 4,
+                  boxShadow: "0 0 8px rgba(0, 0, 0, 0.4)",
+                },
+                rollStyle,
+              ]}
+            >
+              <View className="absolute inset-0 bg-linear-to-r from-black/50 via-black/25 to-black/50" />
+            </Animated.View>
+          </Animated.View>
+        )}
+      </View>
     </View>
   );
 }

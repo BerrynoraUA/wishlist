@@ -1,19 +1,25 @@
+import {
+  SecretSantaDrawRing,
+  buildDrawRing,
+} from "@/components/secret-santa/secret-santa-draw-ring";
 import { SecretSantaPersonAvatar } from "@/components/secret-santa/secret-santa-person-avatar";
+import { useAppBlurTarget } from "@/components/ui/app-blur-target";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { WindowOverlay } from "@/components/ui/window-overlay";
-import { hapticImpact, hapticSuccess } from "@/lib/haptics";
+import { hapticImpact, hapticSelection, hapticSuccess } from "@/lib/haptics";
 import { getSecretSantaPersonName } from "@/lib/secret-santa";
 import { useReducedMotion } from "@/lib/motion";
 import type { SecretSantaPerson } from "@wishlist/backend/types/secret-santa";
+import { BlurView } from "expo-blur";
 import { useGT } from "gt-react-native";
-import { Gift as GiftIcon } from "lucide-react-native";
 import * as React from "react";
-import { Image, StyleSheet, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
   type SharedValue,
+  useAnimatedProps,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -22,20 +28,30 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
 
+const AnimatedBlurView = Animated.createAnimatedComponent(BlurView);
+const BLUR_INTENSITY = 70;
+
 /** Timeline, in ms from mount. */
-const DROP_AT = 150;
-const DRUMROLL_AT = 750;
-const POP_AT = 1800;
-const TITLE_AT = POP_AT + 250;
-const CARD_AT = POP_AT + 650;
-const BUTTON_AT = POP_AT + 1400;
+const SPIN_MS = 2700;
+const SETTLE_MS = 380;
+const POP_AT = SPIN_MS + SETTLE_MS + 60;
+/** The winning coin turns edge-on for this long, then the card opens out of its edge. */
+const LIFT_MS = 460;
+const CARD_AT = POP_AT + LIFT_MS;
+const TITLE_AT = CARD_AT + 200;
+const BUTTON_AT = CARD_AT + 750;
 const RAIN_AT = POP_AT + 900;
-const CLOCK_MS = RAIN_AT + 5200;
+const BURST_END = POP_AT + 4200;
+const RAIN_END = RAIN_AT + 6700;
 const CLOSE_MS = 220;
 
-const GIFT_SIZE = 160;
+const SPIN_TURNS = 2;
+const COIN_SIZE = 92;
+/** Ticks closer together than this blur into a buzz. */
+const MIN_TICK_GAP_MS = 60;
 const STAGE_HEIGHT = 220;
 const CONFETTI_COLORS = [
   "#FF4D8D",
@@ -111,13 +127,13 @@ function makeParticle(
 }
 
 /**
- * Three waves: a burst out of the gift, two cannons from the bottom corners, and a slow
+ * Three waves: a burst out of the winning coin, two cannons from the bottom corners, and a slow
  * shower from the top that keeps the screen festive while the match card is read.
  */
 function buildConfetti(width: number, height: number, originY: number): Particle[] {
   const particles: Particle[] = [];
 
-  for (let index = 0; index < 56; index += 1) {
+  for (let index = 0; index < 44; index += 1) {
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.7;
     const speed = random(450, 1150);
     particles.push(
@@ -132,7 +148,7 @@ function buildConfetti(width: number, height: number, originY: number): Particle
   }
 
   for (const side of [-1, 1]) {
-    for (let index = 0; index < 36; index += 1) {
+    for (let index = 0; index < 26; index += 1) {
       const angle = -Math.PI / 2 - side * random(0.2, 0.7);
       const speed = random(1300, 2050);
       particles.push(
@@ -149,7 +165,7 @@ function buildConfetti(width: number, height: number, originY: number): Particle
     }
   }
 
-  for (let index = 0; index < 40; index += 1) {
+  for (let index = 0; index < 32; index += 1) {
     particles.push(
       makeParticle({
         x0: random(0, width),
@@ -188,11 +204,12 @@ function ConfettiPiece({ particle, clock }: { particle: Particle; clock: SharedV
     return {
       opacity: lifeProgress > 0.75 ? (1 - lifeProgress) / 0.25 : 1,
       transform: [
-        { perspective: 600 },
         { translateX: x },
         { translateY: y },
         { rotate: `${particle.rotation + particle.spin * t}deg` },
-        { rotateX: `${particle.flip * t}deg` },
+        // Tumbles by squashing: iOS depth-sorts a real `rotateX` against the flat layers
+        // around it and slices them up.
+        { scaleY: Math.cos((particle.flip * t * Math.PI) / 180) },
       ],
     };
   });
@@ -250,102 +267,55 @@ function LightRays({ size }: { size: number }) {
   );
 }
 
-/** Fluent Emoji "Wrapped gift" 3D (MIT, microsoft/fluentui-emoji), recolored pink with a gold ribbon. */
-const GIFT_IMAGE = require("@/assets/images/secret-santa/gift.png");
-/** Where the lid ends in the artwork, as a fraction of its height. */
-const GIFT_LID_RATIO = 0.43;
-
 /**
- * The present is one image shown twice: the top slice is the lid with the bow, the bottom
- * slice the box, so the lid can fly off on its own.
- */
-function Gift({
-  lidY,
-  lidRotate,
-  lidOpacity,
-}: {
-  lidY: SharedValue<number>;
-  lidRotate: SharedValue<number>;
-  lidOpacity: SharedValue<number>;
-}) {
-  const lidHeight = Math.round(GIFT_SIZE * GIFT_LID_RATIO);
-  const lidStyle = useAnimatedStyle(() => ({
-    opacity: lidOpacity.value,
-    transform: [{ translateY: lidY.value }, { rotate: `${lidRotate.value}deg` }],
-  }));
-
-  return (
-    <View style={{ width: GIFT_SIZE, height: GIFT_SIZE }}>
-      <View
-        style={{
-          position: "absolute",
-          top: lidHeight,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          overflow: "hidden",
-        }}
-      >
-        <Image
-          source={GIFT_IMAGE}
-          style={{ position: "absolute", top: -lidHeight, width: GIFT_SIZE, height: GIFT_SIZE }}
-        />
-      </View>
-      <Animated.View
-        style={[
-          {
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: lidHeight,
-            overflow: "hidden",
-          },
-          lidStyle,
-        ]}
-      >
-        <Image source={GIFT_IMAGE} style={{ width: GIFT_SIZE, height: GIFT_SIZE }} />
-      </Animated.View>
-    </View>
-  );
-}
-
-/**
- * Full-screen celebration played right after the organizer draws names: the present drops
- * in, shakes through a haptic drumroll, bursts open into light rays and confetti cannons,
- * and flips over the organizer's own match.
+ * Full-screen draw played once names are drawn: everyone's coin whirls around a ring that
+ * brakes, tick by tick, on the viewer's match. That coin flips up out of the ring, the rest
+ * scatter in confetti, and it turns over into the match card.
  */
 export function SecretSantaLaunchCelebration({
+  participants,
   receiver,
+  onReveal,
   onClose,
 }: {
-  receiver?: SecretSantaPerson | null;
+  participants: SecretSantaPerson[];
+  receiver: SecretSantaPerson;
+  /** The match is on screen from here on. */
+  onReveal: () => void;
   onClose: () => void;
 }) {
   const t = useGT();
   const reduceMotion = useReducedMotion();
+  const blurTarget = useAppBlurTarget();
   const { width, height } = useWindowDimensions();
   const stageTop = Math.round(height * 0.2);
-  const giftCenterY = stageTop + STAGE_HEIGHT / 2;
+  const stageCenterY = stageTop + STAGE_HEIGHT / 2;
   const particles = React.useMemo(
-    () => buildConfetti(width, height, giftCenterY),
-    [giftCenterY, height, width],
+    () => buildConfetti(width, height, stageCenterY),
+    [stageCenterY, height, width],
   );
   const raysSize = Math.max(width, height) * 1.1;
 
-  const clock = useSharedValue(0);
+  const ringPeople = React.useMemo(
+    () => buildDrawRing(participants, receiver),
+    [participants, receiver],
+  );
+  const step = (Math.PI * 2) / ringPeople.length;
+
+  // Separate clocks that only run while their pieces are in the air: every piece does its
+  // work on each tick, and at 120 Hz the spin has no frame time to spare for idle confetti.
+  const burstClock = useSharedValue(0);
+  const rainClock = useSharedValue(0);
   const root = useSharedValue(0);
-  const giftY = useSharedValue(-height * 0.6);
-  const giftRotate = useSharedValue(0);
-  const giftScale = useSharedValue(1);
-  const giftOpacity = useSharedValue(1);
-  const lidY = useSharedValue(0);
-  const lidRotate = useSharedValue(0);
-  const lidOpacity = useSharedValue(1);
+  const spin = useSharedValue(-SPIN_TURNS * Math.PI * 2);
+  const ring = useSharedValue(0);
+  const scatter = useSharedValue(0);
+  const lift = useSharedValue(0);
   const flash = useSharedValue(0);
   const rays = useSharedValue(0);
   const raysRotate = useSharedValue(0);
   const title = useSharedValue(0);
+  const subtitle = useSharedValue(0);
   const card = useSharedValue(0);
   const button = useSharedValue(0);
   const [closing, setClosing] = React.useState(false);
@@ -354,34 +324,35 @@ export function SecretSantaLaunchCelebration({
   React.useEffect(() => {
     const ease = Easing.out(Easing.cubic);
     root.value = withTiming(1, { duration: 300 });
-    clock.value = withTiming(CLOCK_MS, { duration: CLOCK_MS, easing: Easing.linear });
-
-    giftY.value = withDelay(DROP_AT, withSpring(0, { damping: 11, stiffness: 120, mass: 0.9 }));
-
-    // Drumroll: the present shakes harder and faster until it can't hold the surprise in.
-    const shakes = Array.from({ length: 14 }, (_, index) =>
-      withTiming((index % 2 === 0 ? 1 : -1) * (3 + index * 0.75), {
-        duration: 90 - index * 3,
-        easing: Easing.inOut(Easing.quad),
-      }),
-    );
-    giftRotate.value = withDelay(
-      DRUMROLL_AT,
-      withSequence(...shakes, withTiming(0, { duration: 40 })),
-    );
-    giftScale.value = withSequence(
-      withDelay(
-        DRUMROLL_AT,
-        withTiming(1.12, { duration: POP_AT - DRUMROLL_AT, easing: Easing.in(Easing.quad) }),
+    burstClock.value = withDelay(
+      POP_AT,
+      withSequence(
+        withTiming(POP_AT, { duration: 0 }),
+        withTiming(BURST_END, { duration: BURST_END - POP_AT, easing: Easing.linear }),
       ),
-      withTiming(1.3, { duration: 110 }),
-      withTiming(0.2, { duration: 260, easing: Easing.in(Easing.cubic) }),
     );
-    giftOpacity.value = withDelay(POP_AT + 110, withTiming(0, { duration: 260 }));
+    rainClock.value = withDelay(
+      RAIN_AT,
+      withSequence(
+        withTiming(RAIN_AT, { duration: 0 }),
+        withTiming(RAIN_END, { duration: RAIN_END - RAIN_AT, easing: Easing.linear }),
+      ),
+    );
 
-    lidY.value = withDelay(POP_AT, withTiming(-height * 0.45, { duration: 750, easing: ease }));
-    lidRotate.value = withDelay(POP_AT, withTiming(-48, { duration: 750, easing: ease }));
-    lidOpacity.value = withDelay(POP_AT + 350, withTiming(0, { duration: 400 }));
+    ring.value = withSpring(1, { damping: 14, stiffness: 120 });
+    // Overshoots the match by a hair and drops back, like a prize wheel settling on its peg.
+    spin.value = withSequence(
+      withTiming(Math.min(step * 0.22, 0.09), {
+        duration: SPIN_MS,
+        easing: Easing.bezier(0.25, 0.5, 0.4, 1),
+      }),
+      withTiming(0, { duration: SETTLE_MS, easing: Easing.inOut(Easing.quad) }),
+    );
+    scatter.value = withDelay(POP_AT, withTiming(1, { duration: LIFT_MS, easing: ease }));
+    lift.value = withDelay(
+      POP_AT,
+      withTiming(1, { duration: LIFT_MS, easing: Easing.in(Easing.quad) }),
+    );
 
     flash.value = withDelay(
       POP_AT,
@@ -393,20 +364,40 @@ export function SecretSantaLaunchCelebration({
       withRepeat(withTiming(360, { duration: 24000, easing: Easing.linear }), -1, false),
     );
 
-    title.value = withDelay(TITLE_AT, withSpring(1, { damping: 9, stiffness: 140 }));
-    card.value = withDelay(CARD_AT, withSpring(1, { damping: 13, stiffness: 110 }));
+    title.value = withDelay(TITLE_AT, withTiming(1, { duration: 520, easing: ease }));
+    subtitle.value = withDelay(TITLE_AT + 140, withTiming(1, { duration: 520, easing: ease }));
+    card.value = withDelay(CARD_AT, withTiming(1, { duration: 520, easing: ease }));
     button.value = withDelay(BUTTON_AT, withTiming(1, { duration: 400, easing: ease }));
 
-    const ticks = [0, 480, 860];
+    // With reduced motion Reanimated skips the delays, so everything is on screen at once.
+    const revealAt = reduceMotion ? 0 : POP_AT;
+    const interactiveAt = reduceMotion ? 0 : BUTTON_AT;
     const timers = [
-      ...ticks.map((offset) => setTimeout(hapticImpact, DRUMROLL_AT + offset)),
-      setTimeout(hapticSuccess, POP_AT),
-      setTimeout(() => setInteractive(true), BUTTON_AT),
+      reduceMotion ? undefined : setTimeout(hapticImpact, SPIN_MS + SETTLE_MS),
+      setTimeout(() => {
+        hapticSuccess();
+        onReveal();
+      }, revealAt),
+      setTimeout(() => setInteractive(true), interactiveAt),
     ];
 
     return () => timers.forEach(clearTimeout);
     // Plays once per mount; the shared values are stable refs.
   }, []);
+
+  const lastTickAt = React.useRef(0);
+  function tick() {
+    const now = Date.now();
+    if (reduceMotion || now - lastTickAt.current < MIN_TICK_GAP_MS) return;
+    lastTickAt.current = now;
+    hapticSelection();
+  }
+  useAnimatedReaction(
+    () => Math.floor(spin.value / step + 0.5),
+    (current, previous) => {
+      if (previous !== null && current !== previous) scheduleOnRN(tick);
+    },
+  );
 
   function handleClose() {
     if (closing) return;
@@ -416,13 +407,10 @@ export function SecretSantaLaunchCelebration({
   }
 
   const rootStyle = useAnimatedStyle(() => ({ opacity: root.value }));
-  const giftStyle = useAnimatedStyle(() => ({
-    opacity: giftOpacity.value,
-    transform: [
-      { translateY: giftY.value },
-      { rotate: `${giftRotate.value}deg` },
-      { scale: giftScale.value },
-    ],
+  const blurProps = useAnimatedProps(() => ({ intensity: root.value * BLUR_INTENSITY }));
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: lift.value === 1 ? 0 : Math.min(ring.value * 1.5, 1),
+    transform: [{ scale: 0.4 + ring.value * 0.6 }],
   }));
   const flashStyle = useAnimatedStyle(() => ({
     opacity: flash.value === 0 ? 0 : 0.9 * (1 - flash.value),
@@ -433,15 +421,19 @@ export function SecretSantaLaunchCelebration({
     transform: [{ rotate: `${raysRotate.value}deg` }, { scale: 0.6 + rays.value * 0.4 }],
   }));
   const titleStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(title.value * 1.5, 1),
-    transform: [{ translateY: (1 - title.value) * 24 }, { scale: 0.5 + title.value * 0.5 }],
+    opacity: title.value,
+    transform: [{ translateY: (1 - title.value) * 12 }],
+  }));
+  const subtitleStyle = useAnimatedStyle(() => ({
+    opacity: subtitle.value,
+    transform: [{ translateY: (1 - subtitle.value) * 12 }],
   }));
   const cardStyle = useAnimatedStyle(() => ({
     opacity: Math.min(card.value * 2, 1),
     transform: [
-      { perspective: 900 },
-      { rotateY: `${(1 - card.value) * 90}deg` },
       { scale: 0.7 + card.value * 0.3 },
+      // Opens out of the coin's edge.
+      { scaleX: Math.cos(((1 - card.value) * Math.PI) / 2) },
     ],
   }));
   const buttonStyle = useAnimatedStyle(() => ({
@@ -451,8 +443,17 @@ export function SecretSantaLaunchCelebration({
 
   return (
     <WindowOverlay onRequestClose={handleClose}>
+      {/* Outside the fading root: iOS drops the blur while a parent is translucent. */}
+      <AnimatedBlurView
+        blurTarget={blurTarget ?? undefined}
+        blurMethod="dimezisBlurView"
+        blurReductionFactor={1.8}
+        tint="dark"
+        animatedProps={blurProps}
+        style={StyleSheet.absoluteFill}
+      />
       <Animated.View style={[StyleSheet.absoluteFill, rootStyle]}>
-        <View className="absolute inset-0 bg-black/80" />
+        <View className="absolute inset-0 bg-black/35" />
 
         <Animated.View
           pointerEvents="none"
@@ -460,7 +461,7 @@ export function SecretSantaLaunchCelebration({
             {
               position: "absolute",
               left: width / 2 - raysSize / 2,
-              top: giftCenterY - raysSize / 2,
+              top: stageCenterY - raysSize / 2,
             },
             raysStyle,
           ]}
@@ -492,54 +493,49 @@ export function SecretSantaLaunchCelebration({
                 flashStyle,
               ]}
             />
-            <Animated.View pointerEvents="none" style={[{ position: "absolute" }, giftStyle]}>
-              <Gift lidY={lidY} lidRotate={lidRotate} lidOpacity={lidOpacity} />
+            <Animated.View pointerEvents="none" style={[{ position: "absolute" }, ringStyle]}>
+              <SecretSantaDrawRing
+                people={ringPeople}
+                spin={spin}
+                size={COIN_SIZE}
+                maxRadius={Math.min(width * 0.36, 170)}
+                scatter={scatter}
+                lift={lift}
+              />
             </Animated.View>
 
             <Animated.View style={cardStyle}>
               <View className="w-64 items-center gap-2 rounded-3xl border border-white/20 bg-card-bg px-5 py-6 shadow-lg">
-                {receiver ? (
-                  <>
-                    <Text className="text-xs font-extrabold uppercase tracking-widest text-brand">
-                      {t("Your Secret Santa match")}
-                    </Text>
-                    <View className="rounded-full border-4 border-brand-lighter">
-                      <SecretSantaPersonAvatar person={receiver} sizeClassName="size-20" />
-                    </View>
-                    <Text
-                      className="text-center text-xl font-extrabold text-text"
-                      numberOfLines={2}
-                    >
-                      {getSecretSantaPersonName(receiver, t)}
-                    </Text>
-                    {receiver.nickname ? (
-                      <Text className="text-sm text-text-muted" numberOfLines={1}>
-                        @{receiver.nickname}
-                      </Text>
-                    ) : null}
-                  </>
-                ) : (
-                  <>
-                    <Icon as={GiftIcon} className="size-12 text-brand" />
-                    <Text className="text-center text-base font-extrabold text-text">
-                      {t("Matches are ready.")}
-                    </Text>
-                  </>
-                )}
+                <Text className="text-xs font-extrabold uppercase tracking-widest text-brand">
+                  {t("Your Secret Santa match")}
+                </Text>
+                <View className="rounded-full border-4 border-brand-lighter">
+                  <SecretSantaPersonAvatar person={receiver} sizeClassName="size-20" />
+                </View>
+                <Text className="text-center text-xl font-extrabold text-text" numberOfLines={2}>
+                  {getSecretSantaPersonName(receiver, t)}
+                </Text>
+                {receiver.nickname ? (
+                  <Text className="text-sm text-text-muted" numberOfLines={1}>
+                    @{receiver.nickname}
+                  </Text>
+                ) : null}
               </View>
             </Animated.View>
           </View>
 
-          <Animated.View className="mt-8 items-center gap-2 px-8" style={titleStyle}>
-            <Text className="text-center text-3xl font-extrabold text-white">
-              {t("Names are drawn!")}
-            </Text>
-            <Text className="text-center text-base text-white/80">
-              {receiver
-                ? t("Time to find the perfect gift.")
-                : t("Everyone got their Secret Santa match.")}
-            </Text>
-          </Animated.View>
+          <View className="mt-8 items-center gap-2 px-8">
+            <Animated.View style={titleStyle}>
+              <Text className="text-center text-3xl font-extrabold text-white">
+                {t("Names are drawn!")}
+              </Text>
+            </Animated.View>
+            <Animated.View style={subtitleStyle}>
+              <Text className="text-center text-base text-white/80">
+                {t("Time to find the perfect gift.")}
+              </Text>
+            </Animated.View>
+          </View>
 
           <Animated.View
             className="mt-8 w-full px-8"
@@ -554,7 +550,11 @@ export function SecretSantaLaunchCelebration({
 
         {!reduceMotion
           ? particles.map((particle, index) => (
-              <ConfettiPiece key={index} particle={particle} clock={clock} />
+              <ConfettiPiece
+                key={index}
+                particle={particle}
+                clock={particle.delay < RAIN_AT ? burstClock : rainClock}
+              />
             ))
           : null}
       </Animated.View>

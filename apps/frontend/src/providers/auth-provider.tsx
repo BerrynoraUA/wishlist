@@ -97,7 +97,13 @@ function AuthSyncProvider({ children }: { children: React.ReactNode }) {
 
       lastAuthUserIdRef.current = nextUserId;
 
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+      // Supabase repeats SIGNED_IN for the same user whenever the tab regains focus. An account
+      // switched in another tab can arrive as TOKEN_REFRESHED, so any event may change the user.
+      const userChanged = previousUserId !== nextUserId;
+      if (
+        event === "SIGNED_OUT" ||
+        (userChanged && (event === "SIGNED_IN" || previousUserId !== null))
+      ) {
         queryClient.clear();
       }
     });

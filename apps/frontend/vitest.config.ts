@@ -14,7 +14,7 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ["src/mcp/**/*.test.ts"],
+    include: ["src/**/*.test.ts"],
     env: {
       WISHLANE_MCP_ORIGIN: "https://wishlane.example",
       WISHLANE_MCP_CHATGPT_CLIENT_ID: "10000000-0000-4000-8000-000000000001",

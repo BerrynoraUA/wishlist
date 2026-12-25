@@ -213,6 +213,14 @@ export async function listSecretSantaEvents(
   return data as SecretSantaListResponse;
 }
 
+export async function revealSecretSantaMatch(eventId: string): Promise<void> {
+  const { error } = await supabaseBrowser.rpc("reveal_secret_santa_match", {
+    p_event_id: eventId,
+  });
+
+  if (error) throw error;
+}
+
 export async function acceptSecretSantaInvite(inviteId: string): Promise<void> {
   const { error } = await supabaseBrowser.rpc("accept_secret_santa_invite", {
     p_invite_id: inviteId,

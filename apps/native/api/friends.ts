@@ -17,6 +17,7 @@ import type {
   PublicProfile,
   WishlistAccessUser,
 } from "@wishlist/backend/types/friends";
+import type { UserProfile } from "@wishlist/backend/types/settings";
 
 type FriendAccessRow = {
   id?: string;
@@ -228,6 +229,16 @@ export async function getProfilesByIds(userIds: string[]): Promise<PublicProfile
   if (error) throw error;
 
   return (data ?? []) as PublicProfile[];
+}
+
+export async function getFriendProfile(
+  userId: string,
+): Promise<Pick<UserProfile, "height" | "shoe_size"> | null> {
+  const { data, error } = await supabase.rpc("get_profile_details", { p_user_id: userId });
+
+  if (error) throw error;
+
+  return data?.[0] ?? null;
 }
 
 export async function searchProfilesByNickname({

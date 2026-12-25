@@ -12,6 +12,7 @@ import {
   getFriendGroups,
   getFriendGroupMembers,
   getFriendGroupsWithoutWishlistAccess,
+  getFriendProfile,
   getFriends,
   getFriendsWithoutWishlistAccess,
   getIncomingFriendRequests,
@@ -103,6 +104,16 @@ export function useProfilesByIds(userIds: string[]) {
     queryFn: () => getProfilesByIds(userIds),
     enabled: Boolean(user?.id) && userIds.length > 0,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useFriendProfile(friendId: string) {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: friendKeys.profile(user?.id, friendId),
+    queryFn: () => getFriendProfile(friendId),
+    enabled: Boolean(user?.id && friendId),
   });
 }
 
@@ -235,6 +246,7 @@ export function useAcceptFriendRequest() {
       hapticSuccess();
       await animateCardRemoval("request", requestId, true);
       await queryClient.invalidateQueries({ queryKey: friendKeys.requests() });
+      void queryClient.invalidateQueries({ queryKey: friendKeys.profiles() });
       await queryClient.invalidateQueries({ queryKey: friendKeys.lists() });
     },
     onError: hapticError,
@@ -278,6 +290,7 @@ export function useRemoveFriend() {
       // Not awaited: refetching every wishlist feed would keep the mutation (and the
       // confirm sheet's loader) pending long after the friend is gone.
       void queryClient.invalidateQueries({ queryKey: wishlistKeys.all });
+      void queryClient.invalidateQueries({ queryKey: friendKeys.profiles() });
       await queryClient.invalidateQueries({ queryKey: friendKeys.lists() });
     },
     onError: hapticError,

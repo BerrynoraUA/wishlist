@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { ScreenTopBackdrop } from "@/components/ui/screen-top-backdrop";
 import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
+import { SecretSantaIdleDrawRing } from "@/components/secret-santa/secret-santa-draw-ring";
 import { SecretSantaPersonAvatar } from "@/components/secret-santa/secret-santa-person-avatar";
 import {
   SecretSantaExclusions,
@@ -413,6 +414,37 @@ export function SecretSantaReceiverCard({
         </View>
       </View>
     </ScopedTheme>
+  );
+}
+
+/** Covers the match until this person has watched the draw. */
+export function SecretSantaRevealCard({
+  participants,
+  revealing,
+  onReveal,
+}: {
+  participants: SecretSantaPerson[];
+  revealing: boolean;
+  onReveal: () => void;
+}) {
+  const t = useGT();
+
+  return (
+    <View className="gap-4 rounded-xl border border-border-subtle bg-card-bg p-4 shadow-sm">
+      <SecretSantaIdleDrawRing people={participants} paused={revealing} />
+      <View className="gap-1">
+        <Text className="text-center text-xl font-extrabold text-text">
+          {t("Names are drawn!")}
+        </Text>
+        <Text className="text-center text-sm leading-5 text-text-muted">
+          {t("Ready to find out who you're gifting?")}
+        </Text>
+      </View>
+      <Button size="lg" onPress={onReveal}>
+        <Icon as={Gift} className="size-4 text-primary-foreground" />
+        <Text>{t("Reveal my match")}</Text>
+      </Button>
+    </View>
   );
 }
 

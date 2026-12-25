@@ -3,13 +3,13 @@ import styles from "./SecretSantaPersonAvatar.module.scss";
 
 type Props = {
   person: SecretSantaPerson;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
 };
 
 export function SecretSantaPersonAvatar({ person, size = "sm" }: Props) {
   const initial = (person.display_name ?? person.nickname ?? "?").charAt(0).toUpperCase();
 
-  const className = size === "md" ? styles.avatarMd : styles.avatarSm;
+  const className = { sm: styles.avatarSm, md: styles.avatarMd, lg: styles.avatarLg }[size];
 
   if (person.avatar_url) {
     return (

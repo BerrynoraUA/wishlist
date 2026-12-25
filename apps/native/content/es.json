@@ -592,7 +592,6 @@
   "b743b5f234a64a24": "No se encontraron listas de deseos",
   "b798eb609360b9f1": "Ideas",
   "b80f965a578b8557": "Copiado",
-  "b96b9763e90fd369": "Los emparejamientos están listos.",
   "b97706f70f355c84": "Abrir Amigos",
   "ba3b6c61a5614086": "Mascota feliz de Wishlane señalando las opciones de inicio de sesión",
   "bb081b4501ebd5a7": "Enviar",
@@ -733,5 +732,18 @@
   "d29ffc812d17b3c5": "Wishlane es para personas de 13 años o más",
   "20672ea09d2f10ab": "El rango de edad que comparte este dispositivo es inferior a 13 años, así que no puedes usar Wishlane aquí. Si necesitas ayuda, escribe a support@wishlane.net.",
   "5a438d8e2314ec04": "1 evento",
-  "648e73afc8d05b14": "No hay eventos de amigos este mes."
+  "648e73afc8d05b14": "No hay eventos de amigos este mes.",
+  "201ddf10a36b98a3": "¡Ya se han sorteado los nombres!",
+  "2d12c12ad55f289c": "¿Quieres descubrir a quién le regalas?",
+  "4406f13cc7415317": "Revelar mi emparejamiento",
+  "f866f4760e637fa9": "Es hora de encontrar el regalo perfecto.",
+  "d24e3724e2683e40": "¡Vamos!",
+  "3e67a67935fcb72f": "Desliza para reservar",
+  "b5db60067673a0b3": "¡Reservado!",
+  "e5852c999357b018": "Desliza para liberar",
+  "312a0584fb0267f3": "Liberado",
+  "739dcd65ab0d36ae": "Desliza para marcar como comprado",
+  "1d38bb69ef91637f": "¡Comprado!",
+  "6efc8aef2de76b19": "Desliza para deshacer",
+  "1c8d2660eb730ca0": "No comprado"
 }

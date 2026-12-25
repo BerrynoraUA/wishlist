@@ -592,7 +592,6 @@
   "b743b5f234a64a24": "Aucune liste de souhaits trouvée",
   "b798eb609360b9f1": "Idées",
   "b80f965a578b8557": "Copié",
-  "b96b9763e90fd369": "Les tirages sont prêts.",
   "b97706f70f355c84": "Ouvrir Amis",
   "ba3b6c61a5614086": "Mascotte Wishlane souriante montrant les options de connexion",
   "bb081b4501ebd5a7": "Envoyer",
@@ -733,5 +732,18 @@
   "d29ffc812d17b3c5": "Wishlane est réservé aux personnes de 13 ans et plus",
   "20672ea09d2f10ab": "La tranche d'âge partagée par cet appareil est inférieure à 13 ans, vous ne pouvez donc pas utiliser Wishlane ici. Pour obtenir de l'aide, contactez support@wishlane.net.",
   "5a438d8e2314ec04": "1 événement",
-  "648e73afc8d05b14": "Aucun événement d'amis ce mois-ci."
+  "648e73afc8d05b14": "Aucun événement d'amis ce mois-ci.",
+  "201ddf10a36b98a3": "Les noms sont tirés !",
+  "2d12c12ad55f289c": "Envie de découvrir à qui tu offres un cadeau ?",
+  "4406f13cc7415317": "Révéler mon tirage",
+  "f866f4760e637fa9": "Il est temps de trouver le cadeau parfait.",
+  "d24e3724e2683e40": "C'est parti !",
+  "3e67a67935fcb72f": "Glissez pour réserver",
+  "b5db60067673a0b3": "Réservé !",
+  "e5852c999357b018": "Glissez pour libérer",
+  "312a0584fb0267f3": "Libéré",
+  "739dcd65ab0d36ae": "Glissez pour marquer comme acheté",
+  "1d38bb69ef91637f": "Acheté !",
+  "6efc8aef2de76b19": "Glissez pour annuler",
+  "1c8d2660eb730ca0": "Non acheté"
 }

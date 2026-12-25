@@ -545,7 +545,7 @@ function SelectedPerson({
       >
         <PeopleAvatar item={item} className="size-12" />
         {/* Solid fill: a translucent badge disappeared against colored group tiles. */}
-        <View className="absolute end-0 top-0 size-5 items-center justify-center rounded-full border-2 border-bg-elevated bg-destructive">
+        <View className="absolute end-0 top-0 size-5 items-center justify-center rounded-full border-2 border-bg-elevated bg-[#b91c1c]">
           <Icon as={X} className="size-3 text-white" />
         </View>
       </AnimatedPressable>
