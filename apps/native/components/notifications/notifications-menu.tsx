@@ -183,7 +183,7 @@ export function NotificationsMenu({
         {unreadCount > 0 ? (
           <Animated.View
             pointerEvents="none"
-            className="absolute -end-1 -top-1 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 py-0.5"
+            className="absolute -end-1 -top-1 min-w-5 items-center justify-center rounded-full bg-[#b91c1c] px-1.5 py-0.5"
             style={badgeStyle}
           >
             <Text className="text-[10px] font-extrabold leading-3 text-white">

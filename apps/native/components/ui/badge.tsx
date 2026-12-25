@@ -11,7 +11,7 @@ const badgeVariants = cva(
       variant: {
         default: "bg-primary border-transparent",
         secondary: "bg-secondary border-transparent",
-        destructive: "bg-destructive border-transparent",
+        destructive: "bg-[#b91c1c] border-transparent",
         outline: "",
       },
     },

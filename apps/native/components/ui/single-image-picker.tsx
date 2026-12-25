@@ -107,11 +107,11 @@ export function SingleImagePicker({
               className="absolute inset-0"
             />
             <Button
-              variant="destructive"
+              variant="tinted"
               size="icon"
               accessibilityLabel={t("Remove image")}
               onPress={onClear}
-              className="absolute end-3 top-3 rounded-full bg-destructive/85 dark:bg-destructive/85"
+              className="absolute end-3 top-3 rounded-full bg-[#b91c1c]/85"
             >
               <Icon as={X} className="size-4 text-white" />
             </Button>
