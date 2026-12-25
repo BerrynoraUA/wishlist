@@ -254,7 +254,10 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
               className="size-14"
             >
               {avatarPreviewUri ? <AvatarImage source={{ uri: avatarPreviewUri }} /> : null}
-              <AvatarFallback className="bg-brand" initialsClassName="text-xl text-white" />
+              <AvatarFallback
+                className="bg-primary"
+                initialsClassName="text-xl text-primary-foreground"
+              />
             </Avatar>
           </StyledPressable>
           <View className="flex-1 justify-center">

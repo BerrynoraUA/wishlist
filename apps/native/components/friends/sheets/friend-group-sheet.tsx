@@ -171,7 +171,7 @@ export function FriendGroupSheet({
                 disabled={!name.trim() || isSaving}
                 onPress={handleSubmit}
               >
-                {isSaving ? <ActivityIndicator colorClassName="accent-white" /> : null}
+                {isSaving ? <ActivityIndicator colorClassName="accent-primary-foreground" /> : null}
                 <Text>{isSaving ? t("Saving...") : t("Save")}</Text>
               </Button>
             </GuideTarget>

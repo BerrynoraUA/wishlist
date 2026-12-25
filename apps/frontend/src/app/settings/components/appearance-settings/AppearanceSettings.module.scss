@@ -74,8 +74,8 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: $brand;
-  color: #fff;
+  background: $brand-solid;
+  color: $on-brand;
   display: grid;
   place-items: center;
   animation: scaleIn 0.2s $ease-spring;

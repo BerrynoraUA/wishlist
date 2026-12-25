@@ -153,11 +153,15 @@ export function DiscoverItemDetailSheet({
         accessibilityLabel={reservedByMe ? t("Release reservation") : t("Reserve this gift")}
         className={
           reservedByMe
-            ? "min-w-0 flex-1 rounded-lg border border-brand bg-brand"
+            ? "min-w-0 flex-1 rounded-lg border border-primary bg-primary"
             : "min-w-0 flex-1 rounded-lg border border-brand/25 bg-brand-lighter"
         }
       >
-        {reservePending ? <ActivityIndicator colorClassName="accent-primary-foreground" /> : null}
+        {reservePending ? (
+          <ActivityIndicator
+            colorClassName={reservedByMe ? "accent-primary-foreground" : "accent-brand"}
+          />
+        ) : null}
         <Icon
           as={LockKeyhole}
           className={reservedByMe ? "size-4 text-primary-foreground" : "size-4 text-brand"}
@@ -177,7 +181,11 @@ export function DiscoverItemDetailSheet({
             : "min-w-0 flex-1 rounded-lg border border-buy/70 bg-buy-bg"
         }
       >
-        {boughtPending ? <ActivityIndicator colorClassName="accent-primary-foreground" /> : null}
+        {boughtPending ? (
+          <ActivityIndicator
+            colorClassName={canUndoPurchase ? "accent-destructive" : "accent-buy"}
+          />
+        ) : null}
         <Icon
           as={ShoppingCart}
           className={canUndoPurchase ? "size-4 text-destructive" : "size-4 text-buy"}

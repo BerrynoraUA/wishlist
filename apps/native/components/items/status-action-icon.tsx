@@ -154,7 +154,7 @@ export function PurchaseActionLabel({
       tint.value,
       [0, 1],
       [
-        typeof buyColor === "string" ? buyColor : "#16a34a",
+        typeof buyColor === "string" ? buyColor : "#15803d",
         typeof undoColor === "string" ? undoColor : "#ef4444",
       ],
     ),

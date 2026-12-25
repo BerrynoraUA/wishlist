@@ -12,10 +12,10 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary active:bg-primary/90 shadow-sm shadow-black/5",
         destructive:
-          "bg-destructive active:bg-destructive/90 dark:bg-destructive/60 shadow-sm shadow-black/5",
+          "bg-destructive active:bg-destructive/90 dark:bg-destructive/60 blue-dark:bg-destructive/60 peach-dark:bg-destructive/60 mint-dark:bg-destructive/60 lavender-dark:bg-destructive/60 shadow-sm shadow-black/5",
         // For actions that are destructive but routine, like logging out; red stays quiet.
         destructiveSoft: "border-destructive/30 bg-danger-bg active:bg-danger-bg/70 border",
-        success: "bg-success active:bg-success/90 shadow-sm shadow-black/5",
+        success: "bg-[#15803d] active:bg-[#15803d]/90 shadow-sm shadow-black/5",
         outline:
           "border-border bg-background active:bg-accent dark:bg-input/30 dark:border-input dark:active:bg-input/50 border shadow-sm shadow-black/5",
         secondary: "bg-secondary active:bg-secondary/80 shadow-sm shadow-black/5",

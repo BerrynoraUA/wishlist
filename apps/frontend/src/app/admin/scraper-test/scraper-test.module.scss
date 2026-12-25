@@ -70,12 +70,12 @@
 }
 
 .tabBtnActive {
-  background: $brand;
-  color: white;
+  background: $brand-solid;
+  color: $on-brand;
 
   &:hover {
-    color: white;
-    background: $brand;
+    color: $on-brand;
+    background: $brand-solid;
   }
 }
 
@@ -95,8 +95,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  background: $brand;
-  color: white;
+  background: $brand-solid;
+  color: $on-brand;
   border: none;
   padding: 0.6rem 1.25rem;
   border-radius: $radius-pill;
@@ -770,7 +770,7 @@
 }
 
 .approveBtn {
-  background: #22c55e;
+  background: #15803d;
   color: white;
 }
 

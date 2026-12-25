@@ -27,15 +27,15 @@
   border-radius: 9px;
   display: grid;
   place-items: center;
-  color: #fff;
-  background: $brand;
+  color: $on-brand;
+  background: $brand-solid;
 }
 
 .cta {
   padding: 9px 16px;
   border-radius: $radius-pill;
-  background: $brand;
-  color: #fff;
+  background: $brand-solid;
+  color: $on-brand;
   font-size: var(--fs-label);
   font-weight: var(--fw-semibold);
   text-decoration: none;

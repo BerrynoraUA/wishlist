@@ -571,7 +571,7 @@
   transition: all 0.2s ease;
 
   &:hover:not(:disabled) {
-    background: var(--gradient-brand-subtle);
+    background: var(--color-brand-lighter);
     border-color: $brand;
     color: $brand;
   }
@@ -584,25 +584,23 @@
 
 .reserveBtnDiscover {
   border-color: var(--brand-alpha-25);
-  background: var(--gradient-brand-subtle);
+  background: var(--color-brand-lighter);
   color: var(--color-brand);
   box-shadow:
     inset 0 0 0 1px var(--brand-alpha-10),
     0 4px 12px var(--brand-alpha-10);
 
   &:hover:not(:disabled) {
-    background: var(--gradient-brand-subtle);
     border-color: $brand;
-    color: var(--color-brand-dark);
     box-shadow:
       inset 0 0 0 1px var(--brand-alpha-12),
       0 8px 18px var(--brand-alpha-12);
   }
 
   &.reserved {
-    background: $brand;
-    color: #fff;
-    border-color: $brand;
+    background: $brand-solid;
+    color: $on-brand;
+    border-color: $brand-solid;
     box-shadow: 0 2px 8px var(--brand-alpha-25);
   }
 }
@@ -653,7 +651,7 @@
 }
 
 .reserved {
-  background: var(--gradient-brand-subtle);
+  background: var(--color-brand-lighter);
   border-color: $brand;
   color: $brand;
   box-shadow: 0 2px 8px var(--brand-alpha-15);

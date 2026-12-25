@@ -86,8 +86,8 @@ export function AvatarPickerSheet({
                     style={{ width: "100%", aspectRatio: 1, borderRadius: AVATAR_RADIUS }}
                   />
                   {isSelected ? (
-                    <View className="absolute bottom-0 right-0 size-5 items-center justify-center rounded-full bg-brand">
-                      <Icon as={Check} className="size-3 text-white" strokeWidth={3} />
+                    <View className="absolute bottom-0 right-0 size-5 items-center justify-center rounded-full bg-primary">
+                      <Icon as={Check} className="size-3 text-primary-foreground" strokeWidth={3} />
                     </View>
                   ) : null}
                 </StyledPressable>

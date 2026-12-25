@@ -260,7 +260,7 @@ export function WishlistItemCard({
                       className={cn(
                         "min-w-0 flex-1 flex-row items-center justify-center gap-2 rounded-lg border px-3 py-3",
                         reservation.isReserved
-                          ? "border-brand bg-brand"
+                          ? "border-primary bg-primary"
                           : "border-brand/25 bg-brand-lighter",
                       )}
                     >

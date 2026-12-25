@@ -44,8 +44,8 @@ export function SecretSantaExclusions({
         onPress={openPaywall}
         className="flex-row items-center gap-3 border-t border-border-subtle p-3 active:opacity-80"
       >
-        <View className="size-9 items-center justify-center rounded-full bg-brand">
-          <Icon as={Lock} className="size-4 text-white" />
+        <View className="size-9 items-center justify-center rounded-full bg-primary">
+          <Icon as={Lock} className="size-4 text-primary-foreground" />
         </View>
         <View className="min-w-0 flex-1">
           <Text className="text-sm font-extrabold text-text">

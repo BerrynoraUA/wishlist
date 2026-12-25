@@ -147,7 +147,9 @@ export function ActionBottomSheetConfirm({
                       ? "accent-buy"
                       : tone === "brand"
                         ? "accent-brand"
-                        : "accent-white"
+                        : tone === "destructive"
+                          ? "accent-white"
+                          : "accent-primary-foreground"
                 }
               />
             ) : null}

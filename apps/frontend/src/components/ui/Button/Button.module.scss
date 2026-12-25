@@ -44,8 +44,8 @@
 }
 
 .primary {
-  background: $brand;
-  color: white;
+  background: $brand-solid;
+  color: $on-brand;
   box-shadow: $shadow-brand;
 
   &:hover:not(:disabled) {
@@ -90,13 +90,12 @@
 }
 
 .accent {
-  background: linear-gradient(135deg, var(--color-brand-light), var(--color-brand-lighter));
+  background: var(--color-brand-lighter);
   border: 1px solid var(--brand-alpha-15);
   color: $brand;
   box-shadow: 0 6px 18px var(--brand-alpha-12);
 
   &:hover:not(:disabled) {
-    background: linear-gradient(135deg, var(--color-brand-lighter), var(--color-brand-light));
     border-color: var(--brand-alpha-25);
     box-shadow: 0 10px 24px var(--brand-alpha-20);
     transform: translateY(-2px);
@@ -104,12 +103,12 @@
 }
 
 .success {
-  background: #16a34a;
+  background: #15803d;
   color: white;
   box-shadow: 0 4px 14px rgba(22, 163, 74, 0.25);
 
   &:hover:not(:disabled) {
-    background: #15803d;
+    background: #166534;
     box-shadow: 0 6px 20px rgba(22, 163, 74, 0.35);
     transform: translateY(-2px);
   }
