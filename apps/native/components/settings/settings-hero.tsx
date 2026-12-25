@@ -145,7 +145,8 @@ export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
   );
 
   // Android never scrolls past the top, so `onScroll` cannot see the pull there.
-  const translationAtTop = useSharedValue<number | null>(null);
+  // Only a drag that begins at the top counts, or scrolling back up would expand it.
+  const beganAtTop = useSharedValue(false);
   const pullGesture = React.useMemo(
     () =>
       Gesture.Simultaneous(
@@ -155,19 +156,15 @@ export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
           .activeOffsetY(10)
           .failOffsetX([-20, 20])
           .onBegin(() => {
-            translationAtTop.set(null);
+            beganAtTop.set(scrollY.get() <= 0);
           })
           .onUpdate(({ translationY }) => {
-            if (scrollY.get() > 0 || expandTarget.get() === 1) {
-              translationAtTop.set(null);
-              return;
+            if (beganAtTop.get() && expandTarget.get() === 0 && translationY > PULL_TO_EXPAND) {
+              setExpansion(true);
             }
-            const start = translationAtTop.get();
-            if (start === null) translationAtTop.set(translationY);
-            else if (translationY - start > PULL_TO_EXPAND) setExpansion(true);
           }),
       ),
-    [canExpand, expandTarget, translationAtTop, scrollY, setExpansion],
+    [beganAtTop, canExpand, expandTarget, scrollY, setExpansion],
   );
 
   const contentStyle = useAnimatedStyle(() => ({
