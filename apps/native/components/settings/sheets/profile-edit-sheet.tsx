@@ -4,23 +4,27 @@ import {
   ActionBottomSheetMessage,
   type ActionBottomSheetMessagePayload,
 } from "@/components/ui/action-bottom-sheet";
+import {
+  BottomSheet,
+  BottomSheetHeader,
+  BottomSheetScrollView,
+  type BottomSheetRef,
+} from "@/components/ui/bottom-sheet";
 import { StyledPressable } from "@/components/ui/styled-pressable";
 import { Text } from "@/components/ui/text";
-import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AvatarPickerSheet } from "@/components/settings/sheets/avatar-picker-sheet";
 import { SettingsControlsLabeledInput } from "@/components/settings/settings-controls";
-import { SettingsSection } from "@/components/settings/settings-section";
-import { useCheckNickname, useProfile, useUpdateProfile } from "@/hooks/use-settings";
+import { useCheckNickname, type useProfile, useUpdateProfile } from "@/hooks/use-settings";
+import { hapticSuccess } from "@/lib/haptics";
 import { useImageUploadField } from "@/lib/image-upload";
 import { removeOwnedStorageImage } from "@/lib/storage";
 import { isDefaultAvatarUrl } from "@wishlist/backend/lib/default-avatars";
 import { isNameBlocked } from "@wishlist/backend/lib/blocked-names";
 import * as ImagePicker from "expo-image-picker";
 import * as React from "react";
-import { UserRound } from "lucide-react-native";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { View } from "react-native";
+import { type ScrollView, View } from "react-native";
 import { useGT } from "gt-react-native";
 
 const MAX_AVATAR_UPLOAD_BYTES = 5 * 1024 * 1024;
@@ -28,31 +32,32 @@ const MAX_AVATAR_UPLOAD_BYTES = 5 * 1024 * 1024;
 type ProfileFormValues = {
   displayName: string;
   nickname: string;
-  height: string;
-  shoeSize: string;
-  bio: string;
 };
 
-export function ProfileSettings({ profile }: { profile: ReturnType<typeof useProfile>["data"] }) {
+/** Mounted only while open, so every visit starts from the saved profile. */
+export function ProfileEditSheet({
+  profile,
+  onClose,
+}: {
+  profile: NonNullable<ReturnType<typeof useProfile>["data"]>;
+  onClose: () => void;
+}) {
   const t = useGT();
+  const sheetRef = React.useRef<BottomSheetRef>(null);
+  const sheetScrollRef = React.useRef<ScrollView>(null);
+  const savedRef = React.useRef(false);
   const updateProfile = useUpdateProfile();
   const avatarUpload = useImageUploadField("avatar");
   const isOnline = useIsOnline();
   const checkNickname = useCheckNickname();
-  const { control, handleSubmit, reset, setValue } = useForm<ProfileFormValues>({
+  const { control, handleSubmit, setValue } = useForm<ProfileFormValues>({
     defaultValues: {
-      displayName: "",
-      nickname: "",
-      height: "",
-      shoeSize: "",
-      bio: "",
+      displayName: profile.display_name ?? "",
+      nickname: profile.nickname ?? "",
     },
   });
   const values = useWatch({ control }) as ProfileFormValues;
   const [message, setMessage] = React.useState<ActionBottomSheetMessagePayload | null>(null);
-  // The form starts blank and is filled from the profile once it arrives, so validation
-  // stays quiet until then — otherwise every field reads as "required" while it loads.
-  const [hasInitializedForm, setHasInitializedForm] = React.useState(false);
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = React.useState(false);
   // A default avatar chosen in the picker, applied on save like every other field.
   const [selectedDefaultAvatarUrl, setSelectedDefaultAvatarUrl] = React.useState<string | null>(
@@ -64,19 +69,6 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
   const latestNicknameRef = React.useRef("");
 
   React.useEffect(() => {
-    if (!profile) return;
-
-    reset({
-      displayName: profile.display_name ?? "",
-      nickname: profile.nickname ?? "",
-      height: formatProfileNumber(profile.height),
-      shoeSize: formatProfileNumber(profile.shoe_size),
-      bio: profile.bio ?? "",
-    });
-    setHasInitializedForm(true);
-  }, [profile, reset]);
-
-  React.useEffect(() => {
     const trimmedNickname = values.nickname.trim();
     latestNicknameRef.current = trimmedNickname;
 
@@ -84,7 +76,7 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
       !isOnline ||
       !trimmedNickname ||
       trimmedNickname.length < 3 ||
-      trimmedNickname === profile?.nickname
+      trimmedNickname === profile.nickname
     ) {
       setNicknameStatus("idle");
       return;
@@ -105,36 +97,33 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
     }, 500);
 
     return () => clearTimeout(timeout);
-  }, [isOnline, values.nickname, profile?.nickname]);
+  }, [isOnline, values.nickname, profile.nickname]);
 
   // Whatever was chosen this session wins over the stored one, so a fresh choice is
   // visible before it is saved.
   const avatarPreviewUri =
-    avatarUpload.pickedImage?.uri ?? selectedDefaultAvatarUrl ?? profile?.avatar_url ?? null;
+    avatarUpload.pickedImage?.uri ?? selectedDefaultAvatarUrl ?? profile.avatar_url ?? null;
   const trimmedDisplayName = values.displayName.trim();
   const trimmedNickname = values.nickname.trim();
   const displayNameError = React.useMemo(() => {
-    if (!hasInitializedForm) return null;
     if (trimmedDisplayName.length === 0) return t("Display name is required");
     if (trimmedDisplayName.length < 3) return t("Display name must be at least 3 characters");
     if (isNameBlocked(trimmedDisplayName)) return t("This name is not allowed");
     return null;
-  }, [hasInitializedForm, trimmedDisplayName, t]);
+  }, [trimmedDisplayName, t]);
 
   const nicknameError = React.useMemo(() => {
-    if (!hasInitializedForm) return null;
     if (trimmedNickname.length === 0) return t("Nickname is required");
     if (trimmedNickname.length < 3) return t("Nickname must be at least 3 characters");
     if (isNameBlocked(trimmedNickname)) return t("This nickname is not allowed");
     if (nicknameStatus === "taken") return t("This nickname is already taken");
     return null;
-  }, [hasInitializedForm, trimmedNickname, nicknameStatus, t]);
+  }, [trimmedNickname, nicknameStatus, t]);
 
   async function submitForm(formValues: ProfileFormValues) {
-    // Saving before the profile lands would write the blank form over it.
-    if (!hasInitializedForm || displayNameError || nicknameError) return;
+    if (displayNameError || nicknameError) return;
 
-    const previousAvatarUrl = profile?.avatar_url ?? null;
+    const previousAvatarUrl = profile.avatar_url ?? null;
     let avatarUrl: string | null | undefined;
 
     if (avatarUpload.pickedImage) {
@@ -157,9 +146,6 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
       {
         display_name: formValues.displayName.trim(),
         nickname: formValues.nickname.trim(),
-        height: parseProfileNumber(formValues.height.trim()),
-        shoe_size: parseProfileNumber(formValues.shoeSize.trim()),
-        bio: formValues.bio.trim() || null,
         // Only sent when the user picked a new image, so saving other fields never
         // touches the existing avatar.
         ...(avatarUrl !== undefined && { avatar_url: avatarUrl }),
@@ -175,9 +161,9 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
           ) {
             void removeOwnedStorageImage("avatars", previousAvatarUrl);
           }
-          // The picked image stays as the preview on purpose: `useUpdateProfile` only
-          // invalidates, so clearing it here would flash the old avatar until the refetch.
-          setMessage({ title: t("Saved"), message: t("Profile updated.") });
+          savedRef.current = true;
+          hapticSuccess();
+          void sheetRef.current?.dismiss();
         },
         onError: (error) => {
           void avatarUpload.discardPendingUpload();
@@ -239,18 +225,46 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
     });
   }
 
+  const isSaving = updateProfile.isPending || avatarUpload.isUploading;
+
+  function handleDidDismiss() {
+    // A photo uploads as soon as it is picked, so leaving without saving has to drop it.
+    if (!savedRef.current) avatarUpload.onClear();
+    onClose();
+  }
+
   return (
     <>
-      <SettingsSection id="profile" title={t("Profile")} icon={UserRound} defaultOpen>
-        <View className="flex-row items-center gap-3">
+      <BottomSheet
+        ref={sheetRef}
+        scrollableRef={sheetScrollRef}
+        detents={["auto"]}
+        dismissible={!isSaving}
+        onDidDismiss={handleDidDismiss}
+        header={<BottomSheetHeader title={t("Profile")} />}
+        footer={
+          <View className="w-full border-t border-border-subtle bg-bg-elevated px-5 pt-3">
+            <Button disabled={isSaving} onPress={handleSubmit(submitForm)}>
+              <Text>{isSaving ? t("Saving...") : t("Save Changes")}</Text>
+            </Button>
+          </View>
+        }
+      >
+        <BottomSheetScrollView
+          ref={sheetScrollRef}
+          className="max-h-full"
+          contentContainerClassName="gap-4 px-5 pb-3"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           <StyledPressable
             accessibilityRole="button"
             accessibilityLabel={t("Change profile photo")}
             onPress={() => setIsAvatarPickerOpen(true)}
-            className="size-14 overflow-hidden rounded-full active:opacity-80"
+            className="flex-row items-center gap-3 active:opacity-80"
           >
             <Avatar
-              alt={profile?.display_name ?? profile?.nickname ?? t("Your profile")}
+              alt={profile.display_name ?? profile.nickname ?? t("Your profile")}
               className="size-14"
             >
               {avatarPreviewUri ? <AvatarImage source={{ uri: avatarPreviewUri }} /> : null}
@@ -259,118 +273,48 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
                 initialsClassName="text-xl text-primary-foreground"
               />
             </Avatar>
+            <Text className="flex-1 font-semibold text-brand">{t("Change profile photo")}</Text>
           </StyledPressable>
-          <View className="flex-1 justify-center">
-            <Text className="font-semibold text-text">
-              {profile?.display_name ?? t("Your profile")}
-            </Text>
-            <Text className="text-sm text-text-muted">
-              {profile?.nickname ? `@${profile.nickname}` : t("Choose a nickname")}
-            </Text>
-          </View>
-        </View>
 
-        <Controller
-          control={control}
-          name="displayName"
-          render={({ field: { onChange, value } }) => (
-            <SettingsControlsLabeledInput
-              label={t("Display Name")}
-              value={value}
-              onChangeText={onChange}
-              maxLength={50}
-              placeholder={t("Your name")}
-              error={displayNameError}
-            />
-          )}
-        />
-        <Controller
-          control={control}
-          name="nickname"
-          render={({ field: { value } }) => (
-            <SettingsControlsLabeledInput
-              label={t("Nickname")}
-              value={value}
-              onChangeText={(nextValue) =>
-                setValue("nickname", nextValue.toLowerCase().replace(/[^a-z0-9._-]/g, ""))
-              }
-              maxLength={30}
-              placeholder={t("your-nickname")}
-              error={nicknameError}
-              hint={
-                nicknameStatus === "checking"
-                  ? t("Checking...")
-                  : nicknameStatus === "available"
-                    ? t("Available")
-                    : undefined
-              }
-            />
-          )}
-        />
-        <View className="flex-row gap-3">
           <Controller
             control={control}
-            name="height"
+            name="displayName"
             render={({ field: { onChange, value } }) => (
               <SettingsControlsLabeledInput
-                className="flex-1"
-                label={t("Height")}
+                label={t("Display Name")}
                 value={value}
                 onChangeText={onChange}
-                keyboardType="decimal-pad"
-                placeholder="175"
-                hint={t("cm")}
+                maxLength={50}
+                placeholder={t("Your name")}
+                error={displayNameError}
               />
             )}
           />
           <Controller
             control={control}
-            name="shoeSize"
-            render={({ field: { onChange, value } }) => (
+            name="nickname"
+            render={({ field: { value } }) => (
               <SettingsControlsLabeledInput
-                className="flex-1"
-                label={t("Shoe size")}
+                label={t("Nickname")}
                 value={value}
-                onChangeText={onChange}
-                keyboardType="decimal-pad"
-                placeholder="42"
-                hint={t("EU")}
+                onChangeText={(nextValue) =>
+                  setValue("nickname", nextValue.toLowerCase().replace(/[^a-z0-9._-]/g, ""))
+                }
+                maxLength={30}
+                placeholder={t("your-nickname")}
+                error={nicknameError}
+                hint={
+                  nicknameStatus === "checking"
+                    ? t("Checking...")
+                    : nicknameStatus === "available"
+                      ? t("Available")
+                      : undefined
+                }
               />
             )}
           />
-        </View>
-        <View className="gap-2">
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-sm font-semibold text-text">{t("Bio")}</Text>
-            <Text className="text-xs text-text-muted">{values.bio.length}/160</Text>
-          </View>
-          <Controller
-            control={control}
-            name="bio"
-            render={({ field: { onChange, value } }) => (
-              <Textarea
-                accessibilityLabel={t("Bio")}
-                value={value}
-                onChangeText={onChange}
-                maxLength={160}
-                numberOfLines={4}
-                placeholder={t("Tell your friends a little about yourself...")}
-                className="h-28 text-text"
-              />
-            )}
-          />
-        </View>
-        <Button
-          disabled={updateProfile.isPending || avatarUpload.isUploading}
-          onPress={handleSubmit(submitForm)}
-        >
-          <Text>
-            {updateProfile.isPending || avatarUpload.isUploading
-              ? t("Saving...")
-              : t("Save Changes")}
-          </Text>
-        </Button>
-      </SettingsSection>
+        </BottomSheetScrollView>
+      </BottomSheet>
       <AvatarPickerSheet
         open={isAvatarPickerOpen}
         selectedUrl={avatarPreviewUri}
@@ -384,16 +328,6 @@ export function ProfileSettings({ profile }: { profile: ReturnType<typeof usePro
       <ActionBottomSheetMessage message={message} onClose={() => setMessage(null)} />
     </>
   );
-}
-
-function formatProfileNumber(value: number | null | undefined) {
-  return value == null ? "" : String(value);
-}
-
-function parseProfileNumber(value: string) {
-  if (!value) return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function isNicknameDuplicateError(error: Error) {

@@ -3,9 +3,15 @@ import { AppearanceSettings } from "@/components/settings/appearance-settings";
 import { FeatureIdeasSettings } from "@/components/settings/feature-ideas-settings";
 import { LegalSettings } from "@/components/settings/legal-settings";
 import { NotificationSettings } from "@/components/settings/notification-settings";
+import { PersonalDetailsSettings } from "@/components/settings/personal-details-settings";
 import { PreferencesSettings } from "@/components/settings/preferences-settings";
-import { ProfileSettings } from "@/components/settings/profile-settings";
+import {
+  SettingsHero,
+  SettingsHeroTapArea,
+  useSettingsHero,
+} from "@/components/settings/settings-hero";
 import { SettingsSectionProvider } from "@/components/settings/settings-section";
+import { ProfileEditSheet } from "@/components/settings/sheets/profile-edit-sheet";
 import { SubscriptionSettings } from "@/components/settings/subscription-settings";
 import { useAuth } from "@/providers/auth-provider";
 import { useKnownAccounts } from "@/hooks/use-known-accounts";
@@ -17,7 +23,9 @@ import { SettingsSkeleton } from "@/components/ui/list-skeletons";
 import { Stack, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { ScrollView, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
+import { GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   NAV_TAB_BAR_BACKDROP_OFFSET,
@@ -28,7 +36,7 @@ import {
 
 const SETTINGS_SECTIONS = [
   "account",
-  "profile",
+  "personal-details",
   "subscription",
   "appearance",
   "preferences",
@@ -45,7 +53,7 @@ type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 const SINGLE_OPEN_SETTINGS_SECTION = true;
 
 // Section that starts expanded.
-const DEFAULT_OPEN_SECTION: SettingsSection = "profile";
+const DEFAULT_OPEN_SECTION: SettingsSection = "personal-details";
 
 const MIN_BOTTOM_INSET = 8;
 const SETTINGS_BOTTOM_SPACING = 24;
@@ -54,12 +62,16 @@ export default function ProfileScreen() {
   const t = useGT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const horizontal = useHorizontalSafeArea();
   const { session, signOut, user } = useAuth();
   const { rememberAccount } = useKnownAccounts();
   const { data: settings, isLoading: settingsLoading } = useSettings();
   const { data: profile, isLoading: profileLoading } = useProfile();
   const updateSettings = useUpdateSettings();
+  const isLoading = settingsLoading || profileLoading;
+  const [isEditingProfile, setIsEditingProfile] = React.useState(false);
+  const hero = useSettingsHero({ hasPhoto: Boolean(profile?.avatar_url) });
   const androidTabBarInset =
     process.env.EXPO_OS === "android"
       ? NAV_TAB_BAR_HEIGHT / 2 -
@@ -127,10 +139,10 @@ export default function ProfileScreen() {
             signOut={handleSignOut}
           />
         );
+      case "personal-details":
+        return profile ? <PersonalDetailsSettings key={profile.id} profile={profile} /> : null;
       case "subscription":
         return <SubscriptionSettings />;
-      case "profile":
-        return <ProfileSettings profile={profile} />;
       case "notifications":
         return <NotificationSettings settings={settings} />;
       case "preferences":
@@ -166,26 +178,56 @@ export default function ProfileScreen() {
             item sizes and is not told about those animated height changes, so
             expanding a section left the cards overlapping each other.
           */}
-          <ScrollView
-            className="flex-1"
-            contentContainerStyle={{
-              paddingLeft: horizontal.left + 16,
-              paddingRight: horizontal.right + 16,
-              paddingTop: insets.top + 24,
-              paddingBottom: contentBottomPadding,
-            }}
-          >
-            {settingsLoading || profileLoading ? (
-              <SettingsSkeleton sections={SETTINGS_SECTIONS.length} />
-            ) : (
-              <View className="gap-4">
-                {SETTINGS_SECTIONS.map((section) => (
-                  <View key={section}>{renderSection(section)}</View>
-                ))}
-              </View>
-            )}
-          </ScrollView>
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <GestureDetector gesture={hero.pullGesture}>
+              <Animated.ScrollView
+                className="flex-1"
+                automaticallyAdjustKeyboardInsets
+                keyboardShouldPersistTaps="handled"
+                {...hero.scrollProps}
+              >
+                {profile ? (
+                  <SettingsHeroTapArea hero={hero} onPress={() => setIsEditingProfile(true)} />
+                ) : null}
+                <Animated.View
+                  pointerEvents="box-none"
+                  style={[
+                    {
+                      paddingLeft: horizontal.left + 16,
+                      paddingRight: horizontal.right + 16,
+                      // With every section closed there is still room to melt the avatar away.
+                      minHeight: windowHeight + hero.layout.dockDistance,
+                      paddingTop: hero.layout.height,
+                      paddingBottom: contentBottomPadding,
+                    },
+                    hero.contentStyle,
+                  ]}
+                >
+                  {isLoading ? (
+                    <SettingsSkeleton sections={SETTINGS_SECTIONS.length} />
+                  ) : (
+                    <View className="gap-4">
+                      {SETTINGS_SECTIONS.map((section) => (
+                        <View key={section}>{renderSection(section)}</View>
+                      ))}
+                    </View>
+                  )}
+                </Animated.View>
+              </Animated.ScrollView>
+            </GestureDetector>
+          </GestureHandlerRootView>
         </SettingsSectionProvider>
+        {isLoading ? null : (
+          <SettingsHero
+            hero={hero}
+            avatarUrl={profile?.avatar_url ?? null}
+            name={profile?.display_name ?? t("Your profile")}
+            nickname={profile?.nickname ?? null}
+          />
+        )}
+        {isEditingProfile && profile ? (
+          <ProfileEditSheet profile={profile} onClose={() => setIsEditingProfile(false)} />
+        ) : null}
       </View>
     </>
   );
