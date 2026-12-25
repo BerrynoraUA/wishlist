@@ -344,7 +344,10 @@ export default function SecretSantaDetailScreen() {
             <SecretSantaLaunchCelebration
               participants={participants}
               receiver={data.my_receiver}
-              onReveal={markRevealed}
+              onReveal={() => {
+                // Launched, but the match has not loaded: keep the reveal for when it does.
+                if (data.my_receiver) markRevealed();
+              }}
               onClose={() => setCelebrating(false)}
             />
           ) : null}

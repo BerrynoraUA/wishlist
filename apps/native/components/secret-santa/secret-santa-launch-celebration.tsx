@@ -371,13 +371,16 @@ export function SecretSantaLaunchCelebration({
     card.value = withDelay(CARD_AT, withTiming(1, { duration: 520, easing: ease }));
     button.value = withDelay(BUTTON_AT, withTiming(1, { duration: 400, easing: ease }));
 
+    // With reduced motion Reanimated skips the delays, so everything is on screen at once.
+    const revealAt = reduceMotion ? 0 : POP_AT;
+    const interactiveAt = reduceMotion ? 0 : BUTTON_AT;
     const timers = [
       setTimeout(hapticImpact, SPIN_MS + SETTLE_MS),
       setTimeout(() => {
         hapticSuccess();
         onReveal();
-      }, POP_AT),
-      setTimeout(() => setInteractive(true), BUTTON_AT),
+      }, revealAt),
+      setTimeout(() => setInteractive(true), interactiveAt),
     ];
 
     return () => timers.forEach(clearTimeout);

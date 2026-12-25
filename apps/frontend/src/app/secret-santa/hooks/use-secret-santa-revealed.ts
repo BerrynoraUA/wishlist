@@ -8,14 +8,14 @@ const CHANGE_EVENT = "wishlane:secret-santa-revealed";
 
 const storageKey = (userId: string) => `wishlane.secretSantaRevealed.${userId}`;
 
-/** For browsers that block storage: the reveal still sticks until the page is reloaded. */
+/** Only filled when a write fails: the reveal still sticks until the page is reloaded. */
 const memory = new Map<string, string>();
 
 function readRaw(userId: string) {
   try {
-    return window.localStorage.getItem(storageKey(userId)) ?? memory.get(userId) ?? "[]";
+    return memory.get(userId) ?? window.localStorage.getItem(storageKey(userId)) ?? "[]";
   } catch {
-    return memory.get(userId) ?? "[]";
+    return "[]";
   }
 }
 
@@ -53,11 +53,11 @@ export function useSecretSantaRevealed(eventId: string) {
     if (!userId) return;
     const ids = parseIds(readRaw(userId)).filter((id) => id !== eventId);
     const next = JSON.stringify([...ids, eventId].slice(-MAX_REMEMBERED_EVENTS));
-    memory.set(userId, next);
     try {
       window.localStorage.setItem(storageKey(userId), next);
+      memory.delete(userId);
     } catch {
-      // Kept in memory above.
+      memory.set(userId, next);
     }
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }

@@ -76,6 +76,7 @@ export function SecretSantaRevealOverlay({ participants, receiver, onReveal, onC
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
+      data-ui-modal
       aria-label={t("Names are drawn!", { $id: "secretSanta.reveal.title" })}
       tabIndex={-1}
       className={`${styles.overlay} ${closing ? styles.closing : ""}`}
