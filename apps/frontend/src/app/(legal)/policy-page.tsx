@@ -1,3 +1,4 @@
+import { Heart } from "lucide-react";
 import Link from "next/link";
 import styles from "./policy-page.module.scss";
 
@@ -28,7 +29,7 @@ export function PolicyPage({
       <div className={styles.shell}>
         <header className={styles.header}>
           <Link href="/" className={styles.brand}>
-            <span className={styles.brandMark}>♡</span>
+            <Heart size={22} className={styles.brandMark} />
             Wishlane
           </Link>
           <Link href="/" className={styles.backLink}>

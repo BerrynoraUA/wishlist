@@ -1,5 +1,6 @@
 import { SecretSantaPersonAvatar } from "@/components/secret-santa/secret-santa-person-avatar";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { WindowOverlay } from "@/components/ui/window-overlay";
 import { hapticImpact, hapticSuccess } from "@/lib/haptics";
@@ -7,6 +8,7 @@ import { getSecretSantaPersonName } from "@/lib/secret-santa";
 import { useReducedMotion } from "@/lib/motion";
 import type { SecretSantaPerson } from "@wishlist/backend/types/secret-santa";
 import { useGT } from "gt-react-native";
+import { Gift as GiftIcon } from "lucide-react-native";
 import * as React from "react";
 import { Image, StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
@@ -248,42 +250,6 @@ function LightRays({ size }: { size: number }) {
   );
 }
 
-const STAR_PATH = "M12 0 L14.6 9.4 L24 12 L14.6 14.6 L12 24 L9.4 14.6 L0 12 L9.4 9.4 Z";
-
-function Sparkle({ x, y, size, delay }: { x: number; y: number; size: number; delay: number }) {
-  const progress = useSharedValue(0);
-
-  React.useEffect(() => {
-    progress.value = withDelay(
-      delay,
-      withRepeat(
-        withSequence(
-          withTiming(1, { duration: 420, easing: Easing.out(Easing.quad) }),
-          withTiming(0.15, { duration: 620, easing: Easing.in(Easing.quad) }),
-        ),
-        -1,
-        true,
-      ),
-    );
-  }, [delay, progress]);
-
-  const style = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ scale: 0.4 + progress.value * 0.6 }, { rotate: `${progress.value * 45}deg` }],
-  }));
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[{ position: "absolute", left: x - size / 2, top: y - size / 2 }, style]}
-    >
-      <Svg width={size} height={size} viewBox="0 0 24 24">
-        <Path d={STAR_PATH} fill={GOLD} />
-      </Svg>
-    </Animated.View>
-  );
-}
-
 /** Fluent Emoji "Wrapped gift" 3D (MIT, microsoft/fluentui-emoji), recolored pink with a gold ribbon. */
 const GIFT_IMAGE = require("@/assets/images/secret-santa/gift.png");
 /** Where the lid ends in the artwork, as a fraction of its height. */
@@ -483,15 +449,6 @@ export function SecretSantaLaunchCelebration({
     transform: [{ translateY: (1 - button.value) * 16 }],
   }));
 
-  const sparkles = [
-    { x: width / 2 - 140, y: stageTop + 30, size: 22 },
-    { x: width / 2 + 135, y: stageTop + 50, size: 16 },
-    { x: width / 2 - 110, y: stageTop + STAGE_HEIGHT - 10, size: 14 },
-    { x: width / 2 + 120, y: stageTop + STAGE_HEIGHT - 30, size: 24 },
-    { x: width / 2 - 60, y: stageTop - 14, size: 12 },
-    { x: width / 2 + 70, y: stageTop - 4, size: 18 },
-  ];
-
   return (
     <WindowOverlay onRequestClose={handleClose}>
       <Animated.View style={[StyleSheet.absoluteFill, rootStyle]}>
@@ -510,12 +467,6 @@ export function SecretSantaLaunchCelebration({
         >
           <LightRays size={raysSize} />
         </Animated.View>
-
-        {!reduceMotion
-          ? sparkles.map((sparkle, index) => (
-              <Sparkle key={index} {...sparkle} delay={TITLE_AT + index * 140} />
-            ))
-          : null}
 
         <View
           style={{ position: "absolute", top: stageTop, left: 0, right: 0, alignItems: "center" }}
@@ -569,7 +520,7 @@ export function SecretSantaLaunchCelebration({
                   </>
                 ) : (
                   <>
-                    <Text className="text-5xl">🎁</Text>
+                    <Icon as={GiftIcon} className="size-12 text-brand" />
                     <Text className="text-center text-base font-extrabold text-text">
                       {t("Matches are ready.")}
                     </Text>

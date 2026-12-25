@@ -15,10 +15,10 @@
   height: 42px;
   border-radius: 50%;
   background: var(--color-bg-subtle);
+  color: var(--color-text-muted);
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  filter: grayscale(1);
 }
 
 .info {

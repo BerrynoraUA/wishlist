@@ -125,7 +125,7 @@ export function getPriorityOptions(t: TFn, selectedIds?: string[]): FormSelectOp
     { value: "", label: t("No priority", { $id: "item.modal.priorityNone" }) },
     ...priorities.map((p) => ({
       value: p.id,
-      label: `${p.emoji} ${p.name}`,
+      label: p.name,
     })),
   ];
 }

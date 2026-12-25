@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { useGT } from "gt-next";
-import { Gift } from "lucide-react";
+import { Check, Gift, Shirt, Smartphone, Sprout, Users } from "lucide-react";
 import styles from "../login/login.module.scss";
 import { AuthForm } from "../login/components/auth-form/AuthForm";
 import { useRegisterPage } from "./hooks/use-register-page";
@@ -51,7 +51,7 @@ function RegisterPageContent() {
                 </div>
                 <div>
                   <div className={styles.mockupCardTitle}>
-                    {t("Christmas 2026 🎄", { $id: "register.mockup.title" })}
+                    {t("Christmas 2026", { $id: "register.mockup.title" })}
                   </div>
                   <span className={styles.mockupCardMeta}>
                     {t("{count} items · {date}", {
@@ -65,7 +65,7 @@ function RegisterPageContent() {
               <div className={styles.mockupCardItems}>
                 <div className={styles.mockupItem}>
                   <div className={styles.mockupItemIcon} style={{ background: "#fde7f3" }}>
-                    🎁
+                    <Shirt size={16} color="#c0267e" />
                   </div>
                   <div className={styles.mockupItemInfo}>
                     <span className={styles.mockupItemName}>
@@ -76,7 +76,7 @@ function RegisterPageContent() {
                 </div>
                 <div className={styles.mockupItem}>
                   <div className={styles.mockupItemIcon} style={{ background: "#e0f2fe" }}>
-                    📱
+                    <Smartphone size={16} color="#0284c7" />
                   </div>
                   <div className={styles.mockupItemInfo}>
                     <span className={styles.mockupItemName}>
@@ -87,7 +87,7 @@ function RegisterPageContent() {
                 </div>
                 <div className={styles.mockupItem}>
                   <div className={styles.mockupItemIcon} style={{ background: "#f0fdf4" }}>
-                    🌱
+                    <Sprout size={16} color="#15803d" />
                   </div>
                   <div className={styles.mockupItemInfo}>
                     <span className={styles.mockupItemName}>
@@ -99,11 +99,11 @@ function RegisterPageContent() {
               </div>
             </div>
             <div className={`${styles.mockupFloat} ${styles.mockupFloat1}`}>
-              <span>🎉</span>
+              <Check size={16} />
               <span>{t("Wishlist created!", { $id: "register.mockup.float1" })}</span>
             </div>
             <div className={`${styles.mockupFloat} ${styles.mockupFloat2}`}>
-              <span>👥</span>
+              <Users size={16} />
               <span>{t("3 friends joined", { $id: "register.mockup.float2" })}</span>
             </div>
           </div>
@@ -115,7 +115,7 @@ function RegisterPageContent() {
         <div className={styles.formContent}>
           <div className={styles.formHeader}>
             <span className={styles.formBadge}>
-              {t("✨ Get started free", { $id: "register.form.badge" })}
+              {t("Get started free", { $id: "register.form.badge" })}
             </span>
             <h1 className={styles.formTitle}>
               {t("Create your account", { $id: "register.form.title" })}

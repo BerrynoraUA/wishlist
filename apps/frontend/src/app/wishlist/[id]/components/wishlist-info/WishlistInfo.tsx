@@ -5,7 +5,7 @@ import { useGT, useLocale } from "gt-next";
 import { formatLocalizedShortDate } from "@/lib/helpers/format-localized-short-date";
 import styles from "./WishlistInfo.module.scss";
 import { Button } from "@/components/ui/Button/Button";
-import { Calendar, Plus, Sparkles } from "lucide-react";
+import { Calendar, Crown, Plus } from "lucide-react";
 import { Wishlist } from "@/types/wishlist";
 import {
   WISHLIST_VISIBILITY_ICONS,
@@ -69,7 +69,7 @@ export function WishlistInfo({ wishlist, onAddItem }: Props) {
             <Button size="sm" onClick={handleAddItem}>
               {atItemLimit ? (
                 <>
-                  <Sparkles size={14} />
+                  <Crown size={14} />
                   <span>
                     {t("Upgrade to Add", {
                       $id: "wishlist.header.upgradeToAdd",

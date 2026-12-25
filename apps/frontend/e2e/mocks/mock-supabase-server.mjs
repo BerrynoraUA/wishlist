@@ -632,5 +632,5 @@ const server = http.createServer(async (req, res) => {
 
 const PORT = Number(process.env.MOCK_SUPABASE_PORT) || 54321;
 server.listen(PORT, () => {
-  console.log(`🧪 Mock Supabase server running on http://localhost:${PORT}`);
+  console.log(`Mock Supabase server running on http://localhost:${PORT}`);
 });

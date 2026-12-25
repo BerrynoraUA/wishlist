@@ -74,9 +74,9 @@ value is somehow present in the form.
 Ten priorities ship in [`packages/backend/lib/priorities.ts`](../packages/backend/lib/priorities.ts),
 flagged by `is_free`.
 
-| Free                       | Pro                                                                         |
-| -------------------------- | --------------------------------------------------------------------------- |
-| 🟢 Low, 🟡 Medium, 🔴 High | 🔥 Urgent, ⚡ Critical, 💜 Epic, 👑 Legendary, 🌊 Mythic, Celestial, Divine |
+| Free              | Pro                                                          |
+| ----------------- | ------------------------------------------------------------ |
+| Low, Medium, High | Urgent, Critical, Epic, Legendary, Mythic, Celestial, Divine |
 
 On a Free account the whole Priority field in the item sheet is replaced by a
 "Pro: Set item priority" button, and newly created items are saved with `priority_id: null`.

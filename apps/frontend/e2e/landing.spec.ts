@@ -42,7 +42,7 @@ test.describe("Landing page", () => {
   });
 
   test("hero badge is visible", async ({ page }) => {
-    await expect(page.getByText("✨ Gifting, reimagined")).toBeVisible();
+    await expect(page.getByText("Gifting, reimagined")).toBeVisible();
   });
 
   test("free forever note is visible", async ({ page }) => {
@@ -50,7 +50,7 @@ test.describe("Landing page", () => {
   });
 
   test("mockup card previews are rendered", async ({ page }) => {
-    await expect(page.getByText("Birthday Wishes 🎂")).toBeVisible();
+    await expect(page.getByText("Birthday Wishes")).toBeVisible();
     await expect(page.getByText("Wireless Headphones")).toBeVisible();
   });
 

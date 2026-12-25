@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useSubscriptionStatus } from "@/hooks/use-subscription";
 import { useRouter } from "expo-router";
-import { CalendarDays, Crown, Sparkles } from "lucide-react-native";
+import { CalendarDays, Crown } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import { getDateTimeFormat } from "@/lib/intl";
 
@@ -40,7 +40,7 @@ export function SubscriptionSettings() {
       }
     >
       <SettingsControlsInfoRow
-        icon={Sparkles}
+        icon={Crown}
         title={isPro ? t("Wishlane Premium is active") : t("Upgrade to Wishlane Premium")}
         subtitle={
           isPro

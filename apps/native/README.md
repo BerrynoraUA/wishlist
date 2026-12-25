@@ -44,12 +44,12 @@ If you don't specify any component names, you'll be prompted to select which com
 
 ## Project Features
 
-- ⚛️ Built with [Expo Router](https://expo.dev/router)
-- 🎨 Styled with [Tailwind CSS](https://tailwindcss.com/) via [Uniwind](https://uniwind.dev/)
-- 📦 UI powered by [React Native Reusables](https://github.com/founded-labs/react-native-reusables)
-- 🚀 New Architecture enabled
-- 🔥 Edge to Edge enabled
-- 📱 Runs on iOS, Android, and Web
+- Built with [Expo Router](https://expo.dev/router)
+- Styled with [Tailwind CSS](https://tailwindcss.com/) via [Uniwind](https://uniwind.dev/)
+- UI powered by [React Native Reusables](https://github.com/founded-labs/react-native-reusables)
+- New Architecture enabled
+- Edge to Edge enabled
+- Runs on iOS, Android, and Web
 
 ## Learn More
 
@@ -70,4 +70,4 @@ The easiest way to deploy your app is with [Expo Application Services (EAS)](htt
 
 ---
 
-If you enjoy using React Native Reusables, please consider giving it a ⭐ on [GitHub](https://github.com/founded-labs/react-native-reusables). Your support means a lot!
+If you enjoy using React Native Reusables, please consider giving it a star on [GitHub](https://github.com/founded-labs/react-native-reusables). Your support means a lot!

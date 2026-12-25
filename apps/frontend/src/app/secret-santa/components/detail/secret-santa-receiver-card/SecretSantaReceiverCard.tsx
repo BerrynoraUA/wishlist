@@ -2,7 +2,7 @@
 
 import { useGT } from "gt-next";
 import type { SecretSantaPerson } from "@wishlist/backend/types/secret-santa";
-import { Sparkles } from "lucide-react";
+import { Gift } from "lucide-react";
 import { SecretSantaPersonAvatar } from "../secret-santa-person-avatar/SecretSantaPersonAvatar";
 import styles from "./SecretSantaReceiverCard.module.scss";
 
@@ -16,7 +16,7 @@ export function SecretSantaReceiverCard({ receiver }: Props) {
   return (
     <section className={styles.card}>
       <div className={styles.header}>
-        <Sparkles size={16} />
+        <Gift size={16} />
         <span>{t("Your receiver", { $id: "secretSanta.receiverCard.title" })}</span>
       </div>
 

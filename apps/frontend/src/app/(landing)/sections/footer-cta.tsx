@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useGT } from "gt-next";
+import { Heart } from "lucide-react";
 import type { MouseEvent } from "react";
 import styles from "../landing.module.scss";
 
@@ -15,7 +16,7 @@ export function FooterCta({ onSmoothScroll }: { onSmoothScroll: SmoothScroll }) 
       <div className={`${styles.container} ${styles.footerInner}`}>
         <div className={styles.footerBrand}>
           <span className={styles.footerLogo}>
-            <span className={styles.navLogoIcon}>♡</span>{" "}
+            <Heart size={22} className={styles.navLogoIcon} />
             {t("Wishlane", { $id: "landing.footer.brand" })}
           </span>
           <p className={styles.footerTagline}>

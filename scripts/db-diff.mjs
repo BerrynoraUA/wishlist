@@ -280,10 +280,10 @@ function main() {
     if (diff.error) throw new Error(`Failed to run git diff: ${diff.error.message}`);
 
     if (diff.status === 0) {
-      console.log("✅ No differences — staging and production schemas match.");
+      console.log("No differences — staging and production schemas match.");
       process.exitCode = 0;
     } else {
-      console.log("\n⚠️  Differences found between staging and production (see diff above).");
+      console.log("\nDifferences found between staging and production (see diff above).");
       process.exitCode = 1;
     }
   } catch (err) {

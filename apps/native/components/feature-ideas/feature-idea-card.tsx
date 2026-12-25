@@ -5,7 +5,7 @@ import { AnimatedHeight } from "@/components/ui/animated-height";
 import { AnimatedPressable } from "@/components/ui/animated-pressable";
 import type { FeatureIdea, FeatureIdeaStatus } from "@wishlist/backend/types/feature-ideas";
 import { useLocale, useGT } from "gt-react-native";
-import { CheckCircle2, ChevronUp, Code2, Sparkles } from "lucide-react-native";
+import { CheckCircle2, ChevronUp, Code2, ThumbsUp } from "lucide-react-native";
 import * as React from "react";
 import { View } from "react-native";
 import { getDateTimeFormat } from "@/lib/intl";
@@ -109,7 +109,7 @@ function StatusBadge({ status }: { status: FeatureIdeaStatus }) {
     status === "approved"
       ? {
           label: t("Approved"),
-          icon: Sparkles,
+          icon: ThumbsUp,
           containerClassName:
             "border-brand/30 bg-brand-lighter dark:border-brand/60 dark:bg-brand/30",
           contentClassName: "text-brand dark:text-white",

@@ -448,16 +448,6 @@ a {
   }
 }
 
-@keyframes pulse-glow {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 var(--brand-alpha-30);
-  }
-  50% {
-    box-shadow: 0 0 0 8px transparent;
-  }
-}
-
 @keyframes spin {
   from {
     transform: rotate(0deg);

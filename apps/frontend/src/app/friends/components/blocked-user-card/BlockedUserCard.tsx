@@ -1,7 +1,7 @@
 "use client";
 
 import { useGT } from "gt-next";
-import { UserCheck } from "lucide-react";
+import { User, UserCheck } from "lucide-react";
 import type { BlockedUser } from "@/api/types/friends";
 import styles from "./BlockedUserCard.module.scss";
 
@@ -16,7 +16,9 @@ export function BlockedUserCard({ user, onUnblock, isPending = false }: Props) {
 
   return (
     <div className={styles.card}>
-      <div className={styles.avatar}>👤</div>
+      <div className={styles.avatar}>
+        <User size={20} />
+      </div>
 
       <div className={styles.info}>
         <strong>
