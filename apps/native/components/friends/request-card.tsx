@@ -52,7 +52,7 @@ export function RequestCard({
       </View>
 
       {accepted ? (
-        <View className="h-12 items-center justify-center rounded-lg bg-brand-lighter">
+        <View className="h-11 items-center justify-center rounded-lg bg-brand-lighter android:h-12">
           <Icon as={Check} className="size-5 text-brand" />
         </View>
       ) : (

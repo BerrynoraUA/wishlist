@@ -36,7 +36,8 @@ export function FriendGroupCard({
     onOpenChange: onMenuOpenChange,
     preview: menuPreview,
   } = useDropdownMenuPreview();
-  // The name, a two-line description and the member count; the gaps between them are added below.
+  // Room for the name, a two-line description and the member count, so every card is the same
+  // height. The two gaps between them do not scale and are added below.
   const textHeight = useTextHeight(80);
   const GroupIcon = getFriendGroupIcon(group.icon);
   const colorClassName = getFriendGroupColorClass(group.color);
@@ -63,7 +64,6 @@ export function FriendGroupCard({
               <Icon as={GroupIcon} className={cn("size-5", colorClassName.icon)} />
             </View>
 
-            {/* Room for a two-line description, so every card is the same height. */}
             <View className="min-w-0 flex-1 gap-1" style={{ minHeight: textHeight + 8 }}>
               <Text className="text-base font-extrabold text-text" numberOfLines={1}>
                 {group.name}
