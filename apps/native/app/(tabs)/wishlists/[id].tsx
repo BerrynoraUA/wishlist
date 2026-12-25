@@ -153,6 +153,10 @@ export default function WishlistDetailScreen() {
   const isOwner = Boolean(wishlist?.is_owner);
   const showOwnerReservation = isOwner && canSeeOwnReservations;
   const hideOthersReservation = isOwner && !canSeeOwnReservations;
+  // Hidden reservations also hide the actions, except on gifts you reserved yourself.
+  const listHasActions =
+    !hideOthersReservation ||
+    items.some((item) => Boolean(item.reserved_by) && item.reserved_by === currentUser.data);
   const showReservers = Boolean(wishlist && (!canEditWishlist || showOwnerReservation));
   const reservedByIds = React.useMemo(
     () =>
@@ -366,6 +370,7 @@ export default function WishlistDetailScreen() {
               showDiscountBadge={showDiscountBadge}
               showOwnerReservation={showOwnerReservation}
               hideOthersReservation={hideOthersReservation}
+              reserveActionsSpace={listHasActions}
               reservedByName={
                 entry.reserved_by ? profileNamesById.get(entry.reserved_by) : undefined
               }
@@ -398,6 +403,7 @@ export default function WishlistDetailScreen() {
       showDiscountBadge,
       showOwnerReservation,
       hideOthersReservation,
+      listHasActions,
       mutateVote,
       mutateReservation,
       mutateBought,

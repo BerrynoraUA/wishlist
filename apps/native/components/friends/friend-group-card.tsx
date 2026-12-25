@@ -10,6 +10,7 @@ import {
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { getFriendGroupColorClass, getFriendGroupIcon } from "@/lib/friend-groups";
+import { useTextHeight } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import type { FriendGroup } from "@wishlist/backend/types/friends";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react-native";
@@ -35,6 +36,9 @@ export function FriendGroupCard({
     onOpenChange: onMenuOpenChange,
     preview: menuPreview,
   } = useDropdownMenuPreview();
+  // Room for the name, a two-line description and the member count, so every card is the same
+  // height. The two gaps between them do not scale and are added below.
+  const textHeight = useTextHeight(80);
   const GroupIcon = getFriendGroupIcon(group.icon);
   const colorClassName = getFriendGroupColorClass(group.color);
 
@@ -60,7 +64,7 @@ export function FriendGroupCard({
               <Icon as={GroupIcon} className={cn("size-5", colorClassName.icon)} />
             </View>
 
-            <View className="min-w-0 flex-1 gap-1">
+            <View className="min-w-0 flex-1 gap-1" style={{ minHeight: textHeight + 8 }}>
               <Text className="text-base font-extrabold text-text" numberOfLines={1}>
                 {group.name}
               </Text>

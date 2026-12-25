@@ -27,7 +27,13 @@ import {
 import { USER_GUIDE_STEP_IDS } from "@/components/user-guide/user-guide-config";
 import { useMyStatistics } from "@/hooks/use-wishlists";
 import { AnimatedListCard, useListCardRemoval } from "@/lib/card-motion";
-import { FEED_GRID_GAPS, chunkRows, useContentLayout, useTabBarContentPadding } from "@/lib/layout";
+import {
+  FEED_GRID_GAPS,
+  chunkRows,
+  useContentLayout,
+  useTabBarContentPadding,
+  useTextHeight,
+} from "@/lib/layout";
 import { motionDuration, useReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import {
@@ -528,6 +534,7 @@ function WishlistCard({
   const VisibilityIcon = WISHLIST_VISIBILITY_ICONS[visibility];
   const itemsCount = wishlist.items_count ?? 0;
   const canEdit = wishlist.is_owner || wishlist.can_edit;
+  const titleHeight = useTextHeight(40);
   const showMenu = canEdit;
   const isShared = wishlist.is_owner === false;
   const ownerNickname = wishlist.owner_nickname?.trim();
@@ -590,7 +597,11 @@ function WishlistCard({
               <View className="gap-3 px-4 pb-4 pt-3">
                 <View className="min-h-11 flex-row items-start justify-between gap-3">
                   <View className="min-w-0 flex-1 gap-1">
-                    <Text className="text-base font-bold leading-5 text-text" numberOfLines={2}>
+                    <Text
+                      className="text-base font-bold leading-5 text-text"
+                      style={{ minHeight: titleHeight }}
+                      numberOfLines={2}
+                    >
                       {wishlist.title}
                     </Text>
                     <PendingSync id={wishlist.id} />

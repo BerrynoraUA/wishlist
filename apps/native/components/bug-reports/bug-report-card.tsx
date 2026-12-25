@@ -10,6 +10,7 @@ import { AlertCircle, CheckCircle2, Code2, Image as ImageIcon } from "lucide-rea
 import * as React from "react";
 import { View } from "react-native";
 import { getDateTimeFormat } from "@/lib/intl";
+import { useTextHeight } from "@/lib/layout";
 
 const DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   day: "numeric",
@@ -21,6 +22,8 @@ export const BugReportCard = React.memo(function BugReportCard({ report }: { rep
   const t = useGT();
   const locale = useLocale();
   const [expanded, setExpanded] = React.useState(false);
+  const titleHeight = useTextHeight(40);
+  const descriptionHeight = useTextHeight(60);
   const authorName = report.user_display_name ?? t("Anonymous");
   const date = getDateTimeFormat(locale, DATE_FORMAT_OPTIONS).format(new Date(report.created_at));
 
@@ -38,7 +41,11 @@ export const BugReportCard = React.memo(function BugReportCard({ report }: { rep
             <Icon as={AlertCircle} className="size-4 text-destructive" />
           </View>
           <View className="min-w-0 flex-1 pt-1.5">
-            <Text className="text-base font-extrabold leading-5 text-text" numberOfLines={2}>
+            <Text
+              className="text-base font-extrabold leading-5 text-text"
+              style={{ minHeight: titleHeight }}
+              numberOfLines={2}
+            >
               {report.title}
             </Text>
           </View>
@@ -47,27 +54,19 @@ export const BugReportCard = React.memo(function BugReportCard({ report }: { rep
 
         <Text
           className="text-sm leading-5 text-text-muted"
+          style={{ minHeight: descriptionHeight }}
           numberOfLines={expanded ? undefined : 3}
         >
           {report.description}
         </Text>
 
-        {report.screenshot_url ? (
+        {expanded && report.screenshot_url ? (
           <View className="overflow-hidden rounded-xl border border-border-subtle bg-bg-muted">
-            {expanded ? (
-              <StyledImage
-                source={{ uri: report.screenshot_url }}
-                contentFit="cover"
-                className="h-40 w-full"
-              />
-            ) : (
-              <View className="h-12 flex-row items-center gap-2 px-3">
-                <Icon as={ImageIcon} className="size-4 text-brand" />
-                <Text className="text-sm font-semibold text-text-muted">
-                  {t("Screenshot attached")}
-                </Text>
-              </View>
-            )}
+            <StyledImage
+              source={{ uri: report.screenshot_url }}
+              contentFit="cover"
+              className="h-40 w-full"
+            />
           </View>
         ) : null}
 
@@ -81,6 +80,13 @@ export const BugReportCard = React.memo(function BugReportCard({ report }: { rep
           <Text className="min-w-0 flex-1 text-xs font-semibold text-text-muted" numberOfLines={1}>
             {authorName}
           </Text>
+          {!expanded && report.screenshot_url ? (
+            <Icon
+              as={ImageIcon}
+              accessibilityLabel={t("Screenshot attached")}
+              className="size-4 text-brand"
+            />
+          ) : null}
           <Text className="text-xs text-text-light">{date}</Text>
         </View>
       </AnimatedHeight>

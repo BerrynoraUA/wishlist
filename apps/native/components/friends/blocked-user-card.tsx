@@ -29,11 +29,10 @@ export function BlockedUserCard({
           <Text className="text-base font-extrabold text-text" numberOfLines={1}>
             {name}
           </Text>
-          {user.nickname ? (
-            <Text className="text-sm font-semibold text-text-muted" numberOfLines={1}>
-              @{user.nickname}
-            </Text>
-          ) : null}
+          {/* Kept even when empty, so every card is the same height. */}
+          <Text className="text-sm font-semibold text-text-muted" numberOfLines={1}>
+            {user.nickname ? `@${user.nickname}` : " "}
+          </Text>
           <Text className="text-xs font-semibold text-text-muted" numberOfLines={2}>
             {t("Cannot send you requests or see your wishlists")}
           </Text>

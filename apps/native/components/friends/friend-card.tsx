@@ -42,11 +42,10 @@ export function FriendCard({
           <Text className="text-base font-bold text-text" numberOfLines={1}>
             {friend.display_name || t("Friend")}
           </Text>
-          {friend.nickname ? (
-            <Text className="text-sm text-text-muted" numberOfLines={1}>
-              @{friend.nickname}
-            </Text>
-          ) : null}
+          {/* Kept even when empty, so every card is the same height. */}
+          <Text className="text-sm text-text-muted" numberOfLines={1}>
+            {friend.nickname ? `@${friend.nickname}` : " "}
+          </Text>
           <Text className="text-[13px] text-text-light" numberOfLines={1}>
             {friend.wishlists_count === 1
               ? t("1 wishlist · {mutualCount} mutual", {

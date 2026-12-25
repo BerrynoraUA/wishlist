@@ -20,10 +20,10 @@ import Animated, {
 } from "react-native-reanimated";
 
 /**
- * Scroll-driven card motion: the card at the left edge stays full size, cards further
- * right shrink and fade slightly, so the row feels alive instead of a static strip.
- * Everything is interpolated from the scroll offset on the UI thread, so it never lags
- * behind the finger.
+ * Scroll-driven card motion: the card at the left edge stays fully opaque, the others fade
+ * slightly, so the row feels alive instead of a static strip. Opacity only: every card in
+ * the row keeps the same size. It is interpolated from the scroll offset on the UI thread,
+ * so it never lags behind the finger.
  */
 function CarouselCard({
   index,
@@ -47,10 +47,6 @@ function CarouselCard({
 
     return {
       opacity: interpolate(progress, [-1, 0, 1.6], [0.6, 1, 0.85], Extrapolation.CLAMP),
-      transform: [
-        { scale: interpolate(progress, [-1, 0, 1.6], [0.93, 1, 0.95], Extrapolation.CLAMP) },
-        { translateY: interpolate(progress, [-1, 0, 1.6], [6, 0, 4], Extrapolation.CLAMP) },
-      ],
     };
   });
 

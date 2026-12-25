@@ -10,11 +10,17 @@ import {
   getSalePercentOff,
   getTranslatedItemPriorityLabel,
 } from "@/lib/items";
+import { useTextHeight } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import { isStarPriorityId } from "@wishlist/backend/lib";
 import type { Item } from "@wishlist/backend/types/item";
 import { useGT } from "gt-react-native";
 import { View } from "react-native";
+
+/** Two `leading-5` title lines plus one `text-xs` store line, before font scaling. */
+const CARD_TEXT_HEIGHT = 56;
+/** The store line's `mt-0.5`, which does not scale with the font. */
+const STORE_MARGIN = 2;
 
 export function DiscoverItemCard({
   item,
@@ -35,6 +41,7 @@ export function DiscoverItemCard({
   onPress: () => void;
 }) {
   const t = useGT();
+  const textHeight = useTextHeight(CARD_TEXT_HEIGHT);
   const reservation = getItemReservationState({
     status: item.status,
     reservedBy: item.reserved_by,
@@ -75,7 +82,8 @@ export function DiscoverItemCard({
         />
 
         <View className="gap-2 p-3">
-          <View className="min-h-10">
+          {/* Always leaves room for the longest text, so every card is the same height. */}
+          <View style={{ minHeight: textHeight + STORE_MARGIN }}>
             <Text
               className={cn("text-sm font-extrabold leading-5 text-text", isTaken && "opacity-50")}
               numberOfLines={2}
