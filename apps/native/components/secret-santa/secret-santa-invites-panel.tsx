@@ -4,6 +4,7 @@ import { Text } from "@/components/ui/text";
 import { useDeleteNotification } from "@/hooks/use-notifications";
 import { useAcceptSecretSantaInvite, useDeclineSecretSantaInvite } from "@/hooks/use-secret-santa";
 import type { Notification } from "@wishlist/backend/types";
+import { useTextHeight } from "@/lib/layout";
 import { useGT } from "gt-react-native";
 import { Check, X } from "lucide-react-native";
 import * as React from "react";
@@ -14,6 +15,8 @@ type InviteAction = "accept" | "decline";
 
 export function SecretSantaInvitesPanel({ notifications }: { notifications: Notification[] }) {
   const t = useGT();
+  // Two lines, which fits almost every invite. Longer ones still show in full.
+  const inviteTextHeight = useTextHeight(40);
   const acceptInvite = useAcceptSecretSantaInvite();
   const declineInvite = useDeclineSecretSantaInvite();
   const deleteNotification = useDeleteNotification();
@@ -56,7 +59,12 @@ export function SecretSantaInvitesPanel({ notifications }: { notifications: Noti
           >
             <View className="gap-1">
               <Text className="text-sm font-extrabold text-text">{t("Secret Santa invite")}</Text>
-              <Text className="text-sm leading-5 text-text-muted">{notification.text}</Text>
+              <Text
+                className="text-sm leading-5 text-text-muted"
+                style={{ minHeight: inviteTextHeight }}
+              >
+                {notification.text}
+              </Text>
               <Text className="text-xs font-semibold text-text-muted">
                 {formatInviteTime(notification.created_at, t)}
               </Text>

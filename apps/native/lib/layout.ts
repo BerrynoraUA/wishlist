@@ -166,6 +166,14 @@ export function useContentLayout({
   );
 }
 
+/**
+ * The height text takes at the user's font size, given its height at the default one. Cards
+ * reserve room for their longest text with it, so short and long content give equal cards.
+ */
+export function useTextHeight(height: number) {
+  return height * useWindowDimensions().fontScale;
+}
+
 export function chunkRows<T>(items: readonly T[], columns: number): T[][] {
   const rows: T[][] = [];
   for (let index = 0; index < items.length; index += columns) {

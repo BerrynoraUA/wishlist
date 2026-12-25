@@ -12,7 +12,12 @@ import { useInfiniteListData } from "@/hooks/use-infinite-page";
 import { useScrollChrome } from "@/hooks/use-scroll-chrome";
 import { useInfiniteFriendWishlists } from "@/hooks/use-wishlists";
 import { isNotFoundError } from "@/lib/errors";
-import { chunkRows, useContentLayout, useFloatingBackButtonContentPadding } from "@/lib/layout";
+import {
+  chunkRows,
+  useContentLayout,
+  useFloatingBackButtonContentPadding,
+  useTextHeight,
+} from "@/lib/layout";
 import {
   WISHLIST_PAGE_SIZE,
   WISHLIST_VISIBILITY_ICONS,
@@ -145,6 +150,7 @@ const FriendWishlistCard = React.memo(function FriendWishlistCard({
 }) {
   const t = useGT();
   const visibilityLabels = React.useMemo(() => getWishlistVisibilityLabels(t), [t]);
+  const titleHeight = useTextHeight(40);
   const VisibilityIcon = WISHLIST_VISIBILITY_ICONS[wishlist.visibility_type];
 
   return (
@@ -173,7 +179,11 @@ const FriendWishlistCard = React.memo(function FriendWishlistCard({
         </View>
 
         <View className="gap-3 px-4 pb-4 pt-3">
-          <Text className="min-h-10 text-[15px] font-bold leading-5 text-text" numberOfLines={2}>
+          <Text
+            className="text-[15px] font-bold leading-5 text-text"
+            style={{ minHeight: titleHeight }}
+            numberOfLines={2}
+          >
             {wishlist.title}
           </Text>
           <View className="flex-row items-center justify-between gap-3">

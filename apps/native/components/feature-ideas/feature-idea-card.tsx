@@ -9,6 +9,7 @@ import { CheckCircle2, ChevronUp, Code2, ThumbsUp } from "lucide-react-native";
 import * as React from "react";
 import { View } from "react-native";
 import { getDateTimeFormat } from "@/lib/intl";
+import { useTextHeight } from "@/lib/layout";
 
 const DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   day: "numeric",
@@ -28,6 +29,8 @@ export const FeatureIdeaCard = React.memo(function FeatureIdeaCard({
   const t = useGT();
   const locale = useLocale();
   const [expanded, setExpanded] = React.useState(false);
+  const titleHeight = useTextHeight(40);
+  const descriptionHeight = useTextHeight(60);
   const authorName = idea.user_display_name ?? t("Anonymous");
   const date = getDateTimeFormat(locale, DATE_FORMAT_OPTIONS).format(new Date(idea.created_at));
 
@@ -74,7 +77,11 @@ export const FeatureIdeaCard = React.memo(function FeatureIdeaCard({
           </AnimatedPressable>
 
           <View className="min-w-0 flex-1 pt-1.5">
-            <Text className="text-base font-extrabold leading-5 text-text" numberOfLines={2}>
+            <Text
+              className="text-base font-extrabold leading-5 text-text"
+              style={{ minHeight: titleHeight }}
+              numberOfLines={2}
+            >
               {idea.title}
             </Text>
           </View>
@@ -83,6 +90,7 @@ export const FeatureIdeaCard = React.memo(function FeatureIdeaCard({
 
         <Text
           className="text-sm leading-5 text-text-muted"
+          style={{ minHeight: descriptionHeight }}
           numberOfLines={expanded ? undefined : 3}
         >
           {idea.description}

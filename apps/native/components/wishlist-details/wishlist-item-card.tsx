@@ -48,6 +48,7 @@ export function WishlistItemCard({
   showDiscountBadge,
   showOwnerReservation = false,
   hideOthersReservation,
+  reserveActionsSpace,
   reservedByName,
   voteCount,
   hasVoted,
@@ -67,6 +68,8 @@ export function WishlistItemCard({
   showDiscountBadge: boolean;
   showOwnerReservation?: boolean;
   hideOthersReservation: boolean;
+  /** Leaves room for the action buttons on a card that has none. */
+  reserveActionsSpace: boolean;
   reservedByName?: string | null;
   voteCount: number;
   hasVoted: boolean;
@@ -106,7 +109,6 @@ export function WishlistItemCard({
   const store = getItemStoreFromUrl(item.url);
   const itemUrl = getValidHttpUrl(item.url) ?? "";
   const showCopyLink = itemUrl.length > 0;
-  const hasWebsiteLink = Boolean(store);
   const canReport = !isOwner;
   const showMenu = Boolean(showCopyLink || canReport || (isOwner && (onEdit || onDelete)));
   const hasActiveDiscount = isDiscountActive(item.has_discount, item.discount_end_date);
@@ -190,7 +192,8 @@ export function WishlistItemCard({
               showDiscountPrice={hasActiveDiscount}
               size="card"
             />
-            <View className={cn("gap-2 p-3", medallionPriority && "pb-5")}>
+            {/* The bottom padding clears the Starred medallion; every card has it to match. */}
+            <View className="gap-2 p-3 pb-5">
               <View className="gap-0.5">
                 <View className="flex-row items-center gap-2">
                   <View className="min-w-0 flex-1 gap-1">
@@ -232,23 +235,13 @@ export function WishlistItemCard({
                     </TouchTarget>
                   ) : null}
                 </View>
-                {hasWebsiteLink ? (
-                  <View className="flex-row items-center justify-between gap-2">
-                    {store ? (
-                      <Text
-                        className={cn(
-                          "min-w-0 flex-1 text-[13px] text-text-muted",
-                          isTaken && "opacity-50",
-                        )}
-                        numberOfLines={1}
-                      >
-                        {store}
-                      </Text>
-                    ) : (
-                      <View className="min-w-0 flex-1" />
-                    )}
-                  </View>
-                ) : null}
+                {/* Kept even when empty, so every card is the same height. */}
+                <Text
+                  className={cn("text-[13px] text-text-muted", isTaken && "opacity-50")}
+                  numberOfLines={1}
+                >
+                  {store ?? " "}
+                </Text>
               </View>
 
               {canReserve || canBuy ? (
@@ -315,6 +308,11 @@ export function WishlistItemCard({
                       </PurchaseActionLabel>
                     </AnimatedPressable>
                   ) : null}
+                </View>
+              ) : reserveActionsSpace ? (
+                // As tall as the buttons that other cards in the list show here.
+                <View className="border border-transparent py-3">
+                  <Text className="text-sm font-extrabold"> </Text>
                 </View>
               ) : null}
             </View>

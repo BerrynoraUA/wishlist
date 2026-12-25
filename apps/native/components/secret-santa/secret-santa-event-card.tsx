@@ -11,6 +11,7 @@ import { Icon } from "@/components/ui/icon";
 import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
 import { ZoomLink } from "@/components/ui/zoom-link";
+import { useTextHeight } from "@/lib/layout";
 import { TEXT_END_CLASS } from "@/lib/rtl";
 import { useCurrencyFormatter } from "@/hooks/use-currency";
 import { formatSecretSantaDate, getSecretSantaAccent } from "@/lib/secret-santa";
@@ -46,6 +47,7 @@ export function SecretSantaEventCard({
     onOpenChange: onMenuOpenChange,
     preview: menuPreview,
   } = useDropdownMenuPreview();
+  const titleHeight = useTextHeight(40);
   const showMenu = event.is_owner && Boolean(onEdit || onDelete);
 
   return (
@@ -89,12 +91,16 @@ export function SecretSantaEventCard({
               <View className="gap-3 p-4">
                 <View className="flex-row items-start justify-between gap-3">
                   <View className="min-w-0 flex-1 gap-1">
-                    <Text className="text-base font-bold leading-5 text-text" numberOfLines={2}>
+                    <Text
+                      className="text-base font-bold leading-5 text-text"
+                      style={{ minHeight: titleHeight }}
+                      numberOfLines={2}
+                    >
                       {event.name}
                     </Text>
                     <PendingSync id={event.id} />
                     <Text className="text-sm font-semibold text-brand" numberOfLines={1}>
-                      {formatPrice(event.budget, event.currency)}
+                      {formatPrice(event.budget, event.currency) || " "}
                     </Text>
                   </View>
                   <View className="max-w-[48%] shrink-0 items-end gap-1.5">

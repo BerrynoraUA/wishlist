@@ -28,11 +28,10 @@ export function OutgoingRequestCard({
           <Text className="text-base font-extrabold text-text" numberOfLines={1}>
             {request.display_name || t("Friend")}
           </Text>
-          {request.nickname ? (
-            <Text className="text-sm font-semibold text-text-muted" numberOfLines={1}>
-              @{request.nickname}
-            </Text>
-          ) : null}
+          {/* Kept even when empty, so every card is the same height. */}
+          <Text className="text-sm font-semibold text-text-muted" numberOfLines={1}>
+            {request.nickname ? `@${request.nickname}` : " "}
+          </Text>
           <Text className="text-xs font-semibold text-text-muted" numberOfLines={1}>
             {request.mutual_friends_count === 1
               ? t("1 mutual friend")
