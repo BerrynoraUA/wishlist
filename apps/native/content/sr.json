@@ -460,7 +460,6 @@
   "731f24c50ff1ccb5": "Telegram",
   "735fa8731e0670ae": "Pošalji",
   "737f8ca94c376680": "Pročitaj sve",
-  "747524876f56f927": "Nema događaja prijatelja ovog dana.",
   "748269ad3c9548f6": "Dobrodošao/la nazad",
   "74e35ef1e3e3e0f1": "Skupi ideju",
   "75285c973617b018": "Podeli svoj link za pozivnicu ili pronađi prijatelja po nadimku.",
@@ -679,7 +678,6 @@
   "ec057722ca2c0690": "npr. artikli liste želja nestaju nakon izmene",
   "ec45a28bae4fec8b": "Podeli ideje za ovu aplikaciju i glasaj za one koje ti se dopadaju. Najpopularnije ideje nam pomažu da odlučimo šta da razvijemo sledeće.",
   "ec9388fc860a64f6": "Ukloni sliku",
-  "ed25db6c7fcd1aaf": "Nema izabranih događaja",
   "ed27d6d2c239a523": "„Liste želja\" je mesto gde se nalaze tvoje sopstvene liste.",
   "ed3e617d6ccc0e7a": "{n}h",
   "edb4ece52df96685": "Prihvati",
@@ -733,5 +731,7 @@
   "11efc0d9c9bbb1ce": "Додела приступа за прегледање или уређивање другим људима доступна је само у Premium плану.",
   "fac693ede0af5a03": "Nastavkom prihvatate Uslove korišćenja i Politiku privatnosti.",
   "d29ffc812d17b3c5": "Wishlane је за особе од 13 и више година",
-  "20672ea09d2f10ab": "Узрасни распон који дели овај уређај је испод 13 година, па овде не можеш да користиш Wishlane. За помоћ пиши на support@wishlane.net."
+  "20672ea09d2f10ab": "Узрасни распон који дели овај уређај је испод 13 година, па овде не можеш да користиш Wishlane. За помоћ пиши на support@wishlane.net.",
+  "5a438d8e2314ec04": "1 događaj",
+  "648e73afc8d05b14": "Nema događaja prijatelja ovog meseca."
 }

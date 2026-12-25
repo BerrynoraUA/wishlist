@@ -307,7 +307,6 @@
   "7371e41e0852885f": "Dostępne",
   "737f8ca94c376680": "Oznacz wszystkie jako przeczytane",
   "739028750917fc1d": "Utwórz listę życzeń",
-  "747524876f56f927": "Brak wydarzeń znajomych tego dnia.",
   "748269ad3c9548f6": "Witaj ponownie",
   "748428733eb231c2": "Osoby z dostępem",
   "74c6bbc198d82eca": "Nazwa Z do A",
@@ -657,7 +656,6 @@
   "ec45a28bae4fec8b": "Dziel się pomysłami na tę aplikację i głosuj na te, które Ci się podobają. Najpopularniejsze pomysły pomagają nam zdecydować, co zbudujemy dalej.",
   "ec9388fc860a64f6": "Usuń zdjęcie",
   "ecb28e5e0b5e3539": "Nie udało się wczytać przedmiotów.",
-  "ed25db6c7fcd1aaf": "Nie wybrano wydarzeń",
   "ed27d6d2c239a523": "Listy życzeń to miejsce, gdzie znajdują się Twoje własne listy.",
   "ed3e617d6ccc0e7a": "{n} godz.",
   "edaebeea1915f9c1": "Konto",
@@ -733,5 +731,7 @@
   "11efc0d9c9bbb1ce": "Przyznawanie dostępu do przeglądania lub edycji innym osobom jest dostępne tylko w planie Premium.",
   "fac693ede0af5a03": "Kontynuując, akceptujesz Warunki korzystania i Politykę prywatności.",
   "d29ffc812d17b3c5": "Wishlane jest dla osób od 13. roku życia",
-  "20672ea09d2f10ab": "Zakres wieku udostępniony przez to urządzenie to poniżej 13 lat, więc nie możesz tu korzystać z Wishlane. Aby uzyskać pomoc, napisz na support@wishlane.net."
+  "20672ea09d2f10ab": "Zakres wieku udostępniony przez to urządzenie to poniżej 13 lat, więc nie możesz tu korzystać z Wishlane. Aby uzyskać pomoc, napisz na support@wishlane.net.",
+  "5a438d8e2314ec04": "Wydarzenia: 1",
+  "648e73afc8d05b14": "Brak wydarzeń znajomych w tym miesiącu."
 }

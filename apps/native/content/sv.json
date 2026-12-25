@@ -460,7 +460,6 @@
   "731f24c50ff1ccb5": "Telegram",
   "735fa8731e0670ae": "Skicka",
   "737f8ca94c376680": "Läs alla",
-  "747524876f56f927": "Inga vänners events denna dag.",
   "748269ad3c9548f6": "Välkommen tillbaka",
   "74e35ef1e3e3e0f1": "Fäll ihop idé",
   "75285c973617b018": "Dela din inbjudningslänk eller sök efter en vän via användarnamn.",
@@ -679,7 +678,6 @@
   "ec057722ca2c0690": "t.ex. Presenter försvinner från önskelistan efter redigering",
   "ec45a28bae4fec8b": "Dela idéer för appen och rösta på dem du gillar. De mest populära idéerna hjälper oss bestämma vad vi ska bygga härnäst.",
   "ec9388fc860a64f6": "Ta bort bild",
-  "ed25db6c7fcd1aaf": "Inga events valda",
   "ed27d6d2c239a523": "Önskelistor är där dina egna listor finns.",
   "ed3e617d6ccc0e7a": "{n} tim",
   "edb4ece52df96685": "Acceptera",
@@ -733,5 +731,7 @@
   "11efc0d9c9bbb1ce": "Att bevilja visnings- eller redigeringsåtkomst till andra personer är endast tillgängligt i Premium-planen.",
   "fac693ede0af5a03": "Genom att fortsätta godkänner du Användarvillkoren och Integritetspolicyn.",
   "d29ffc812d17b3c5": "Wishlane är för personer som är 13 år eller äldre",
-  "20672ea09d2f10ab": "Åldersintervallet som den här enheten delar är under 13 år, så du kan inte använda Wishlane här. Kontakta support@wishlane.net om du behöver hjälp."
+  "20672ea09d2f10ab": "Åldersintervallet som den här enheten delar är under 13 år, så du kan inte använda Wishlane här. Kontakta support@wishlane.net om du behöver hjälp.",
+  "5a438d8e2314ec04": "1 event",
+  "648e73afc8d05b14": "Inga vänners events denna månad."
 }

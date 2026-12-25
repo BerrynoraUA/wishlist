@@ -460,7 +460,6 @@
   "731f24c50ff1ccb5": "Telegram",
   "735fa8731e0670ae": "Enviar",
   "737f8ca94c376680": "Marcar todo como leído",
-  "747524876f56f927": "No hay eventos de amigos este día.",
   "748269ad3c9548f6": "Bienvenido de nuevo",
   "74e35ef1e3e3e0f1": "Contraer idea",
   "75285c973617b018": "Comparte tu enlace de invitación o busca a un amigo por su nombre de usuario.",
@@ -679,7 +678,6 @@
   "ec057722ca2c0690": "p. ej., los artículos de la lista de deseos desaparecen al editar",
   "ec45a28bae4fec8b": "Comparte ideas para esta app y vota por las que te gusten. Las ideas más populares nos ayudan a decidir qué construir después.",
   "ec9388fc860a64f6": "Quitar imagen",
-  "ed25db6c7fcd1aaf": "Ningún evento seleccionado",
   "ed27d6d2c239a523": "Listas de deseos es donde viven tus propias listas.",
   "ed3e617d6ccc0e7a": "{n} h",
   "edb4ece52df96685": "Aceptar",
@@ -733,5 +731,7 @@
   "11efc0d9c9bbb1ce": "Conceder acceso de visualización o edición a otras personas solo está disponible en el plan Premium.",
   "fac693ede0af5a03": "Al continuar, aceptas los Términos de uso y la Política de privacidad.",
   "d29ffc812d17b3c5": "Wishlane es para personas de 13 años o más",
-  "20672ea09d2f10ab": "El rango de edad que comparte este dispositivo es inferior a 13 años, así que no puedes usar Wishlane aquí. Si necesitas ayuda, escribe a support@wishlane.net."
+  "20672ea09d2f10ab": "El rango de edad que comparte este dispositivo es inferior a 13 años, así que no puedes usar Wishlane aquí. Si necesitas ayuda, escribe a support@wishlane.net.",
+  "5a438d8e2314ec04": "1 evento",
+  "648e73afc8d05b14": "No hay eventos de amigos este mes."
 }

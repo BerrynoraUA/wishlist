@@ -133,3 +133,20 @@ export function formatDiscoverDate(dateValue: string | undefined, locale: string
     timeZone: dateKey ? "UTC" : undefined,
   }).format(date);
 }
+
+export function formatLongDate(dateKey: string, locale: string) {
+  return getDateTimeFormat(locale, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${dateKey}T12:00:00Z`));
+}
+
+/** "today", "tomorrow", "in 9 days". */
+export function formatRelativeDay(dateValue: string, locale: string) {
+  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
+    getDaysUntil(dateValue) ?? 0,
+    "day",
+  );
+}
