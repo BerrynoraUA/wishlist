@@ -64,7 +64,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Advisory: Expo's recommended versions move with every patch release, and we
+      # update on our own schedule.
       - name: Check Expo dependency compatibility
+        continue-on-error: true
         run: pnpm --filter native exec expo install --check
 
       # Expo Doctor catches broader ecosystem/configuration issues, including

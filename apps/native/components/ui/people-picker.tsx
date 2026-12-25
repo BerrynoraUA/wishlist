@@ -319,7 +319,7 @@ export function PeoplePickerSheet({
                 hitSlop={8}
                 className="h-8 rounded-full px-2"
               >
-                <Text className="text-xs font-bold text-brand">
+                <Text maxFontSizeMultiplier={1.3} className="text-xs font-bold text-brand">
                   {t("{count} selected", { count: draft.length })}
                 </Text>
                 <Icon as={X} className="size-3 text-brand" />

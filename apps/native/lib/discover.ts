@@ -115,7 +115,8 @@ export function getDaysUntil(dateValue: string) {
     eventDate.getDate(),
   ).getTime();
 
-  return Math.ceil((eventStart - todayStart) / 86_400_000);
+  // Local days last 23 or 25 hours when the clocks change.
+  return Math.round((eventStart - todayStart) / 86_400_000);
 }
 
 /** `locale` is the app's language; without it Intl falls back to the device's. */
@@ -132,4 +133,20 @@ export function formatDiscoverDate(dateValue: string | undefined, locale: string
     day: "numeric",
     timeZone: dateKey ? "UTC" : undefined,
   }).format(date);
+}
+
+export function formatLongDate(dateKey: string, locale: string) {
+  return getDateTimeFormat(locale, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${dateKey}T12:00:00Z`));
+}
+
+export function formatRelativeDay(dateValue: string, locale: string) {
+  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(
+    getDaysUntil(dateValue) ?? 0,
+    "day",
+  );
 }
