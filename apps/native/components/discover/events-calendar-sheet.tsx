@@ -217,7 +217,7 @@ export function EventsCalendarSheet({
                           "flex-1 items-center justify-center rounded-xl border border-transparent active:opacity-75",
                           cell.isToday && "border-brand-alpha-20",
                           hasEvents && "bg-brand-lighter",
-                          isSelected && "border-brand bg-brand",
+                          isSelected && "border-primary bg-primary",
                         )}
                       >
                         <Text
@@ -240,14 +240,14 @@ export function EventsCalendarSheet({
                           ) : (
                             <View
                               className={cn(
-                                "mt-0.5 min-w-4 items-center rounded-full bg-brand px-1",
+                                "mt-0.5 min-w-4 items-center rounded-full bg-primary px-1",
                                 isSelected && "bg-primary-foreground",
                               )}
                             >
                               <Text
                                 className={cn(
                                   "text-[9px] font-extrabold leading-4 text-primary-foreground",
-                                  isSelected && "text-brand",
+                                  isSelected && "text-primary",
                                 )}
                               >
                                 {dayEvents.length}

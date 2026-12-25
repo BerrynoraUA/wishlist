@@ -125,7 +125,7 @@ export function SecretSantaLaunchSheet({
             onPress={handleLaunch}
           >
             {launch.isPending ? (
-              <ActivityIndicator colorClassName="accent-white" />
+              <ActivityIndicator colorClassName="accent-primary-foreground" />
             ) : (
               <Icon as={Shuffle} className="size-4 text-primary-foreground" />
             )}

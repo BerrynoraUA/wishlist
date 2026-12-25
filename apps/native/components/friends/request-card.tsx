@@ -58,7 +58,9 @@ export function RequestCard({
       ) : (
         <View className="flex-row gap-2">
           <Button className="flex-1" disabled={disabled} onPress={onAccept}>
-            {accepting ? <ActivityIndicator colorClassName="accent-white" size="small" /> : null}
+            {accepting ? (
+              <ActivityIndicator colorClassName="accent-primary-foreground" size="small" />
+            ) : null}
             <Text>{accepting ? t("Accepting...") : t("Accept")}</Text>
           </Button>
           <Button className="flex-1" variant="outline" disabled={disabled} onPress={onReject}>

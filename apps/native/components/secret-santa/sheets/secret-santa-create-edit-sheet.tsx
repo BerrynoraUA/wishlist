@@ -224,7 +224,7 @@ export function SecretSantaCreateEditSheet({
             <Text>{t("Cancel")}</Text>
           </Button>
           <Button className="min-w-0 flex-1" disabled={isSaving} onPress={submit}>
-            {isSaving ? <ActivityIndicator colorClassName="accent-white" /> : null}
+            {isSaving ? <ActivityIndicator colorClassName="accent-primary-foreground" /> : null}
             <Text>
               {isSaving
                 ? mode === "edit"

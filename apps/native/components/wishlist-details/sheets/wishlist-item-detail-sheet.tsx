@@ -380,7 +380,7 @@ export function WishlistItemDetailSheet({
               accessibilityLabel={reservedByMe ? t("Release reservation") : t("Reserve this gift")}
               className={
                 reservedByMe
-                  ? "min-w-0 flex-1 rounded-lg border border-brand bg-brand"
+                  ? "min-w-0 flex-1 rounded-lg border border-primary bg-primary"
                   : "min-w-0 flex-1 rounded-lg border border-brand/25 bg-brand-lighter"
               }
             >

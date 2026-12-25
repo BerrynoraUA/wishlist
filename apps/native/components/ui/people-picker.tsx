@@ -392,7 +392,9 @@ export function PeoplePickerSheet({
               disabled={confirmPending || (Boolean(onConfirm) && draft.length === 0)}
               onPress={() => void confirm()}
             >
-              {confirmPending ? <ActivityIndicator colorClassName="accent-white" /> : null}
+              {confirmPending ? (
+                <ActivityIndicator colorClassName="accent-primary-foreground" />
+              ) : null}
               <Text>{confirmLabel ?? t("Done")}</Text>
             </Button>
           </View>
@@ -459,7 +461,7 @@ function PersonRow({
       <View
         className={cn(
           "size-6 items-center justify-center rounded-full border-2 border-border-light",
-          selected && "border-brand bg-brand",
+          selected && "border-primary bg-primary",
         )}
       >
         {selected ? <Icon as={Check} className="size-3.5 text-primary-foreground" /> : null}

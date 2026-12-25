@@ -32,8 +32,11 @@ export function SubscriptionSettings() {
       title={t("Subscription")}
       icon={Crown}
       headerAction={
-        <Badge className={isPro ? "border-transparent bg-brand" : "bg-bg-muted"} variant="outline">
-          <Text className={isPro ? "text-white" : "text-text-muted"}>
+        <Badge
+          className={isPro ? "border-transparent bg-primary" : "bg-bg-muted"}
+          variant="outline"
+        >
+          <Text className={isPro ? "text-primary-foreground" : "text-text-muted"}>
             {isPro ? t("Premium") : t("Free")}
           </Text>
         </Badge>
