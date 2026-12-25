@@ -177,7 +177,7 @@ export function DayBubble({
           <Path d={neckPath(flaresLeft, flaresRight)} fill={fill} />
         </Svg>
         <View className="absolute inset-0 items-center justify-center">
-          <View className="size-8 items-center justify-center rounded-full bg-brand">
+          <View className="size-8 items-center justify-center rounded-full bg-primary">
             <Text
               maxFontSizeMultiplier={1.3}
               className="text-sm font-extrabold text-primary-foreground"

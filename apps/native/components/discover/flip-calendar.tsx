@@ -461,7 +461,7 @@ function DayCell({
     return (
       <View className="flex-1 items-center justify-center">
         <View
-          className={cn("size-8 items-center justify-center rounded-full", isToday && "bg-brand")}
+          className={cn("size-8 items-center justify-center rounded-full", isToday && "bg-primary")}
         >
           <Text
             maxFontSizeMultiplier={1.3}
@@ -498,7 +498,7 @@ function DayCell({
         <View
           className={cn(
             "absolute -bottom-0.5 -end-1 min-w-[18px] items-center rounded-full bg-card-bg px-0.5 dark:bg-bg-subtle",
-            isToday && "bg-brand",
+            isToday && "bg-primary",
           )}
         >
           <Text
