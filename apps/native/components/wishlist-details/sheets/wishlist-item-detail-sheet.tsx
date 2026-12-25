@@ -7,6 +7,11 @@ import {
   BottomSheetScrollView,
   type BottomSheetRef,
 } from "@/components/ui/bottom-sheet";
+import {
+  GiftConfirmSheet,
+  isPurchaseAction,
+  type GiftRequest,
+} from "@/components/items/gift-confirm-sheet";
 import { ItemImage } from "@/components/items/item-image";
 import {
   PurchaseActionIcon,
@@ -15,10 +20,7 @@ import {
   ReservationActionIcon,
 } from "@/components/items/status-action-icon";
 import { Button } from "@/components/ui/button";
-import {
-  ActionBottomSheetConfirm,
-  type ActionBottomSheetConfirmTone,
-} from "@/components/ui/action-bottom-sheet";
+import { ActionBottomSheetConfirm } from "@/components/ui/action-bottom-sheet";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import {
@@ -52,15 +54,6 @@ import { ActivityIndicator, Linking, Pressable, View } from "react-native";
 
 /** Enough to read what the item is; anything longer hides behind "Show more". */
 const DESCRIPTION_COLLAPSED_LINES = 4;
-
-type Confirmation = {
-  title: string;
-  message?: string;
-  confirmLabel: string;
-  isPending?: boolean;
-  tone?: ActionBottomSheetConfirmTone;
-  onConfirm: () => void;
-};
 
 export function WishlistItemDetailSheet({
   item,
@@ -96,7 +89,7 @@ export function WishlistItemDetailSheet({
   const t = useGT();
   const sheetRef = React.useRef<BottomSheetRef>(null);
   const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
-  const [confirmation, setConfirmation] = React.useState<Confirmation | null>(null);
+  const [giftRequest, setGiftRequest] = React.useState<GiftRequest | null>(null);
   const [reserverRevealed, setReserverRevealed] = React.useState(false);
   const [reportOpen, setReportOpen] = React.useState(false);
   const [giftMenuOpen, setGiftMenuOpen] = React.useState(false);
@@ -148,38 +141,12 @@ export function WishlistItemDetailSheet({
 
   function confirmReservation() {
     if (!reservation.canToggleReservation || !onToggleReserve) return;
-
-    setConfirmation({
-      title: reservation.isReserved
-        ? t("Release reservation?")
-        : t("Reserve {name}?", { name: selectedItem.name }),
-      message: reservation.isReserved ? selectedItem.name : undefined,
-      confirmLabel: reservation.isReserved ? t("Release") : t("Reserve"),
-      isPending: reservePending,
-      tone: reservation.isReserved ? "default" : "brand",
-      onConfirm: () => {
-        setConfirmation(null);
-        onToggleReserve(selectedItem.id);
-      },
-    });
+    setGiftRequest({ action: reservation.isReserved ? "release" : "reserve", item: selectedItem });
   }
 
   function confirmBought() {
     if (!reservation.canToggleBought || !onToggleBought) return;
-
-    setConfirmation({
-      title: reservation.isPurchased
-        ? t("Mark as not purchased?")
-        : t("Mark {name} as purchased?", { name: selectedItem.name }),
-      message: reservation.isPurchased ? selectedItem.name : undefined,
-      confirmLabel: reservation.isPurchased ? t("Undo") : t("Buy"),
-      isPending: boughtPending,
-      tone: reservation.isPurchased ? "destructive" : "buy",
-      onConfirm: () => {
-        setConfirmation(null);
-        onToggleBought(selectedItem.id);
-      },
-    });
+    setGiftRequest({ action: reservation.isPurchased ? "undo" : "buy", item: selectedItem });
   }
 
   function openLink(url: string | null) {
@@ -578,15 +545,13 @@ export function WishlistItemDetailSheet({
           });
         }}
       />
-      <ActionBottomSheetConfirm
-        open={Boolean(confirmation)}
-        title={confirmation?.title ?? ""}
-        message={confirmation?.message ?? ""}
-        confirmLabel={confirmation?.confirmLabel ?? ""}
-        isPending={confirmation?.isPending}
-        tone={confirmation?.tone}
-        onClose={() => setConfirmation(null)}
-        onConfirm={() => confirmation?.onConfirm()}
+      <GiftConfirmSheet
+        request={giftRequest}
+        onClose={() => setGiftRequest(null)}
+        onConfirm={(request) => {
+          const toggle = isPurchaseAction(request.action) ? onToggleBought : onToggleReserve;
+          toggle?.(request.item.id);
+        }}
       />
     </>
   );

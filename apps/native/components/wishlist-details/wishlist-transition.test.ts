@@ -107,6 +107,12 @@ vi.mock("@/components/wishlist-details/wishlist-item-header", () => ({
 vi.mock("@/components/wishlist-details/wishlist-item-card", () => ({
   WishlistItemCard: () => null,
 }));
+vi.mock("@/components/items/gift-confirm-sheet", () => ({
+  GiftConfirmSheet: () => {
+    fixture.closedSheetRender();
+    return null;
+  },
+}));
 vi.mock("@/components/wishlists/wishlist-grid-animations", () => ({
   wishlistCardFadeIn: undefined,
 }));
