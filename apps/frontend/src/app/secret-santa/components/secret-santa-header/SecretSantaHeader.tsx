@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button/Button";
 import { DraftBadge } from "@/components/ui/DraftBadge/DraftBadge";
 import styles from "./SecretSantaHeader.module.scss";
-import { Plus, Sparkles } from "lucide-react";
+import { Crown, Plus } from "lucide-react";
 import { useCurrentUser } from "@/hooks/use-user";
 import { useSubscription } from "@/hooks/use-subscription";
 import { useSecretSantaEvents } from "@/hooks/use-secret-santa";
@@ -88,7 +88,7 @@ export function SecretSantaHeader({ onNewEvent, hasDraft = false }: Props) {
         <Button size="sm" onClick={handleNewEvent}>
           {atLimit ? (
             <>
-              <Sparkles size={18} />
+              <Crown size={18} />
               <span>
                 {t("Upgrade to Add", {
                   $id: "secretSanta.header.upgradeToAdd",

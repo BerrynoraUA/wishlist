@@ -2,7 +2,7 @@
 
 import { useGT } from "gt-next";
 import { Button } from "@/components/ui/Button/Button";
-import { CircleDashed, Sparkles } from "lucide-react";
+import { CircleDashed, Shuffle } from "lucide-react";
 import styles from "./SecretSantaLaunchCard.module.scss";
 
 type Props = {
@@ -23,7 +23,7 @@ export function SecretSantaLaunchCard({ canLaunch, onLaunch }: Props) {
       </div>
 
       <Button disabled={!canLaunch} onClick={onLaunch}>
-        <Sparkles size={16} />
+        <Shuffle size={16} />
         <span>
           {t("Launch Secret Santa", {
             $id: "secretSanta.launchCard.button",

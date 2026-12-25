@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useGT } from "gt-next";
-import { Check, X, Crown, Sparkles } from "lucide-react";
+import { Check, X, Crown, Heart } from "lucide-react";
 import { PRICING, BillingInterval } from "@/types/subscription";
 import styles from "../pricing.module.scss";
 
@@ -137,7 +137,7 @@ export function PricingView() {
     <div className={styles.page}>
       <header className={styles.header}>
         <Link href="/" className={styles.brand}>
-          <span className={styles.brandIcon}>♡</span>
+          <Heart size={20} className={styles.brandIcon} />
           {t("Wishlane", { $id: "pricing.brand" })}
         </Link>
         <Link href="/login" className={styles.signIn}>
@@ -224,10 +224,7 @@ export function PricingView() {
             </div>
 
             <div className={styles.cardHeader}>
-              <h2 className={styles.planName}>
-                {t("Premium", { $id: "pricing.planPro" })}
-                <Sparkles size={18} className={styles.sparkle} />
-              </h2>
+              <h2 className={styles.planName}>{t("Premium", { $id: "pricing.planPro" })}</h2>
               <p className={styles.planDesc}>
                 {t("Unlock the full Wishlane experience with unlimited everything.", {
                   $id: "pricing.proDesc",

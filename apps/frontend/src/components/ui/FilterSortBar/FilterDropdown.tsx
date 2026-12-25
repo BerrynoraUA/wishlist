@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, Filter } from "lucide-react";
+import { Check, ChevronDown, Filter } from "lucide-react";
 import styles from "./FilterDropdown.module.scss";
 
 type FilterOption = {
@@ -100,7 +100,9 @@ export function FilterDropdown({
                   <span>{option.label}</span>
                 </span>
                 {isActive && (
-                  <span className={`${styles.check} ${checkClassName ?? ""}`.trim()}>✓</span>
+                  <span className={`${styles.check} ${checkClassName ?? ""}`.trim()}>
+                    <Check size={13} strokeWidth={3} />
+                  </span>
                 )}
               </button>
             );

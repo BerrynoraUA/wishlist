@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button/Button";
 import { DraftBadge } from "@/components/ui/DraftBadge/DraftBadge";
 import styles from "./DashboardHeader.module.scss";
-import { Plus, Sparkles } from "lucide-react";
+import { Crown, Plus } from "lucide-react";
 import { useCurrentUser, useMyStatistics } from "@/hooks/use-user";
 import { useSubscription } from "@/hooks/use-subscription";
 import { FREE_LIMITS } from "@/types/subscription";
@@ -85,7 +85,7 @@ export function DashboardHeader({ onNewWishlist, hasDraft = false }: Props) {
         <Button size="sm" onClick={handleNewWishlist} data-guide-target="home-add-wishlist">
           {atLimit ? (
             <>
-              <Sparkles size={18} />
+              <Crown size={18} />
               <span>{t("Upgrade to Add", { $id: "home.dashboard.upgradeToAdd" })}</span>
             </>
           ) : (

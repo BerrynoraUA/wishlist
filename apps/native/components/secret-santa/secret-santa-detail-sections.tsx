@@ -50,7 +50,7 @@ import {
   MoreHorizontal,
   Pencil,
   Share2,
-  Sparkles,
+  Shuffle,
   Trash2,
   Users,
   UserMinus,
@@ -409,7 +409,7 @@ export function SecretSantaReceiverCard({
               </Text>
             ) : null}
           </View>
-          <Icon as={Sparkles} className="size-6 text-brand" />
+          <Icon as={Gift} className="size-6 text-brand" />
         </View>
       </View>
     </ScopedTheme>
@@ -476,7 +476,7 @@ export function SecretSantaLaunchCard({
           onPress={onLaunch}
         >
           <Icon
-            as={Sparkles}
+            as={Shuffle}
             className={canLaunch ? "size-4 text-primary-foreground" : "size-4 text-text-muted"}
           />
           <Text numberOfLines={1}>{t("Draw names")}</Text>

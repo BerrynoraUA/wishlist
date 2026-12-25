@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowDownAZ, ChevronDown } from "lucide-react";
+import { ArrowDownAZ, Check, ChevronDown } from "lucide-react";
 import styles from "./SortSelect.module.scss";
 import type { SortOption } from "./types";
 
@@ -62,7 +62,7 @@ export function SortSelect({ options, value, onChange, className }: Props) {
                 }}
               >
                 <span>{option.label}</span>
-                {isActive && <span className={styles.check}>✓</span>}
+                {isActive && <Check size={13} strokeWidth={3} className={styles.check} />}
               </button>
             );
           })}

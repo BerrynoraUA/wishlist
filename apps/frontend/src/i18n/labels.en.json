@@ -1434,7 +1434,7 @@
     "en": "everywhere"
   },
   "login.form.badge": {
-    "en": "✨ Welcome back"
+    "en": "Welcome back"
   },
   "login.form.divider.or": {
     "en": "or"
@@ -1515,7 +1515,7 @@
     "en": "{count} items · {date}"
   },
   "login.mockup.title": {
-    "en": "Birthday Wishes 🎂"
+    "en": "Birthday Wishes"
   },
   "login.switch.link": {
     "en": "Create one"
@@ -1926,7 +1926,7 @@
     "en": "Subscription"
   },
   "register.form.badge": {
-    "en": "✨ Get started free"
+    "en": "Get started free"
   },
   "register.form.error.passwordMismatch": {
     "en": "Passwords do not match."
@@ -1962,7 +1962,7 @@
     "en": "{count} items · {date}"
   },
   "register.mockup.title": {
-    "en": "Christmas 2026 🎄"
+    "en": "Christmas 2026"
   },
   "register.switch.link": {
     "en": "Sign in"

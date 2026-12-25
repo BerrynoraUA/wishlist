@@ -3,7 +3,7 @@
 import { useGT } from "gt-next";
 import { Mascot } from "@/components/ui/Mascot/Mascot";
 import Link from "next/link";
-import { Gift, Headphones, BookOpen, Coffee, Check, Link2 } from "lucide-react";
+import { Gift, Headphones, Heart, BookOpen, Coffee, Check, Link2 } from "lucide-react";
 import type { MouseEvent, RefObject } from "react";
 import styles from "../landing.module.scss";
 import { MockupItem } from "./shared";
@@ -30,7 +30,7 @@ export function Hero({
       <nav className={styles.nav} ref={navRef}>
         <div className={styles.navInner}>
           <span className={styles.navLogo}>
-            <span className={styles.navLogoIcon}>♡</span>{" "}
+            <Heart size={22} className={styles.navLogoIcon} />
             {t("Wishlane", { $id: "landing.nav.brand" })}
           </span>
           <div className={styles.navLinks}>

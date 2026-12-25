@@ -7,7 +7,7 @@ import { useLaunchSecretSanta } from "@/hooks/use-secret-santa";
 import { useProGate } from "@/hooks/use-pro-gate";
 import { MIN_PARTICIPANTS_TO_LAUNCH } from "@/lib/secret-santa";
 import type { SecretSantaExclusion, SecretSantaPerson } from "@wishlist/backend/types/secret-santa";
-import { AlertTriangle, Ban, Sparkles } from "lucide-react-native";
+import { AlertTriangle, Ban, Shuffle } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { ActivityIndicator, View } from "react-native";
@@ -127,7 +127,7 @@ export function SecretSantaLaunchSheet({
             {launch.isPending ? (
               <ActivityIndicator colorClassName="accent-white" />
             ) : (
-              <Icon as={Sparkles} className="size-4 text-primary-foreground" />
+              <Icon as={Shuffle} className="size-4 text-primary-foreground" />
             )}
             <Text>{launch.isPending ? t("Launching...") : t("Start")}</Text>
           </Button>

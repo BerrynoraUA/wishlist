@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Lock, Sparkles } from "lucide-react";
+import { Crown, Lock } from "lucide-react";
 import styles from "./ProGate.module.scss";
 import { useSubscription } from "@/hooks/use-subscription";
 import { Button } from "@/components/ui/Button/Button";
@@ -37,7 +37,7 @@ export function ProGate({
           </div>
           <p className={styles.message}>{message}</p>
           <Button variant="primary" onClick={() => router.push("/subscription")}>
-            <Sparkles size={16} />
+            <Crown size={16} />
             Upgrade to Pro
           </Button>
         </div>

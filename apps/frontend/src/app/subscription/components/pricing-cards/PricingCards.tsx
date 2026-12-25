@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, X, Sparkles, Crown } from "lucide-react";
+import { Check, X, Crown } from "lucide-react";
 import { useGT } from "gt-next";
 import styles from "./PricingCards.module.scss";
 import { Button } from "@/components/ui/Button/Button";
@@ -319,8 +319,7 @@ export function PricingCards() {
 
           <div className={styles.cardHeader}>
             <h3 className={styles.planName}>
-              {t("Premium", { $id: "subscription.pricing.planPro" })}{" "}
-              <Sparkles size={20} className={styles.sparkle} />
+              {t("Premium", { $id: "subscription.pricing.planPro" })}
             </h3>
             <p className={styles.planDesc}>
               {t("Unlock the full Wishlane experience with unlimited everything.", {

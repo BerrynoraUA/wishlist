@@ -109,7 +109,7 @@ supabase link --project-ref <project-id>
 supabase db pull
 ```
 
-> ⚠️ **Avoid editing staging/prod directly.** Use this only as a recovery step if someone made changes through the Supabase Dashboard.
+> **Avoid editing staging/prod directly.** Use this only as a recovery step if someone made changes through the Supabase Dashboard.
 
 ---
 
@@ -167,7 +167,7 @@ supabase link --project-ref mdwqtqqlqlzyqvnnhlln
 supabase db push
 ```
 
-> ⚠️ **Always deploy to staging first and verify before pushing to production.**
+> **Always deploy to staging first and verify before pushing to production.**
 
 ---
 
@@ -242,7 +242,7 @@ ALTER TABLE public.item DROP COLUMN IF EXISTS deprecated_column;
 ### Drop a table (data is lost!)
 
 ```sql
--- ⚠️ Irreversible – back up data first!
+-- Irreversible – back up data first!
 DROP TABLE IF EXISTS public.old_table;
 ```
 

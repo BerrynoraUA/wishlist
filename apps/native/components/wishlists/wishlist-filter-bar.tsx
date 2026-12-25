@@ -33,7 +33,7 @@ import {
 import { cn } from "@/lib/utils";
 import { GlassContainer, GlassView } from "expo-glass-effect";
 import { useRouter } from "expo-router";
-import { ChevronsUpDown, Search, Sparkles } from "lucide-react-native";
+import { ChevronsUpDown, Compass, Search } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { Pressable, StyleSheet, type TextInput, View } from "react-native";
@@ -87,7 +87,7 @@ export function WishlistFilterBar({
                 onPress={onOpenDiscover}
                 className="h-11 flex-row items-center gap-1.5 px-4"
               >
-                <Icon as={Sparkles} className="size-[18px] text-brand" />
+                <Icon as={Compass} className="size-[18px] text-brand" />
                 <Text className="text-[17px] font-semibold text-brand">{t("Discover")}</Text>
               </Pressable>
             </ZoomLink>
@@ -143,13 +143,13 @@ export function WishlistFilterBar({
               router.push("/wishlists/discover");
             }}
           >
-            <Icon as={Sparkles} className="size-5 text-brand" />
+            <Icon as={Compass} className="size-5 text-brand" />
             <Text className="text-base font-semibold text-brand">{t("Discover")}</Text>
           </Button>
         ) : (
           <AnimatedGradientBackgroundButton
             accessibilityLabel={t("Discover")}
-            Icon={<Icon as={Sparkles} className="size-4 text-brand" />}
+            Icon={<Icon as={Compass} className="size-4 text-brand" />}
             onPress={() => {
               onOpenDiscover();
               router.push("/wishlists/discover");

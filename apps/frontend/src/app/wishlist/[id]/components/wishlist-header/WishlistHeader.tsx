@@ -6,13 +6,13 @@ import {
   ArrowLeft,
   Calendar as CalendarIcon,
   Camera,
+  Crown,
   Gift,
   Globe,
   KeyRound,
   Lock,
   MoreHorizontal,
   Plus,
-  Sparkles,
   Share2,
   Users,
   X,
@@ -520,7 +520,7 @@ export function WishlistHeader({
                       >
                         {atItemLimit ? (
                           <>
-                            <Sparkles size={16} />
+                            <Crown size={16} />
                             <span className={styles.addItemButtonLabel}>
                               {t("Upgrade to Add", {
                                 $id: "wishlist.header.upgradeToAdd",

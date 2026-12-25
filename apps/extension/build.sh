@@ -17,15 +17,15 @@ cd "$SCRIPT_DIR"
 VERSION=$(grep '"version"' manifest.json | head -1 | sed 's/.*: *"\(.*\)".*/\1/')
 OUTPUT="wishlane-extension-v${VERSION}.zip"
 
-echo "📦 Building Wishlane extension v${VERSION}…"
+echo "Building Wishlane extension v${VERSION}…"
 
 # Ensure icons exist
 if [ ! -f "icons/icon-128.png" ]; then
-  echo "⚠️  Icons not found. Generating from SVG…"
+  echo "Warning: Icons not found. Generating from SVG…"
   if command -v node &>/dev/null && [ -f "generate-icons.js" ]; then
     node generate-icons.js
   else
-    echo "❌ Node.js not available and icons are missing. Generate icons first."
+    echo "Error: Node.js not available and icons are missing. Generate icons first."
     exit 1
   fi
 fi
@@ -47,7 +47,7 @@ zip -r "$OUTPUT" \
   -x "*.DS_Store"
 
 echo ""
-echo "✅ Created $OUTPUT ($(du -h "$OUTPUT" | cut -f1))"
+echo "Created $OUTPUT ($(du -h "$OUTPUT" | cut -f1))"
 echo ""
 echo "Next steps:"
 echo "  1. Go to https://chrome.google.com/webstore/devconsole"

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
 import { useGT } from "gt-next";
-import { Gift } from "lucide-react";
+import { BookOpen, Check, Coffee, Gift, Headphones, Link2 } from "lucide-react";
 import styles from "./login.module.scss";
 import { AuthForm } from "./components/auth-form/AuthForm";
 import { useLoginPage } from "./hooks/use-login-page";
@@ -51,7 +51,7 @@ function LoginPageContent() {
                 </div>
                 <div>
                   <div className={styles.mockupCardTitle}>
-                    {t("Birthday Wishes 🎂", { $id: "login.mockup.title" })}
+                    {t("Birthday Wishes", { $id: "login.mockup.title" })}
                   </div>
                   <span className={styles.mockupCardMeta}>
                     {t("{count} items · {date}", {
@@ -65,7 +65,7 @@ function LoginPageContent() {
               <div className={styles.mockupCardItems}>
                 <div className={styles.mockupItem}>
                   <div className={styles.mockupItemIcon} style={{ background: "#fde7f3" }}>
-                    🎧
+                    <Headphones size={16} color="#c0267e" />
                   </div>
                   <div className={styles.mockupItemInfo}>
                     <span className={styles.mockupItemName}>
@@ -76,7 +76,7 @@ function LoginPageContent() {
                 </div>
                 <div className={styles.mockupItem}>
                   <div className={styles.mockupItemIcon} style={{ background: "#e0f2fe" }}>
-                    📚
+                    <BookOpen size={16} color="#0284c7" />
                   </div>
                   <div className={styles.mockupItemInfo}>
                     <span className={styles.mockupItemName}>
@@ -87,7 +87,7 @@ function LoginPageContent() {
                 </div>
                 <div className={styles.mockupItem}>
                   <div className={styles.mockupItemIcon} style={{ background: "#fef3c7" }}>
-                    ☕
+                    <Coffee size={16} color="#b45309" />
                   </div>
                   <div className={styles.mockupItemInfo}>
                     <span className={styles.mockupItemName}>
@@ -99,11 +99,11 @@ function LoginPageContent() {
               </div>
             </div>
             <div className={`${styles.mockupFloat} ${styles.mockupFloat1}`}>
-              <span>❤️</span>
+              <Check size={16} />
               <span>{t("Item reserved!", { $id: "login.mockup.float1" })}</span>
             </div>
             <div className={`${styles.mockupFloat} ${styles.mockupFloat2}`}>
-              <span>🔗</span>
+              <Link2 size={16} />
               <span>{t("Link shared", { $id: "login.mockup.float2" })}</span>
             </div>
           </div>

@@ -64,7 +64,7 @@ export const ITEM_PRIORITY_OPTIONS = [...ALL_PRIORITIES]
   .sort((a, b) => b.sort_order - a.sort_order)
   .map((p) => ({
     value: p.id,
-    label: `${p.emoji} ${p.name}`,
+    label: p.name,
     icon: <PriorityBars count={Math.min(p.sort_order, 3)} color={getPriorityCssColor(p)} />,
   }));
 

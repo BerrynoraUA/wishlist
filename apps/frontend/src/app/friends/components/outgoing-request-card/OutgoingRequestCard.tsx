@@ -1,3 +1,4 @@
+import { User } from "lucide-react";
 import { Button } from "@/components/ui/Button/Button";
 import styles from "./OutgoingRequestCard.module.scss";
 import type { FriendRequestWithDetails } from "@/api/types/friends";
@@ -11,7 +12,9 @@ type Props = {
 export function OutgoingRequestCard({ request, onCancel, cancelling = false }: Props) {
   return (
     <div className={styles.card}>
-      <div className={styles.avatar}>👤</div>
+      <div className={styles.avatar}>
+        <User size={20} />
+      </div>
 
       <div className={styles.info}>
         <strong>{request.display_name}</strong>

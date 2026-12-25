@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useGT } from "gt-next";
-import { ChevronUp, Info, Lightbulb, Clock, Code, CheckCircle, Sparkles } from "lucide-react";
+import { ChevronUp, Info, Lightbulb, Clock, Code, CheckCircle, ThumbsUp } from "lucide-react";
 import { Button } from "@/components/ui/Button/Button";
 import { Tabs, type TabItem } from "@/components/ui/Tabs/Tabs";
 import { useToggleFeatureIdeaVote } from "@/hooks/use-feature-ideas";
@@ -37,7 +37,7 @@ export default function IdeasPage() {
             <span className={styles.label}>All</span>
           ) : filter === "approved" ? (
             <>
-              <Sparkles size={16} className={styles.filterIcon} />
+              <ThumbsUp size={16} className={styles.filterIcon} />
               <span className={styles.label}>
                 {t("Approved", { $id: "ideas.filter.approved" })}
               </span>

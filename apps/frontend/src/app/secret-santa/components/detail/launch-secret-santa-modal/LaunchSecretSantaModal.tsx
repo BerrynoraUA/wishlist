@@ -10,7 +10,7 @@ import { generateSecretSantaAssignment } from "@wishlist/backend/lib/secret-sant
 import { useLaunchSecretSanta } from "@/hooks/use-secret-santa";
 import { useSubscription } from "@/hooks/use-subscription";
 import { SecretSantaPersonAvatar } from "../secret-santa-person-avatar/SecretSantaPersonAvatar";
-import { Ban, Sparkles, ChevronDown, ChevronUp, AlertTriangle, Users } from "lucide-react";
+import { Ban, ChevronDown, ChevronUp, AlertTriangle, Crown, Shuffle, Users } from "lucide-react";
 import styles from "./LaunchSecretSantaModal.module.scss";
 
 type Props = {
@@ -193,7 +193,7 @@ export function LaunchSecretSantaModal({ open, onClose, eventId, participants }:
               })}
             </p>
             <Button variant="secondary" onClick={() => router.push("/subscription")}>
-              <Sparkles size={16} />
+              <Crown size={16} />
               <span>
                 {t("Upgrade to unlock", {
                   $id: "secretSanta.launchModal.upgradeAction",
@@ -227,7 +227,7 @@ export function LaunchSecretSantaModal({ open, onClose, eventId, participants }:
             {t("Cancel", { $id: "secretSanta.launchModal.cancel" })}
           </Button>
           <Button onClick={handleLaunch} disabled={!!validationError || launch.isPending}>
-            <Sparkles size={16} />
+            <Shuffle size={16} />
             <span>
               {launch.isPending
                 ? t("Launching...", {
