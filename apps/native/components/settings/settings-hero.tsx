@@ -277,7 +277,7 @@ export function SettingsHero({
         scrollY={scrollY}
       />
       <Animated.View
-        className="absolute items-center justify-center rounded-full border-2 border-bg bg-brand"
+        className="absolute items-center justify-center rounded-full border-2 border-bg bg-primary"
         style={[
           {
             width: BADGE_SIZE,
@@ -288,7 +288,7 @@ export function SettingsHero({
           badgeStyle,
         ]}
       >
-        <Icon as={Pencil} className="size-3.5 text-white" />
+        <Icon as={Pencil} className="size-3.5 text-primary-foreground" />
       </Animated.View>
       <Animated.View
         className="absolute top-0 items-center px-16"
@@ -433,8 +433,8 @@ function HeroPhoto({
       <Avatar alt={name} className="size-full rounded-none">
         {avatarUrl ? <AvatarImage source={{ uri: avatarUrl }} /> : null}
         <AvatarFallback
-          className="rounded-none bg-brand"
-          initialsClassName="text-[150px] leading-[180px] text-white"
+          className="rounded-none bg-primary"
+          initialsClassName="text-[150px] leading-[180px] text-primary-foreground"
         />
       </Avatar>
       {island && avatarUrl ? (
