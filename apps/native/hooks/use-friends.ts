@@ -246,6 +246,7 @@ export function useAcceptFriendRequest() {
       hapticSuccess();
       await animateCardRemoval("request", requestId, true);
       await queryClient.invalidateQueries({ queryKey: friendKeys.requests() });
+      void queryClient.invalidateQueries({ queryKey: friendKeys.profiles() });
       await queryClient.invalidateQueries({ queryKey: friendKeys.lists() });
     },
     onError: hapticError,
@@ -289,6 +290,7 @@ export function useRemoveFriend() {
       // Not awaited: refetching every wishlist feed would keep the mutation (and the
       // confirm sheet's loader) pending long after the friend is gone.
       void queryClient.invalidateQueries({ queryKey: wishlistKeys.all });
+      void queryClient.invalidateQueries({ queryKey: friendKeys.profiles() });
       await queryClient.invalidateQueries({ queryKey: friendKeys.lists() });
     },
     onError: hapticError,

@@ -105,7 +105,9 @@ export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
   const layout = useHeroLayout();
   const canExpand = hasPhoto && layout.photoSize === layout.windowWidth;
   const scrollY = useSharedValue(0);
-  const dragging = useSharedValue(false);
+  // Only a drag that begins at the top expands it. Scrolling back up does not, nor does
+  // the bounce at the end of a fling.
+  const pulling = useSharedValue(false);
   const expandTarget = useSharedValue(0);
   const expansion = useSharedValue(0);
   const [expanded, setExpanded] = React.useState(false);
@@ -123,18 +125,17 @@ export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
 
   const onScroll = useAnimatedScrollHandler(
     {
-      onBeginDrag: () => {
-        dragging.set(true);
+      onBeginDrag: ({ contentOffset }) => {
+        pulling.set(contentOffset.y <= 0);
       },
       onEndDrag: () => {
-        dragging.set(false);
+        pulling.set(false);
       },
       onScroll: ({ contentOffset }) => {
         scrollY.set(contentOffset.y);
         const isExpanded = expandTarget.get() === 1;
 
-        // Only a finger expands it: the bounce at the end of a fling overscrolls too.
-        if (!isExpanded && canExpand && dragging.get() && contentOffset.y < -PULL_TO_EXPAND) {
+        if (!isExpanded && canExpand && pulling.get() && contentOffset.y < -PULL_TO_EXPAND) {
           setExpansion(true);
         } else if (isExpanded && contentOffset.y > SCROLL_TO_COLLAPSE) {
           setExpansion(false);
@@ -145,8 +146,6 @@ export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
   );
 
   // Android never scrolls past the top, so `onScroll` cannot see the pull there.
-  // Only a drag that begins at the top counts, or scrolling back up would expand it.
-  const beganAtTop = useSharedValue(false);
   const pullGesture = React.useMemo(
     () =>
       Gesture.Simultaneous(
@@ -156,15 +155,15 @@ export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
           .activeOffsetY(10)
           .failOffsetX([-20, 20])
           .onBegin(() => {
-            beganAtTop.set(scrollY.get() <= 0);
+            pulling.set(scrollY.get() <= 0);
           })
           .onUpdate(({ translationY }) => {
-            if (beganAtTop.get() && expandTarget.get() === 0 && translationY > PULL_TO_EXPAND) {
-              setExpansion(true);
-            }
+            // Pushing back up closes it in `onScroll` while the finger is still below its start.
+            const atTop = scrollY.get() <= 0 && expandTarget.get() === 0;
+            if (pulling.get() && atTop && translationY > PULL_TO_EXPAND) setExpansion(true);
           }),
       ),
-    [beganAtTop, canExpand, expandTarget, scrollY, setExpansion],
+    [canExpand, expandTarget, pulling, scrollY, setExpansion],
   );
 
   const contentStyle = useAnimatedStyle(() => ({
