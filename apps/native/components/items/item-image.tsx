@@ -14,7 +14,7 @@ import * as React from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
-const TAKEN_IMAGE_OPACITY = 0.4;
+const TAKEN_IMAGE_OPACITY = 0.6;
 
 export function ItemImage({
   item,
