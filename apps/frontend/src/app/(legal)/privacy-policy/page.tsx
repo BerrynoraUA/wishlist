@@ -119,6 +119,7 @@ export default function PrivacyPolicyPage() {
           title: "Children",
           paragraphs: [
             "Wishlane is not intended for children under 13, and we do not knowingly collect personal information from children under 13. If you believe a child has provided personal information to us without appropriate consent, contact us and we will take appropriate steps to delete it.",
+            "Where the law requires it, such as in California, our mobile app asks Apple or Google for the age range set on your device account. We use it only to stop people under 13 from using the app. The age range is checked on your device. We do not send it to our servers, use it for analytics or advertising, or share it with anyone.",
             "Wishlane does not currently offer dedicated kids accounts or child-directed advertising features.",
           ],
         },

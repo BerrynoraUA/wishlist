@@ -260,6 +260,22 @@ first-party analytics with no IDFA and no cross-app linkage, so no ATT prompt is
 Also set the **License Agreement (EULA)** — either keep Apple's standard EULA or paste
 `https://wishlane.net/terms-of-service`. Required because the app sells subscriptions.
 
+### Age signals (California AB 1043, and other regions the stores cover)
+
+The app asks for the user's age range only where Apple or Google says the law requires it, and blocks
+under-13s (`lib/age-gate.ts`). The range stays on the device, so neither privacy form above changes.
+
+- **Before the first iOS build:** enable the **Declared Age Range** capability for
+  `com.berrynora.wishlane` and `com.berrynora.wishlane.dev` in the Apple Developer portal, then
+  regenerate both provisioning profiles with `eas credentials`. Expo does not list this capability
+  as one EAS enables, and signing fails without it.
+- **Play Console → Age signals:** leave custom age ranges empty. The defaults (0-12, 13-15, 16-17,
+  18+) are the ones the app expects.
+- **Test iOS** on a device signed in to a Sandbox Apple Account, under Developer Mode's age assurance
+  settings. **Test Android** in a debug build with `setFakeAgeSignals({ mandatorySharing: true, … })`.
+- `patches/expo-age-range@57.0.5.patch` adds Google's region check. Drop it once `expo-age-range`
+  ships Play Age Signals 0.0.6 and exposes `getApplicableAgeFeatures`.
+
 ---
 
 ## 10. Commands

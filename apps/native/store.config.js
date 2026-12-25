@@ -125,7 +125,7 @@ module.exports = {
       violenceRealistic: "NONE",
       violenceRealisticProlongedGraphicOrSadistic: "NONE",
       advertising: false,
-      ageAssurance: false,
+      ageAssurance: true,
       ageRatingOverrideV2: "NONE",
       developerAgeRatingInfoUrl: null,
       gunsOrOtherWeapons: "NONE",

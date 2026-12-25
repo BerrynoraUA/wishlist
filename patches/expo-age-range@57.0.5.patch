@@ -1,0 +1,186 @@
+diff --git a/android/build.gradle b/android/build.gradle
+index 5ac40adb7f182a81b01a69cc1892bc80692405ef..29951bbac888bb6459b48ecec9accee01d2f657c 100644
+--- a/android/build.gradle
++++ b/android/build.gradle
+@@ -19,7 +19,7 @@ repositories {
+ }
+ 
+ dependencies {
+-  implementation 'com.google.android.play:age-signals:0.0.4'
++  implementation 'com.google.android.play:age-signals:0.0.6'
+ 
+   testImplementation 'junit:junit:4.13.2'
+   testImplementation 'org.robolectric:robolectric:4.16'
+diff --git a/android/src/main/java/expo/modules/agerange/AgeRangeModule.kt b/android/src/main/java/expo/modules/agerange/AgeRangeModule.kt
+index babc72594b0089296fdc6185495e496113794fd1..02afdff9f916f3a0501e301a6b4506d712d938ec 100644
+--- a/android/src/main/java/expo/modules/agerange/AgeRangeModule.kt
++++ b/android/src/main/java/expo/modules/agerange/AgeRangeModule.kt
+@@ -8,6 +8,8 @@ import com.google.android.play.agesignals.AgeSignalsException
+ import com.google.android.play.agesignals.AgeSignalsManager
+ import com.google.android.play.agesignals.AgeSignalsManagerFactory
+ import com.google.android.play.agesignals.AgeSignalsRequest
++import com.google.android.play.agesignals.ApplicableAgeFeaturesRequest
++import com.google.android.play.agesignals.model.ApplicableAgeFeature
+ import expo.modules.kotlin.Promise
+ import expo.modules.kotlin.exception.Exceptions
+ import expo.modules.kotlin.exception.toCodedException
+@@ -48,8 +50,13 @@ class AgeRangeModule : Module() {
+       )
+     }
+ 
+-    AsyncFunction("isEligibleForAgeFeaturesAsync") {
+-      null as Boolean?
++    AsyncFunction("isEligibleForAgeFeaturesAsync") { promise: Promise ->
++      isMandatorySharingApplicable(
++        ageSignalsManager = currentAgeSignalsManager,
++        onSuccess = { applicable -> promise.resolve(applicable) },
++        onError = { exception -> promise.reject(exception) },
++        onCancelled = { promise.reject(AgeRangeTaskCancelledException()) }
++      )
+     }
+ 
+     AsyncFunction("requestAgeSignalsAccessAsync") { promise: Promise ->
+@@ -93,6 +100,25 @@ fun requestAgeRange(
+     }
+ }
+ 
++fun isMandatorySharingApplicable(
++  ageSignalsManager: AgeSignalsManager,
++  onSuccess: (Boolean) -> Unit,
++  onError: (CodedException) -> Unit,
++  onCancelled: () -> Unit
++) {
++  ageSignalsManager
++    .getApplicableAgeFeatures(ApplicableAgeFeaturesRequest.builder().build())
++    .addOnCanceledListener {
++      onCancelled()
++    }
++    .addOnFailureListener { exception ->
++      onError(processAgeSignalsError(exception))
++    }
++    .addOnSuccessListener { result ->
++      onSuccess(result.features().contains(ApplicableAgeFeature.MANDATORY_SHARING))
++    }
++}
++
+ fun requestAgeSignalsAccess(
+   ageSignalsManager: AgeSignalsManager,
+   activity: Activity,
+diff --git a/android/src/main/java/expo/modules/agerange/FakeAgeSignals.kt b/android/src/main/java/expo/modules/agerange/FakeAgeSignals.kt
+index d4ba8c5995ee0298abd50564a570afbfd3da815b..f4a44b3e5c2159b45ba112ce96c0ca763ec4e996 100644
+--- a/android/src/main/java/expo/modules/agerange/FakeAgeSignals.kt
++++ b/android/src/main/java/expo/modules/agerange/FakeAgeSignals.kt
+@@ -4,6 +4,8 @@ import com.google.android.play.agesignals.AgeSignalsAccessResult
+ import com.google.android.play.agesignals.AgeSignalsException
+ import com.google.android.play.agesignals.AgeSignalsManager
+ import com.google.android.play.agesignals.AgeSignalsResult
++import com.google.android.play.agesignals.ApplicableAgeFeaturesResult
++import com.google.android.play.agesignals.model.ApplicableAgeFeature
+ import com.google.android.play.agesignals.testing.FakeAgeSignalsManager
+ import expo.modules.kotlin.records.Field
+ import expo.modules.kotlin.records.Record
+@@ -31,6 +33,9 @@ internal class FakeAgeSignalsOptions : Record {
+   @Field
+   var ageSignalsStatus: AgeSignalsStatusValue? = null
+ 
++  @Field
++  var mandatorySharing: Boolean? = null
++
+   @Field
+   var errorCode: Int? = null
+ }
+@@ -42,7 +47,8 @@ private fun FakeAgeSignalsOptions.hasSignals(): Boolean = listOfNotNull(
+   ageRangeSource,
+   significantChangeStatus,
+   significantChangeApprovalDate,
+-  ageSignalsStatus
++  ageSignalsStatus,
++  mandatorySharing
+ ).isNotEmpty()
+ 
+ /**
+@@ -70,6 +76,10 @@ internal class FakeAgeSignals(options: FakeAgeSignalsOptions) {
+     .setAgeSignalsStatus(options.ageSignalsStatus?.playValue)
+     .build()
+ 
++  private val applicableAgeFeaturesResult: ApplicableAgeFeaturesResult = ApplicableAgeFeaturesResult.builder()
++    .setFeatures(if (options.mandatorySharing == true) setOf(ApplicableAgeFeature.MANDATORY_SHARING) else emptySet())
++    .build()
++
+   /**
+    * One manager serves every request, because a `setNext*` call influences all future responses.
+    */
+@@ -77,10 +87,12 @@ internal class FakeAgeSignals(options: FakeAgeSignalsOptions) {
+     if (exception != null) {
+       setNextAgeSignalsException(exception)
+       setNextRequestAgeSignalsAccessException(exception)
++      setNextApplicableAgeFeaturesException(exception)
+       return@apply
+     }
+ 
+     setNextAgeSignalsResult(ageSignalsResult)
+     setNextAgeSignalsAccessResult(ageSignalsAccessResult)
++    setNextApplicableAgeFeaturesResult(applicableAgeFeaturesResult)
+   }
+ }
+diff --git a/build/AgeRange.d.ts b/build/AgeRange.d.ts
+index c3cd1367723026228694e83a7bb791f036b1e567..e7bb6515312f6743d65ef8e7627631cc2288a8a6 100644
+--- a/build/AgeRange.d.ts
++++ b/build/AgeRange.d.ts
+@@ -21,7 +21,8 @@ export declare function requestAgeRangeAsync(options: AgeRangeRequest): Promise<
+  *
+  * - Resolves with `true` only when Apple confirms regulation applies.
+  * - Resolves with `false` when the OS confirms regulation does not apply.
+- * - Resolves with `null` on iOS earlier than 26.2, and on Android and web.
++ * - On Android, resolves with whether Google Play reports mandatory age sharing for the user (patched in).
++ * - Resolves with `null` on iOS earlier than 26.2, and on web.
+  *   Treat `null` as "unknown" rather than a definitive `false`.
+  * - Rejects when the request fails — see [AgeRangeService.Error](https://developer.apple.com/documentation/declaredagerange/agerangeservice/error)
+  *   for more information. Treat rejection as "unknown" and fall through to [`requestAgeRangeAsync`](#agerangerequestagerangeasyncoptions)
+@@ -47,6 +48,7 @@ export declare function requestAgeRangeAsync(options: AgeRangeRequest): Promise<
+  * ```
+  *
+  * @platform ios 26.2+
++ * @platform android
+  */
+ export declare function isEligibleForAgeFeaturesAsync(): Promise<boolean | null>;
+ /**
+diff --git a/build/ExpoAgeRange.types.d.ts b/build/ExpoAgeRange.types.d.ts
+index 6e243afa9bef2659115de16b5e072f0b4885c530..19a14b6b9f4dda44916540a48b42e3fd4fadba3b 100644
+--- a/build/ExpoAgeRange.types.d.ts
++++ b/build/ExpoAgeRange.types.d.ts
+@@ -111,6 +111,8 @@ export type FakeAgeSignals = {
+     significantChangeStatus?: 'APPROVED' | 'PENDING' | 'DECLINED' | null;
+     significantChangeApprovalDate?: number | null;
+     ageSignalsStatus?: AgeSignalsStatus | null;
++    /** Whether mandatory age sharing applies, reported by `isEligibleForAgeFeaturesAsync` (patched in). */
++    mandatorySharing?: boolean | null;
+     errorCode?: never;
+ } | {
+     /**
+@@ -125,6 +127,7 @@ export type FakeAgeSignals = {
+     significantChangeStatus?: never;
+     significantChangeApprovalDate?: never;
+     ageSignalsStatus?: never;
++    mandatorySharing?: never;
+ };
+ /**
+  * A regulatory feature that your app may need to support for the current user.
+diff --git a/expo-module.config.json b/expo-module.config.json
+index e39fc82d81482c2962aa3ae3a6db2e479cfa5797..b54aa3ff02a37f5392bf14d53189ca0ce168cb55 100644
+--- a/expo-module.config.json
++++ b/expo-module.config.json
+@@ -4,12 +4,6 @@
+     "modules": ["AgeRangeModule"]
+   },
+   "android": {
+-    "modules": ["expo.modules.agerange.AgeRangeModule"],
+-    "publication": {
+-      "groupId": "expo.modules.agerange",
+-      "artifactId": "expo.modules.agerange",
+-      "version": "57.0.5",
+-      "repository": "local-maven-repo"
+-    }
++    "modules": ["expo.modules.agerange.AgeRangeModule"]
+   }
+ }
