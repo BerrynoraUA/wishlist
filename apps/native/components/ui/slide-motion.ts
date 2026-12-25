@@ -1,8 +1,4 @@
-/** Pure parts of the slide-to-confirm control. Per-frame functions are worklets. */
-
-/** Letting go this far along commits. */
 export const COMMIT_AT = 0.9;
-/** A flick (px/s) commits from halfway on. */
 const FLICK_VELOCITY = 900;
 
 /** `velocity` is positive towards the end of the track. */
@@ -15,13 +11,10 @@ export const SLIDER_HEIGHT = 58;
 export const SLIDER_INSET = 4;
 export const SLIDER_THUMB = SLIDER_HEIGHT - SLIDER_INSET * 2;
 
-/** The last grain is gone by then. */
 export const DUST_MS = 1200;
 
 type Grain = {
-  /** Distance from the thumb's end of the track, 0 to 1. */
   along: number;
-  /** Height inside the track, 0 to 1. */
   across: number;
   delay: number;
   life: number;
@@ -30,7 +23,6 @@ type Grain = {
   phase: number;
 };
 
-/** A third of the dust is packed into the thumb, the rest lies along the track. */
 export function makeGrains(count: number, trackWidth: number): Grain[] {
   return Array.from({ length: count }, (_, index) => {
     const angle = Math.random() * Math.PI * 2;
@@ -50,7 +42,6 @@ export function makeGrains(count: number, trackWidth: number): Grain[] {
   });
 }
 
-/** All grains as zero-length strokes; `left` and `top` place the track on the canvas. */
 export function dustPath(
   grains: readonly Grain[],
   elapsed: number,

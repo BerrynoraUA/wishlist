@@ -137,7 +137,6 @@ export function SlideToConfirm({
   }
 
   const pan = Gesture.Pan()
-    // Horizontal intent only: a vertical drag fails this and goes to the sheet.
     .activeOffsetX([-6, 6])
     .failOffsetY([-14, 14])
     .onBegin(() => {
@@ -153,7 +152,6 @@ export function SlideToConfirm({
       if (committed.value) return;
       const x = start.value + event.translationX * DIRECTION;
       progress.value = Math.min(1, Math.max(0, x / travel()));
-      // Felt under the finger: from here on, letting go confirms.
       if (progress.value >= COMMIT_AT !== ready.value) {
         ready.value = !ready.value;
         runOnJS(ready.value ? hapticThreshold : hapticSelection)();
@@ -179,12 +177,10 @@ export function SlideToConfirm({
     opacity: touched.value,
     transform: [{ scale: 0.7 + touched.value * 0.3 }],
   }));
-  // A full-width pill parked mostly outside the track, so its leading end stays round.
   const fillStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 0.08], [0, 1], "clamp"),
     transform: [{ translateX: -DIRECTION * (1 - Math.max(0, progress.value)) * travel() }],
   }));
-  // Gone before the thumb can uncover it again: on the fill it would be too faint to read.
   const labelStyle = useAnimatedStyle(() => ({
     opacity: interpolate(
       progress.value * travel(),
@@ -193,7 +189,6 @@ export function SlideToConfirm({
       "clamp",
     ),
   }));
-  // The band has the track's own colour: invisible on the track, it washes over the letters.
   const shimmerStyle = useAnimatedStyle(() => {
     const position = interpolate(sweep.value, [0.15, 0.75], [0, 1], "clamp");
     const from = SLIDER_THUMB;

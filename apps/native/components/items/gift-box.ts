@@ -26,10 +26,8 @@ const BOX_HALF = 80;
 const BOX_HEIGHT = 100;
 const BOX_BASE = 250;
 const BOX_DEPTH = 46;
-/** Flaps lean outward past horizontal when open. */
 const LID_OPEN = Math.PI * 1.16;
 
-/** Box coordinates (x from the middle, y up, z 0 front to 1 back) to the stage. */
 function boxPoint(x: number, y: number, z: number, packed: number): Point {
   "worklet";
   const rise = easeOut(phase(packed, 0.14, PHOTO_SMALL_AT));
@@ -68,7 +66,6 @@ function boxLayer(
 }
 
 type Lid = { id: string; direction: -1 | 1; from: number; to: number; shade: number };
-/** The first lid to close lies under the other. */
 function lidsClosing(first: "left" | "right"): readonly Lid[] {
   const left = { id: "lid-left", direction: -1, shade: 0 } as const;
   const right = { id: "lid-right", direction: 1, shade: 0.07 } as const;
@@ -97,7 +94,6 @@ function lidOutline(lid: Lid, packed: number): Point[] {
   ];
 }
 
-/** True while the printed side of the flap faces the viewer, from its winding on screen. */
 function showsOutside(lid: Lid, packed: number) {
   "worklet";
   const [a, b, , c] = lidOutline(lid, packed);
@@ -261,7 +257,6 @@ function tapeLayers(top: string, front: string): PackagingLayer[] {
           [CX - TAPE, edge],
           [CX + TAPE, edge],
         ];
-        // The torn end of the strip.
         for (let tooth = 0; tooth <= 8; tooth += 1) {
           points.push([
             CX + TAPE - (tooth * TAPE) / 4,
@@ -278,7 +273,6 @@ function tapeLayers(top: string, front: string): PackagingLayer[] {
   ];
 }
 
-/** The brand name in single strokes, each letter one unit tall around its own middle. */
 const WORDMARK: readonly { width: number; shape: Shape }[] = [
   {
     width: 1.2,
@@ -348,10 +342,8 @@ const WORDMARK: readonly { width: number; shape: Shape }[] = [
   },
 ];
 
-/** A postmark: the ring with the name around a present, then the lines that cancel it. */
 const POSTMARK_TILT = -0.17;
 const RING_RADIUS = 27;
-/** The ring sits left of the middle of the mark, to leave room for the lines. */
 const RING_X = -25;
 const LETTER_RADIUS = RING_RADIUS * 0.8;
 const LETTER_SIZE = 6.3;
@@ -398,7 +390,6 @@ const POSTMARK_FINE: Shape = [
   ...[-4, -3, -2, -1, 0, 1, 2, 3, 4].flatMap((step) => dot(Math.PI / 2 + step * 0.19)),
 ];
 
-/** A rubber stamp that comes down `from` there and meets the box at `landsAt`. */
 function postmarkLayers({
   at: [x, y],
   scale,
@@ -420,7 +411,6 @@ function postmarkLayers({
       strokeWidth,
       d: (packed) => {
         "worklet";
-        // Speeds up into the cardboard and stops dead: a stamp does not bounce.
         const t = phase(packed, from, landsAt);
         if (t === 0) return NOTHING;
         const size = mix(1.25, 1, t * t);
@@ -428,7 +418,6 @@ function postmarkLayers({
       },
       opacity: (packed) => {
         "worklet";
-        // On its way down it is faint, and the ink shows where it lands.
         return 0.25 * phase(packed, from, landsAt) + 0.55 * phase(packed, landsAt, 0.995);
       },
     };
@@ -444,11 +433,9 @@ const POSTAGE = { x: 115, y: 201, tilt: -0.07 };
 const POSTAGE_RIGHT = 18;
 const POSTAGE_BOTTOM = 22.5;
 
-/** An edge of a postage stamp from corner to corner, with a bite at every perforation. */
 function perforated(from: Point, to: Point, bites: number): number[] {
   const [dx, dy] = [(to[0] - from[0]) / bites, (to[1] - from[1]) / bites];
   return Array.from({ length: bites }, (_, bite) =>
-    // Half a tooth, the bite, half a tooth. Going clockwise, inwards is (-dy, dx).
     (
       [
         [0.24, 0],
@@ -472,7 +459,6 @@ function rectangle(halfWidth: number, halfHeight: number): Shape {
   ];
 }
 
-/** Put down flat a little before the postmark cancels it. */
 function postageLayers(): PackagingLayer[] {
   const { x, y, tilt } = POSTAGE;
   const [right, bottom] = [POSTAGE_RIGHT, POSTAGE_BOTTOM];

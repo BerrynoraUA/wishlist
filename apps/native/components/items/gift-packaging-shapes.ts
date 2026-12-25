@@ -1,8 +1,4 @@
-/**
- * What the present and the parcel are drawn with. Every function that runs per frame is a
- * worklet of `packed` (0 = loose photo, 1 = packed) and keeps no state, so the drawing scrubs
- * both ways. Worklets cannot be hoisted: define each one above its first use.
- */
+// Reanimated worklets are not hoisted: define each one above its first use.
 export type Point = readonly [x: number, y: number];
 
 export type PackagingLayer = {
@@ -13,20 +9,15 @@ export type PackagingLayer = {
   stroke?: string;
   strokeWidth?: number;
 };
-/** One look of a packaging. All of them close over the photo at the same moments. */
 export type PackagingDesign = {
-  /** Drawn behind the photo, in paint order. */
   back: PackagingLayer[];
-  /** Drawn over the photo, in paint order. */
   front: PackagingLayer[];
-  /** Where a stamp meets the gift, which gives a little under it. */
   pressedAt?: number;
 };
 export type Paint = Pick<PackagingLayer, "fill" | "stroke" | "strokeWidth">;
 
 export const STAGE = { width: 336, height: 276 } as const;
 
-/** The photo gives up the full width until here, and the paper or box takes its place. */
 export const PHOTO_SMALL_AT = 0.26;
 
 export const CX = STAGE.width / 2;
@@ -79,7 +70,6 @@ export function polygon(points: readonly Point[]) {
 
 export type Shape = readonly (readonly [command: string, ...coordinates: number[]])[];
 
-/** With an `angle`, the shape is turned about its own origin. */
 export function placeShape(
   shape: Shape,
   x: number,
@@ -129,7 +119,6 @@ export const PRESENT: Shape = [
   ["C", 4.8, -4.6, 2, -4.5, 0, -4.5],
 ];
 
-/** Turned by `angle`, scaled and moved, once: the drawing itself only scales. */
 export function placed(shape: Shape, x: number, y: number, scale = 1, angle = 0): Shape {
   const cos = Math.cos(angle) * scale;
   const sin = Math.sin(angle) * scale;
@@ -143,7 +132,6 @@ export function placed(shape: Shape, x: number, y: number, scale = 1, angle = 0)
   ]);
 }
 
-/** Stacked translucent ellipses: a soft edge without a gradient. */
 export function groundShadow(
   id: string,
   y: number,
@@ -164,7 +152,6 @@ export function groundShadow(
   }));
 }
 
-/** Draws a line along `points`, up to `t` of its length. */
 export function drawAlong(points: readonly Point[], t: number) {
   "worklet";
   if (t === 0) return NOTHING;
@@ -183,8 +170,6 @@ export function drawAlong(points: readonly Point[], t: number) {
   }
   return d;
 }
-
-/* ---------------------------------------------------------- Bow, twine and tag */
 
 export const BOW_LOOP: Shape = [
   ["M", 0, 2],
@@ -222,7 +207,6 @@ const TWINE_TAIL: Shape = [
 ];
 const TAG: Shape = [["M", -5, 13], ["L", 5, 13, 12, 20, 12, 49, -12, 49, -12, 20], ["Z"]];
 
-/** Springs open between `from` and `to`. `mirrored` draws the shape on both sides. */
 export function bowLayer(
   id: string,
   shape: Shape,
@@ -257,7 +241,6 @@ export function bowLayer(
 
 export type TwineColors = { edge: string; light: string };
 
-/** Twine is one line in its shadow colour with a thinner, lighter one on top. */
 function twinePaints({ edge, light }: TwineColors) {
   return [
     { id: "edge", stroke: edge, strokeWidth: 4 },
@@ -282,7 +265,6 @@ export function twineLayers(
   }));
 }
 
-/** The knot at `at`: a tag that swings to rest under a small bow of twine. */
 export function twineKnotLayers(
   colors: TwineColors,
   tag: { fill: string; stroke: string },

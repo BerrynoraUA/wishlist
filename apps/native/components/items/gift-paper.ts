@@ -24,7 +24,6 @@ import {
 export const PAPER_CY = 138;
 const HALF = 64;
 const PAPER_EDGE = 8;
-/** One corner of the sheet, folded over its side: along the hinge, then out to the tip. */
 const FLAP: readonly Point[] = [
   [0, -HALF],
   [6, -HALF],
@@ -47,11 +46,9 @@ const SIDES: Record<SideId, Pick<Side, "out" | "along" | "shade">> = {
   bottom: { out: [0, 1], along: [1, 0], shade: 0.05 },
   top: { out: [0, -1], along: [1, 0], shade: 0 },
 };
-/** When each fold starts, and then when the last one ends. */
 const FOLDS = [PHOTO_SMALL_AT, 0.38, 0.5, 0.6, 0.7] as const;
 
 type Pattern = {
-  /** Lines on one flap, as distances out from the hinge and along it. */
   marks: readonly (readonly [from: Point, to: Point])[];
   color: string;
   width: number;
@@ -82,12 +79,10 @@ const FLAP_DOTS: readonly Point[] = (() => {
   return dots;
 })();
 const DOTS: Pattern["marks"] = FLAP_DOTS.map((dot) => [dot, dot]);
-/** They run out from the hinge, so they meet in a mitre where two flaps do. */
 const STRIPES: Pattern["marks"] = [-52, -39, -26, -13, 0, 13, 26, 39, 52].map((along) => [
   [1, along],
   [66 - Math.abs(along), along],
 ]);
-/** Short strokes that point every way, and never the same way as their neighbour. */
 const CONFETTI: Pattern["marks"] = FLAP_DOTS.map(([out, along], index) => {
   const angle = index * 2.4;
   const [dx, dy] = [2.4 * Math.cos(angle), 2.4 * Math.sin(angle)];
@@ -107,7 +102,6 @@ function sheetScale(packed: number) {
   return mix(0.6, 1, easeSine(phase(packed, 0, PHOTO_SMALL_AT)));
 }
 
-/** A point on a flap after it has turned about its hinge, seen in slight perspective. */
 function flapPoint(side: Side, angle: number, scale: number, [out, along]: Point): Point {
   "worklet";
   const lift = out * Math.sin(angle);
@@ -210,10 +204,8 @@ function flapLayers(side: Side, style: PaperStyle): PackagingLayer[] {
 const RIBBON = 9;
 const PAPER_TOP = PAPER_CY - HALF - 1;
 const PAPER_BOTTOM = PAPER_CY + HALF + 1;
-/** Where the ribbons cross, and which of them is laid first. */
 type Cross = { at: Point; first: "down" | "across" };
 
-/** Fills the ribbon band, or a stripe of it between `from` and `to` across its width. */
 function ribbonLayer(
   id: string,
   fill: string,
@@ -301,7 +293,6 @@ function ribbonAndBow(cross: Cross, colors: RibbonColors): PackagingLayer[] {
 }
 
 function paperBack(sides: readonly Side[], style: PaperStyle): PackagingLayer[] {
-  // Clockwise from the top, so the outline of the open sheet is one walk around it.
   const walk = (["top", "right", "bottom", "left"] as const).map((id) => ({
     side: sides.find((side) => side.id === id)!,
     reversed: id === "bottom" || id === "left",
@@ -319,7 +310,6 @@ function paperBack(sides: readonly Side[], style: PaperStyle): PackagingLayer[] 
       d: (packed) => {
         "worklet";
         if (packed === 0) return NOTHING;
-        // One outline around the centre and every corner still lying flat.
         const scale = sheetScale(packed);
         const points: Point[] = [];
         for (const { side, reversed } of walk) {

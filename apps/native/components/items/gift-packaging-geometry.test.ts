@@ -19,7 +19,6 @@ function contains(outline: Outline, x: number, y: number) {
   return inside;
 }
 
-/** The flaps, lids and front wall, read off the paths that draw them. */
 function outlines({ front }: PackagingDesign, id: RegExp, packed: number) {
   return front
     .filter((layer) => id.test(layer.id))

@@ -16,28 +16,18 @@ export const PACKAGING_DESIGNS: Record<Packaging, readonly PackagingDesign[]> = 
   box: BOX_DESIGNS,
 };
 
-/**
- * This many stage units span the full width the gift gets on screen, which is also how wide
- * the paper lies flat.
- */
 export const FULL_WIDTH = 268;
-/** Open lids need more room than flat paper. */
 const STAGE_SCALE: Record<Packaging, { open: number; packed: number }> = {
   paper: { open: 1, packed: 1.25 },
   box: { open: 0.88, packed: 1.15 },
 };
 
-/**
- * Where the moves end; the slider ticks as `packed` crosses one. The last move, a bow or
- * a stamp, has no tick: the slider taps there because letting go confirms.
- */
 export const PACKAGING_STOPS: Record<Packaging, readonly number[]> = {
   paper: [PHOTO_SMALL_AT, 0.38, 0.5, 0.6, 0.7, 0.79],
   box: [PHOTO_SMALL_AT, 0.54, 0.72],
 };
 const PHOTO_COVERED_AT: Record<Packaging, number> = { paper: 0.7, box: 0.72 };
 
-/** Vertical gradients in stage coordinates. */
 export const PACKAGING_GRADIENTS = [
   { id: "paper-inside", y1: 0, y2: 276, stops: ["#FFF6FA", "#F8D9E7"] },
   { id: "paper-outside", y1: 70, y2: 206, stops: ["#F07FB6", "#DB4A95"] },
@@ -55,13 +45,11 @@ export const PACKAGING_GRADIENTS = [
   { id: "kraft-front", y1: 150, y2: 250, stops: ["#D6A86F", "#B07E44"] },
 ] as const;
 
-/** The loose photo spans the full width. Laid out at this size, it is only ever scaled down. */
 export function loosePhotoSize(packaging: Packaging) {
   "worklet";
   return FULL_WIDTH / STAGE_SCALE[packaging].open;
 }
 
-/** Centre and size of the photo on the stage. */
 export function photoFrame(packaging: Packaging, packed: number) {
   "worklet";
   const shrink = easeSine(phase(packed, 0, PHOTO_SMALL_AT));
@@ -71,7 +59,6 @@ export function photoFrame(packaging: Packaging, packed: number) {
   return { cy: mix(mix(PAPER_CY, 62, shrink), 200, lower), size: mix(size, 96, lower) };
 }
 
-/** Flat paper and open lids need the whole width; the packed gift then moves closer. */
 export function stageFrame(packaging: Packaging, packed: number, pressedAt?: number) {
   "worklet";
   const t = easeInOut(phase(packed, PHOTO_COVERED_AT[packaging] - 0.1, 0.95));

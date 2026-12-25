@@ -31,14 +31,12 @@ import Animated, {
 export type GiftAction = "reserve" | "release" | "buy" | "undo";
 export type GiftRequest = { action: GiftAction; item: Item };
 
-/** Buying and undoing toggle the purchase; the other two toggle the reservation. */
 export function isPurchaseAction(action: GiftAction) {
   return action === "buy" || action === "undo";
 }
 
 type GiftActionConfig = {
   packaging: Packaging;
-  /** Release and undo start packed, and the slide unpacks. */
   packs: boolean;
   tone: SlideTone;
   title: string;
@@ -84,10 +82,8 @@ function getGiftActionConfig(t: TranslateFn, action: GiftAction) {
   return configs[action];
 }
 
-/** Celebration timeline, in ms from the commit. */
 const GIFT_AWAY_AT = 350;
 const POP_AT = 800;
-/** The spring reaches full size here. */
 const LAND_AT = 960;
 const RIPPLE_AT = 850;
 const WORDS_AT = 950;
@@ -96,7 +92,6 @@ const CLOCK_MS = 1700;
 const REDUCED_CLOCK_MS = 250;
 
 const CONTENT_INSET = 20;
-/** On a tablet the full width would push the slider off the screen. */
 const MAX_PHOTO_WIDTH = 440;
 
 /**
@@ -169,7 +164,6 @@ function GiftConfirmContent({
   const [phase, setPhase] = React.useState<"slide" | "celebrate" | "done">("slide");
   const [size, setSize] = React.useState({ width: 0, height: 0 });
   const window = useWindowDimensions();
-  // The sheet can be narrower than the window, so the window only stands in until layout.
   const photoWidth = Math.min(
     (size.width || window.width) - CONTENT_INSET * 2,
     window.height / 2,
@@ -242,8 +236,6 @@ function GiftConfirmContent({
     }
     return {
       opacity: during(clock.value, POP_AT, POP_AT + 120),
-      // Up a little, which leaves the done title its line below. The photo fills the width, so
-      // it starts larger: less overshoot keeps it inside the sheet.
       transform: [
         { translateY: -20 },
         { scale: packs ? 0.4 + pop.value * 0.6 : 0.75 + pop.value * 0.25 },
@@ -292,7 +284,7 @@ function GiftConfirmContent({
         {/* Android fades every layer on its own otherwise, and the photo shows through the box. */}
         <Animated.View needsOffscreenAlphaCompositing style={giftStyle}>
           <GiftPackaging
-            // A loose photo stays mounted: loading it again would flash.
+            // Remounting reloads the photo and flashes, so a loose one keeps its key.
             key={result === "packed" ? "packed" : "open"}
             packaging={packaging}
             design={design}
@@ -325,7 +317,7 @@ function GiftConfirmContent({
           >
             <View className="flex-row flex-wrap justify-center gap-x-1.5">
               {doneTitleWords.map((word, index) => (
-                <WaveWord key={index} index={index} clock={clock} still={reduceMotion}>
+                <WaveWord key={index} index={index} clock={clock} reduceMotion={reduceMotion}>
                   <Text
                     maxFontSizeMultiplier={1.3}
                     className="text-center text-2xl font-extrabold leading-8 text-text"
@@ -341,7 +333,7 @@ function GiftConfirmContent({
                   key={index}
                   index={doneTitleWords.length + index}
                   clock={clock}
-                  still={reduceMotion}
+                  reduceMotion={reduceMotion}
                 >
                   <Text
                     numberOfLines={2}
@@ -408,17 +400,16 @@ function splitWords(text: string) {
 function WaveWord({
   index,
   clock,
-  still,
+  reduceMotion,
   children,
 }: {
   index: number;
   clock: SharedValue<number>;
-  /** Reduced motion: only fade. */
-  still: boolean;
+  reduceMotion: boolean;
   children: React.ReactNode;
 }) {
   const style = useAnimatedStyle(() => {
-    if (still) return { opacity: clock.value / CLOCK_MS, transform: [] };
+    if (reduceMotion) return { opacity: clock.value / CLOCK_MS, transform: [] };
     const start = WORDS_AT + Math.min(index, 8) * 45;
     const t = interpolate(clock.value, [start, start + 380], [0, 1], "clamp");
     const eased = Easing.out(Easing.back(1.6))(t);
