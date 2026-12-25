@@ -24,12 +24,13 @@ import Animated, {
   type SharedValue,
   useAnimatedProps,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
   withRepeat,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import Svg, { Path } from "react-native-svg";
 import { useCSSVariable } from "uniwind";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -41,7 +42,7 @@ const TONES = {
     fill: "bg-brand/20",
     text: "text-brand",
     color: "--color-brand",
-    trackColor: "--color-brand-lighter",
+    glint: { text: "text-text", opacity: 0.4 },
   },
   buy: {
     thumb: "bg-buy",
@@ -49,7 +50,7 @@ const TONES = {
     fill: "bg-buy/20",
     text: "text-buy",
     color: "--color-buy",
-    trackColor: "--color-buy-bg",
+    glint: { text: "text-text", opacity: 0.4 },
   },
   default: {
     thumb: "bg-text",
@@ -57,7 +58,7 @@ const TONES = {
     fill: "bg-text/15",
     text: "text-text",
     color: "--color-text",
-    trackColor: "--color-bg-muted",
+    glint: { text: "text-bg-muted", opacity: 0.13 },
   },
   destructive: {
     thumb: "bg-destructive",
@@ -65,7 +66,7 @@ const TONES = {
     fill: "bg-destructive/20",
     text: "text-destructive",
     color: "--color-destructive",
-    trackColor: "--color-danger-bg",
+    glint: { text: "text-text", opacity: 0.4 },
   },
 } as const;
 
@@ -74,7 +75,8 @@ export type SlideTone = keyof typeof TONES;
 /** Translations and velocities are physical, so they need flipping when the track is. */
 const DIRECTION = I18nManager.isRTL ? -1 : 1;
 const SNAP_BACK = { damping: 22, stiffness: 180, mass: 0.9 };
-const SHIMMER_WIDTH = 90;
+/** Stacked and centred, so the glint is strongest in the middle. */
+const GLINT_WIDTHS = [90, 60, 30];
 const LABEL_INSET = SLIDER_THUMB + 12;
 const DRAG_SLOP = 6;
 
@@ -200,14 +202,6 @@ export function SlideToConfirm({
       "clamp",
     ),
   }));
-  const shimmerStyle = useAnimatedStyle(() => {
-    const position = interpolate(sweep.value, [0.15, 0.75], [0, 1], "clamp");
-    const from = SLIDER_THUMB;
-    return {
-      opacity: progress.value > 0.02 || position === 0 || position === 1 ? 0 : 1,
-      transform: [{ translateX: DIRECTION * interpolate(position, [0, 1], [from, width.value]) }],
-    };
-  });
 
   return (
     <GestureDetector gesture={pan}>
@@ -230,25 +224,15 @@ export function SlideToConfirm({
           style={fillStyle}
         />
         <Animated.View style={[{ paddingHorizontal: LABEL_INSET }, labelStyle]}>
-          <Text
-            numberOfLines={2}
-            adjustsFontSizeToFit
-            minimumFontScale={0.75}
-            maxFontSizeMultiplier={1.3}
-            className={cn("text-center text-base font-bold leading-5", colors.text)}
-          >
-            {label}
-          </Text>
+          <Label text={label} className={colors.text} />
         </Animated.View>
-        {shimmer ? (
-          <Animated.View
-            pointerEvents="none"
-            className="absolute inset-y-0 start-0"
-            style={[{ width: SHIMMER_WIDTH }, shimmerStyle]}
-          >
-            <ShimmerBand variable={colors.trackColor} />
-          </Animated.View>
-        ) : null}
+        {shimmer
+          ? GLINT_WIDTHS.map((size) => (
+              <Glint key={size} size={size} sweep={sweep} progress={progress} trackWidth={width}>
+                <Label text={label} className={colors.glint.text} opacity={colors.glint.opacity} />
+              </Glint>
+            ))
+          : null}
         <Animated.View
           className={cn("absolute items-center justify-center rounded-full", colors.thumb)}
           style={[{ start: SLIDER_INSET, width: SLIDER_THUMB, height: SLIDER_THUMB }, thumbStyle]}
@@ -264,20 +248,73 @@ export function SlideToConfirm({
   );
 }
 
-function ShimmerBand({ variable }: { variable: (typeof TONES)[SlideTone]["trackColor"] }) {
-  const color = useCSSVariable(variable);
-  if (typeof color !== "string") return null;
+function Label({
+  text,
+  className,
+  opacity,
+}: {
+  text: string;
+  className: string;
+  opacity?: number;
+}) {
   return (
-    <Svg width={SHIMMER_WIDTH} height={SLIDER_HEIGHT}>
-      <Defs>
-        <LinearGradient id="band" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor={color} stopOpacity={0} />
-          <Stop offset="0.5" stopColor={color} stopOpacity={0.75} />
-          <Stop offset="1" stopColor={color} stopOpacity={0} />
-        </LinearGradient>
-      </Defs>
-      <Rect width={SHIMMER_WIDTH} height={SLIDER_HEIGHT} fill="url(#band)" />
-    </Svg>
+    <Text
+      numberOfLines={2}
+      adjustsFontSizeToFit
+      minimumFontScale={0.75}
+      maxFontSizeMultiplier={1.3}
+      className={cn("text-center text-base font-bold leading-5", className)}
+      style={{ opacity }}
+    >
+      {text}
+    </Text>
+  );
+}
+
+/**
+ * A window that travels along the track and shows `children`, a second label, in place over the
+ * first. The letters under it must keep a contrast of 4.5:1 with the track.
+ */
+function Glint({
+  size,
+  sweep,
+  progress,
+  trackWidth,
+  children,
+}: {
+  size: number;
+  sweep: SharedValue<number>;
+  progress: SharedValue<number>;
+  trackWidth: SharedValue<number>;
+  children: React.ReactNode;
+}) {
+  const offset = useDerivedValue(() => {
+    const from = SLIDER_THUMB + (GLINT_WIDTHS[0] - size) / 2;
+    return (
+      DIRECTION * interpolate(sweep.value, [0.15, 0.75], [from, from + trackWidth.value], "clamp")
+    );
+  });
+  const windowStyle = useAnimatedStyle(() => ({
+    opacity: progress.value > 0.02 ? 0 : 1,
+    transform: [{ translateX: offset.value }],
+  }));
+  const labelStyle = useAnimatedStyle(() => ({
+    width: trackWidth.value,
+    transform: [{ translateX: -offset.value }],
+  }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      className="absolute inset-y-0 start-0 overflow-hidden"
+      style={[{ width: size }, windowStyle]}
+    >
+      <Animated.View
+        className="absolute inset-y-0 start-0 justify-center"
+        style={[{ paddingHorizontal: LABEL_INSET }, labelStyle]}
+      >
+        {children}
+      </Animated.View>
+    </Animated.View>
   );
 }
 
