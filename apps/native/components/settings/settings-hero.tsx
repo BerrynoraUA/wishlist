@@ -49,6 +49,7 @@ const HERO_BOTTOM_GAP = 24;
 const DOCKED_NAME_TOP_GAP = 5;
 const DOCKED_NAME_SCALE = 17 / 28;
 const DOCKED_NAME_HEIGHT = NAME_HEIGHT * DOCKED_NAME_SCALE;
+const FIELD_TOP_GAP = 8;
 const DOCKED_BAR_HEIGHT = DOCKED_NAME_TOP_GAP + DOCKED_NAME_HEIGHT + HERO_BOTTOM_GAP;
 /** The list can come to rest a fraction of a point short of fully docked. */
 const MELTED = 0.99;
@@ -69,6 +70,8 @@ type HeroLayout = {
   island: Island | null;
   nameTop: number;
   dockDistance: number;
+  /** How much of the top a focused field stays clear of once the name is docked. */
+  dockedHeight: number;
   height: number;
   expandShift: number;
 };
@@ -95,6 +98,7 @@ function useHeroLayout(): HeroLayout {
       island: reduceMotion ? null : getIsland({ windowWidth: width, topInset: top }),
       nameTop,
       dockDistance: nameTop - (top + DOCKED_NAME_TOP_GAP) + DOCK_COLLAPSE,
+      dockedHeight: top + DOCKED_NAME_TOP_GAP + DOCKED_NAME_HEIGHT + FIELD_TOP_GAP,
       height: nameTop + NAME_HEIGHT + NICKNAME_HEIGHT + HERO_BOTTOM_GAP,
       expandShift: photoSize - PHOTO_NAME_OVERLAP - nameTop,
     };
