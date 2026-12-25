@@ -5,7 +5,7 @@ import { SHOWCASE_ENABLED } from "@/lib/showcase/showcase-control";
 import { useEffect, useState, type ReactNode } from "react";
 
 /** The store may be slow to answer. A late answer still blocks. */
-const FIRST_CHECK_TIMEOUT_MS = 3000;
+const FIRST_CHECK_TIMEOUT_MS = 5000;
 
 /**
  * Wraps analytics and sign-in, so neither starts for someone under 13. The first launch

@@ -52,6 +52,10 @@ function AgeBlockedContent() {
         t(
           "This will permanently delete your profile, wishlists, items, friend connections, notifications, and subscription. This action cannot be undone.",
         ),
+        t(
+          "Subscriptions renew automatically until canceled. Cancel anytime in your {store} account settings.",
+          { store: process.env.EXPO_OS === "ios" ? "App Store" : "Google Play" },
+        ),
       ]
         .filter(Boolean)
         .join("\n\n"),

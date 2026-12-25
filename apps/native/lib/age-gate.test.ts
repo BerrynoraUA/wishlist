@@ -59,6 +59,13 @@ describe("age gate", () => {
     expect(requestRange).not.toHaveBeenCalled();
   });
 
+  it("reads the age range once Android reports it is shared", async () => {
+    requestAccess.mockResolvedValue("SHARED");
+    requestRange.mockResolvedValue({ lowerBound: 0, upperBound: 12 });
+
+    expect(await updateAgeGateStatus()).toBe("blocked");
+  });
+
   it("does not ask again after the user declines", async () => {
     requestRange.mockRejectedValue(declined);
     expect(await updateAgeGateStatus()).toBe("cleared");
