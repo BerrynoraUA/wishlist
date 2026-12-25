@@ -382,9 +382,12 @@
   box-shadow: 0 4px 12px var(--brand-alpha-20);
 
   &:not(.blank):hover {
-    background: var(--color-brand-solid);
-    border-color: var(--color-brand-solid);
-    opacity: 0.9;
+    background: var(--color-brand-dark);
+    border-color: var(--color-brand-dark);
+
+    .dayNumber {
+      color: var(--color-on-brand);
+    }
   }
 
   .dayNumber {
