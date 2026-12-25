@@ -481,7 +481,7 @@ delete from auth.users where id::text like '66666666-%';
 
 -- C20 (20261203130000): personal profile fields, who voted, reporting hidden wishes, and
 -- Secret Santa leave and join around the draw.
-update public.profiles set bio = 'Gift ideas', height = 172, shoe_size = 39, "userGuideStep" = 5
+update public.profiles set bio = 'Gift ideas', height = 172, shoe_size = 39.5, "userGuideStep" = 5
 where id = (select v from ids where k = 'A');
 
 select pg_temp.run('exploit', 'C20 stranger reads personal profile columns', 'D',
@@ -494,7 +494,7 @@ select pg_temp.run('flow', 'C20 stranger cannot get personal details through the
   array['select count(*) from public.get_profile_details({A})'],
   'select {result} = ''0''');
 select pg_temp.run('flow', 'C20 friend sees sizes and bio with settings metadata hidden', 'B',
-  array['select (height = 172 and shoe_size = 39 and bio = ''Gift ideas'' and "userGuideStep" is null and created_at is null)::text from public.get_profile_details({A})'],
+  array['select (height = 172 and shoe_size = 39.5 and bio = ''Gift ideas'' and "userGuideStep" is null and created_at is null)::text from public.get_profile_details({A})'],
   'select {result} = ''true''');
 select pg_temp.run('flow', 'C20 owner updates and reads their own profile', 'A',
   array['update public.profiles set shoe_size = 40 where id = {A}',
