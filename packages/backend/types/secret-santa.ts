@@ -68,6 +68,8 @@ export type SecretSantaDetails = {
   participants: SecretSantaPerson[];
   pending_invites: SecretSantaPendingInvite[];
   my_receiver: SecretSantaPerson | null;
+  /** Whether the viewer has watched the draw reveal `my_receiver`. */
+  match_revealed?: boolean;
 };
 
 export type SecretSantaListItem = {

@@ -5,7 +5,6 @@ import {
 import { SecretSantaPersonAvatar } from "@/components/secret-santa/secret-santa-person-avatar";
 import { useAppBlurTarget } from "@/components/ui/app-blur-target";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { WindowOverlay } from "@/components/ui/window-overlay";
 import { hapticImpact, hapticSelection, hapticSuccess } from "@/lib/haptics";
@@ -14,7 +13,6 @@ import { useReducedMotion } from "@/lib/motion";
 import type { SecretSantaPerson } from "@wishlist/backend/types/secret-santa";
 import { BlurView } from "expo-blur";
 import { useGT } from "gt-react-native";
-import { Gift as GiftIcon } from "lucide-react-native";
 import * as React from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
@@ -281,7 +279,7 @@ export function SecretSantaLaunchCelebration({
   onClose,
 }: {
   participants: SecretSantaPerson[];
-  receiver?: SecretSantaPerson | null;
+  receiver: SecretSantaPerson;
   /** The match is on screen from here on. */
   onReveal: () => void;
   onClose: () => void;
@@ -502,40 +500,26 @@ export function SecretSantaLaunchCelebration({
                 size={COIN_SIZE}
                 maxRadius={Math.min(width * 0.36, 170)}
                 scatter={scatter}
-                lift={receiver ? lift : undefined}
+                lift={lift}
               />
             </Animated.View>
 
             <Animated.View style={cardStyle}>
               <View className="w-64 items-center gap-2 rounded-3xl border border-white/20 bg-card-bg px-5 py-6 shadow-lg">
-                {receiver ? (
-                  <>
-                    <Text className="text-xs font-extrabold uppercase tracking-widest text-brand">
-                      {t("Your Secret Santa match")}
-                    </Text>
-                    <View className="rounded-full border-4 border-brand-lighter">
-                      <SecretSantaPersonAvatar person={receiver} sizeClassName="size-20" />
-                    </View>
-                    <Text
-                      className="text-center text-xl font-extrabold text-text"
-                      numberOfLines={2}
-                    >
-                      {getSecretSantaPersonName(receiver, t)}
-                    </Text>
-                    {receiver.nickname ? (
-                      <Text className="text-sm text-text-muted" numberOfLines={1}>
-                        @{receiver.nickname}
-                      </Text>
-                    ) : null}
-                  </>
-                ) : (
-                  <>
-                    <Icon as={GiftIcon} className="size-12 text-brand" />
-                    <Text className="text-center text-base font-extrabold text-text">
-                      {t("Matches are ready.")}
-                    </Text>
-                  </>
-                )}
+                <Text className="text-xs font-extrabold uppercase tracking-widest text-brand">
+                  {t("Your Secret Santa match")}
+                </Text>
+                <View className="rounded-full border-4 border-brand-lighter">
+                  <SecretSantaPersonAvatar person={receiver} sizeClassName="size-20" />
+                </View>
+                <Text className="text-center text-xl font-extrabold text-text" numberOfLines={2}>
+                  {getSecretSantaPersonName(receiver, t)}
+                </Text>
+                {receiver.nickname ? (
+                  <Text className="text-sm text-text-muted" numberOfLines={1}>
+                    @{receiver.nickname}
+                  </Text>
+                ) : null}
               </View>
             </Animated.View>
           </View>
@@ -548,9 +532,7 @@ export function SecretSantaLaunchCelebration({
             </Animated.View>
             <Animated.View style={subtitleStyle}>
               <Text className="text-center text-base text-white/80">
-                {receiver
-                  ? t("Time to find the perfect gift.")
-                  : t("Everyone got their Secret Santa match.")}
+                {t("Time to find the perfect gift.")}
               </Text>
             </Animated.View>
           </View>

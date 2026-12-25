@@ -79,11 +79,11 @@ export default function SecretSantaDetailScreen() {
   React.useEffect(() => setExclusions({}), [eventId]);
   const [removeTarget, setRemoveTarget] = React.useState<RemoveTarget | null>(null);
   const [message, setMessage] = React.useState<ActionBottomSheetMessagePayload | null>(null);
-  const { revealed, markRevealed } = useSecretSantaRevealed(eventId);
   const [celebrating, setCelebrating] = React.useState(false);
 
   const { contentWidth, contentStyle } = useContentLayout({ maxWidth: 900 });
   const data = detailsQuery.data;
+  const { revealed, markRevealed } = useSecretSantaRevealed(eventId, data);
   const isOwner = Boolean(currentUserId && data?.owner_id === currentUserId);
   const isStarted = Boolean(data?.is_started);
   const participants = data?.participants ?? [];
@@ -340,14 +340,11 @@ export default function SecretSantaDetailScreen() {
             }}
             onLaunched={() => setCelebrating(true)}
           />
-          {celebrating ? (
+          {celebrating && data.my_receiver ? (
             <SecretSantaLaunchCelebration
               participants={participants}
               receiver={data.my_receiver}
-              onReveal={() => {
-                // Launched, but the match has not loaded: keep the reveal for when it does.
-                if (data.my_receiver) markRevealed();
-              }}
+              onReveal={markRevealed}
               onClose={() => setCelebrating(false)}
             />
           ) : null}

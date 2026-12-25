@@ -11,6 +11,7 @@ import {
   removeSecretSantaParticipant,
   removeSecretSantaInvite,
   launchSecretSanta,
+  revealSecretSantaMatch,
   getUserVisibleItemsByMaxPrice,
   updateSecretSantaEvent,
 } from "@/api/secret-santa";
@@ -18,6 +19,7 @@ import type {
   CreateSecretSantaEventInput,
   LaunchSecretSantaInput,
   ListSecretSantaEventsParams,
+  SecretSantaDetails,
   UpdateSecretSantaEventInput,
 } from "@wishlist/backend/types/secret-santa";
 import { normalizeSearchQuery } from "@/lib/helpers/search";
@@ -51,6 +53,9 @@ export function useSecretSantaDetails(eventId?: string) {
     queryKey: secretSantaKeys.detail(eventId ?? ""),
     queryFn: () => getSecretSantaDetails(eventId!),
     enabled: !!eventId,
+    // The organizer can draw at any moment, and an event left open has to notice.
+    refetchOnMount: "always",
+    refetchInterval: (query) => (query.state.data?.is_started === false ? 10_000 : false),
   });
 }
 
@@ -216,6 +221,24 @@ export function useLaunchSecretSanta() {
     },
     onError: (err) => {
       toast.error(err.message || "Failed to launch Secret Santa");
+    },
+  });
+}
+
+export function useRevealSecretSantaMatch(eventId: string) {
+  const queryClient = useQueryClient();
+  const queryKey = secretSantaKeys.detail(eventId);
+
+  return useMutation({
+    mutationFn: () => revealSecretSantaMatch(eventId),
+    retry: 3,
+    onMutate: async () => {
+      // A refetch already under way would cover the match again.
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<SecretSantaDetails>(
+        queryKey,
+        (details) => details && { ...details, match_revealed: true },
+      );
     },
   });
 }

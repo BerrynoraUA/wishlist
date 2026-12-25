@@ -4,7 +4,7 @@ import { useGT } from "gt-next";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { SecretSantaPageShell } from "@/app/secret-santa/components/secret-santa-page-shell/SecretSantaPageShell";
 import { SecretSantaDetailHero } from "@/app/secret-santa/components/detail/secret-santa-detail-hero/SecretSantaDetailHero";
@@ -22,10 +22,10 @@ import {
   useLeaveSecretSantaEvent,
   useRemoveSecretSantaInvite,
   useRemoveSecretSantaParticipant,
+  useRevealSecretSantaMatch,
 } from "@/hooks/use-secret-santa";
 import { getAccentFromId } from "@/app/secret-santa/helpers";
 import { useSecretSantaDetailPage } from "@/app/secret-santa/hooks/use-secret-santa-detail-page";
-import { useSecretSantaRevealed } from "@/app/secret-santa/hooks/use-secret-santa-revealed";
 import styles from "./SecretSantaDetailPage.module.scss";
 
 export default function SecretSantaDetailPage() {
@@ -62,7 +62,8 @@ export default function SecretSantaDetailPage() {
   const deleteEvent = useDeleteSecretSantaEvent();
   const leaveEvent = useLeaveSecretSantaEvent();
   const [leaveOpen, setLeaveOpen] = useState(false);
-  const { revealed, markRevealed } = useSecretSantaRevealed(eventId);
+  const revealMatch = useRevealSecretSantaMatch(eventId);
+  const matchRef = useRef<HTMLElement>(null);
   const [revealing, setRevealing] = useState(false);
 
   if (isLoading) {
@@ -124,15 +125,13 @@ export default function SecretSantaDetailPage() {
         />
 
         <div className={styles.layout}>
-          {isStarted && data.my_receiver && !revealed ? (
+          {isStarted && data.my_receiver && !data.match_revealed ? (
             <div className={styles.startedLayout}>
-              {revealed === false ? (
-                <SecretSantaRevealCard
-                  participants={participants}
-                  revealing={revealing}
-                  onReveal={() => setRevealing(true)}
-                />
-              ) : null}
+              <SecretSantaRevealCard
+                participants={participants}
+                revealing={revealing}
+                onReveal={() => setRevealing(true)}
+              />
               {participantsSection}
             </div>
           ) : isStarted ? (
@@ -141,7 +140,7 @@ export default function SecretSantaDetailPage() {
                 <div className={styles.startedMainColumn}>{participantsSection}</div>
 
                 {data.my_receiver && (
-                  <aside className={styles.startedSidebar}>
+                  <aside ref={matchRef} tabIndex={-1} className={styles.startedSidebar}>
                     <SecretSantaReceiverCard receiver={data.my_receiver} />
                   </aside>
                 )}
@@ -204,8 +203,12 @@ export default function SecretSantaDetailPage() {
           <SecretSantaRevealOverlay
             participants={participants}
             receiver={data.my_receiver}
-            onReveal={markRevealed}
-            onClose={() => setRevealing(false)}
+            onReveal={() => revealMatch.mutate()}
+            onClose={() => {
+              setRevealing(false);
+              // The button that opened the draw is gone, so keyboard focus moves to the match.
+              matchRef.current?.focus({ preventScroll: true });
+            }}
           />
         ) : null}
 
