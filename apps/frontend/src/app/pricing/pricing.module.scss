@@ -154,8 +154,8 @@
   gap: 5px;
   padding: 5px 14px;
   border-radius: $radius-pill;
-  background: $brand;
-  color: #fff;
+  background: $brand-solid;
+  color: $on-brand;
   font-size: var(--fs-caption);
   font-weight: var(--fw-bold);
   white-space: nowrap;
@@ -225,9 +225,9 @@
 }
 
 .ctaPrimary {
-  background: $brand;
-  color: #fff;
-  border: 1.5px solid $brand;
+  background: $brand-solid;
+  color: $on-brand;
+  border: 1.5px solid $brand-solid;
 
   &:hover {
     background: $brand-dark;

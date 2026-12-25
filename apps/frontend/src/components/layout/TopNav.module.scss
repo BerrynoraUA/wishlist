@@ -155,8 +155,8 @@
   height: 18px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--color-brand);
-  color: #fff;
+  background: var(--color-brand-solid);
+  color: var(--color-on-brand);
   font-size: 10px;
   font-weight: var(--fw-bold);
   line-height: 1;
@@ -209,8 +209,8 @@
   top: -4px;
   right: -6px;
 
-  background: var(--color-brand);
-  color: white;
+  background: var(--color-brand-solid);
+  color: var(--color-on-brand);
   font-size: var(--fs-eyebrow);
   line-height: 1;
   padding: 3px 6px;

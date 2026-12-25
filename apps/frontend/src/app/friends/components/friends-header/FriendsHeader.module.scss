@@ -25,8 +25,8 @@
 }
 
 .button {
-  background: $brand;
-  color: white;
+  background: $brand-solid;
+  color: $on-brand;
   border: none;
   border-radius: $radius-pill;
   padding: 10px 20px;

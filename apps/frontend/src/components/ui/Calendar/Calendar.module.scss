@@ -292,19 +292,15 @@
 }
 
 .monthPickerActionPrimary {
-  background: linear-gradient(
-    135deg,
-    var(--color-brand),
-    color-mix(in srgb, var(--color-brand-light) 72%, white 28%)
-  );
-  border-color: var(--color-brand);
-  color: #fff;
+  background: var(--color-brand-solid);
+  border-color: var(--color-brand-solid);
+  color: var(--color-on-brand);
   box-shadow: 0 8px 18px var(--brand-alpha-20);
 
   &:hover {
-    background: linear-gradient(135deg, var(--color-brand-dark), var(--color-brand));
+    background: var(--color-brand-dark);
     border-color: var(--color-brand-dark);
-    color: #fff;
+    color: var(--color-on-brand);
   }
 }
 
@@ -381,18 +377,18 @@
 }
 
 .selected {
-  background: var(--color-brand);
-  border-color: var(--color-brand);
+  background: var(--color-brand-solid);
+  border-color: var(--color-brand-solid);
   box-shadow: 0 4px 12px var(--brand-alpha-20);
 
   &:not(.blank):hover {
-    background: var(--color-brand);
-    border-color: var(--color-brand);
+    background: var(--color-brand-solid);
+    border-color: var(--color-brand-solid);
     opacity: 0.9;
   }
 
   .dayNumber {
-    color: #fff;
+    color: var(--color-on-brand);
     font-weight: var(--fw-bold);
   }
 }
@@ -586,18 +582,14 @@
 }
 
 :global([data-theme="dark"]) .monthPickerActionPrimary {
-  background: linear-gradient(
-    135deg,
-    var(--color-brand),
-    color-mix(in srgb, var(--color-brand-light) 78%, white 22%)
-  );
-  border-color: var(--color-brand);
-  color: #fff7fb;
+  background: var(--color-brand-solid);
+  border-color: var(--color-brand-solid);
+  color: var(--color-on-brand);
 
   &:hover {
-    background: linear-gradient(135deg, var(--color-brand-dark), var(--color-brand));
+    background: var(--color-brand-dark);
     border-color: var(--color-brand-dark);
-    color: #fff7fb;
+    color: var(--color-on-brand);
   }
 }
 

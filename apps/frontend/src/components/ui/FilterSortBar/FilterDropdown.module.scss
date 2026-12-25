@@ -49,8 +49,8 @@
   height: 18px;
   padding: 0 5px;
   border-radius: $radius-pill;
-  background: var(--color-brand);
-  color: white;
+  background: var(--color-brand-solid);
+  color: var(--color-on-brand);
   display: inline-flex;
   align-items: center;
   justify-content: center;

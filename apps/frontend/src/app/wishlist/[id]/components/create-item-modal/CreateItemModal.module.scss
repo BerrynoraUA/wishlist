@@ -394,9 +394,9 @@
   color: transparent;
 
   &.checked {
-    background: $brand;
-    border-color: $brand;
-    color: #fff;
+    background: $brand-solid;
+    border-color: $brand-solid;
+    color: $on-brand;
   }
 }
 

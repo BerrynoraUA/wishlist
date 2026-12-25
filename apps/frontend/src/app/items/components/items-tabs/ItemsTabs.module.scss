@@ -36,8 +36,8 @@
 }
 
 .badge {
-  background: $brand;
-  color: white;
+  background: var(--color-brand-solid);
+  color: var(--color-on-brand);
   font-size: var(--fs-eyebrow);
   font-weight: var(--fw-semibold);
   padding: 2px 7px;

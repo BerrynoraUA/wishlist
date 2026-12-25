@@ -73,29 +73,30 @@ export function buildAccentCookie(accent: number): string {
   return `${ACCENT_COOKIE_NAME}=${accent}; Path=/; Max-Age=${THEME_COOKIE_MAX_AGE}; SameSite=Lax`;
 }
 
+/** b: brand, d: darker brand, l/r: light tints, s: solid button fill, o: label on that fill. */
 const ACCENT_MAP: Record<
   number,
-  Record<"light" | "dark", { b: string; d: string; l: string; r: string }>
+  Record<ResolvedTheme, { b: string; d: string; l: string; r: string; s: string; o: string }>
 > = {
   0: {
-    light: { b: "#c0267e", d: "#9b1f66", l: "#fde7f3", r: "#fdf2f8" },
-    dark: { b: "#e052a0", d: "#c0267e", l: "#3d1a2e", r: "#2a1220" },
+    light: { b: "#c0267e", d: "#9b1f66", l: "#fde7f3", r: "#fdf2f8", s: "#c0267e", o: "#ffffff" },
+    dark: { b: "#e052a0", d: "#c0267e", l: "#3d1a2e", r: "#2a1220", s: "#cc378a", o: "#ffffff" },
   },
   1: {
-    light: { b: "#2563eb", d: "#1d4ed8", l: "#dbeafe", r: "#eff6ff" },
-    dark: { b: "#60a5fa", d: "#3b82f6", l: "#1e293b", r: "#172033" },
+    light: { b: "#2563eb", d: "#1d4ed8", l: "#dbeafe", r: "#eff6ff", s: "#2563eb", o: "#ffffff" },
+    dark: { b: "#60a5fa", d: "#3b82f6", l: "#1e293b", r: "#172033", s: "#60a5fa", o: "#0c0c0f" },
   },
   2: {
-    light: { b: "#d97706", d: "#b45309", l: "#fef3c7", r: "#fffbeb" },
-    dark: { b: "#fbbf24", d: "#d97706", l: "#2a2010", r: "#1f1a0e" },
+    light: { b: "#b45309", d: "#92400e", l: "#fef3c7", r: "#fffbeb", s: "#b45309", o: "#ffffff" },
+    dark: { b: "#fbbf24", d: "#d97706", l: "#2a2010", r: "#1f1a0e", s: "#fbbf24", o: "#0c0c0f" },
   },
   3: {
-    light: { b: "#059669", d: "#047857", l: "#d1fae5", r: "#ecfdf5" },
-    dark: { b: "#34d399", d: "#10b981", l: "#132a20", r: "#0f1f18" },
+    light: { b: "#047857", d: "#065f46", l: "#d1fae5", r: "#ecfdf5", s: "#047857", o: "#ffffff" },
+    dark: { b: "#34d399", d: "#10b981", l: "#132a20", r: "#0f1f18", s: "#34d399", o: "#0c0c0f" },
   },
   4: {
-    light: { b: "#7c3aed", d: "#6d28d9", l: "#ede9fe", r: "#f5f3ff" },
-    dark: { b: "#a78bfa", d: "#8b5cf6", l: "#241d3a", r: "#1c162e" },
+    light: { b: "#7c3aed", d: "#6d28d9", l: "#ede9fe", r: "#f5f3ff", s: "#7c3aed", o: "#ffffff" },
+    dark: { b: "#a78bfa", d: "#8b5cf6", l: "#241d3a", r: "#1c162e", s: "#a78bfa", o: "#0c0c0f" },
   },
 };
 
@@ -220,6 +221,8 @@ export function getAccentInlineStyles(
     "--color-brand-dark": t.d,
     "--color-brand-light": t.l,
     "--color-brand-lighter": t.r,
+    "--color-brand-solid": t.s,
+    "--color-on-brand": t.o,
     "--brand-alpha-06": cm(6),
     "--brand-alpha-08": cm(8),
     "--brand-alpha-10": cm(10),
@@ -289,18 +292,14 @@ export function buildThemeInitScript(): string {
   root.style.colorScheme = resolvedTheme;
   document.cookie = "${RESOLVED_THEME_COOKIE_NAME}=" + resolvedTheme + "; Path=/; Max-Age=${THEME_COOKIE_MAX_AGE}; SameSite=Lax";
   var a = parseInt(readCookie("${ACCENT_COOKIE_NAME}") || "0", 10) || 0;
-  var T = {
-    0:{light:{b:"#c0267e",d:"#9b1f66",l:"#fde7f3",r:"#fdf2f8"},dark:{b:"#e052a0",d:"#c0267e",l:"#3d1a2e",r:"#2a1220"}},
-    1:{light:{b:"#2563eb",d:"#1d4ed8",l:"#dbeafe",r:"#eff6ff"},dark:{b:"#60a5fa",d:"#3b82f6",l:"#1e293b",r:"#172033"}},
-    2:{light:{b:"#d97706",d:"#b45309",l:"#fef3c7",r:"#fffbeb"},dark:{b:"#fbbf24",d:"#d97706",l:"#2a2010",r:"#1f1a0e"}},
-    3:{light:{b:"#059669",d:"#047857",l:"#d1fae5",r:"#ecfdf5"},dark:{b:"#34d399",d:"#10b981",l:"#132a20",r:"#0f1f18"}},
-    4:{light:{b:"#7c3aed",d:"#6d28d9",l:"#ede9fe",r:"#f5f3ff"},dark:{b:"#a78bfa",d:"#8b5cf6",l:"#241d3a",r:"#1c162e"}}
-  };
+  var T = ${JSON.stringify(ACCENT_MAP)};
   var t = (T[a] || T[0])[resolvedTheme];
   root.style.setProperty("--color-brand", t.b);
   root.style.setProperty("--color-brand-dark", t.d);
   root.style.setProperty("--color-brand-light", t.l);
   root.style.setProperty("--color-brand-lighter", t.r);
+  root.style.setProperty("--color-brand-solid", t.s);
+  root.style.setProperty("--color-on-brand", t.o);
   var alphas = [[6,"06"],[8,"08"],[10,"10"],[12,"12"],[15,"15"],[20,"20"],[25,"25"],[30,"30"],[35,"35"]];
   for (var i = 0; i < alphas.length; i++) {
     root.style.setProperty("--brand-alpha-" + alphas[i][1], "color-mix(in srgb, " + t.b + " " + alphas[i][0] + "%, transparent)");

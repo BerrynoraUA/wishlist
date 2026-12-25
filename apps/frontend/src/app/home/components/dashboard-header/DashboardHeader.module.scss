@@ -45,8 +45,8 @@
 
 .button {
   font-family: var(--font-sans);
-  background: $brand;
-  color: white;
+  background: $brand-solid;
+  color: $on-brand;
   border: none;
   border-radius: $radius-pill;
   padding: 11px 22px;
