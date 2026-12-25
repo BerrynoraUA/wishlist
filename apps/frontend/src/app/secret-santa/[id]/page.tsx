@@ -12,6 +12,8 @@ import { SecretSantaLaunchCard } from "@/app/secret-santa/components/detail/secr
 import { LaunchSecretSantaModal } from "@/app/secret-santa/components/detail/launch-secret-santa-modal/LaunchSecretSantaModal";
 import { SecretSantaPeopleSection } from "@/app/secret-santa/components/detail/secret-santa-people-section/SecretSantaPeopleSection";
 import { SecretSantaReceiverCard } from "@/app/secret-santa/components/detail/secret-santa-receiver-card/SecretSantaReceiverCard";
+import { SecretSantaRevealCard } from "@/app/secret-santa/components/detail/secret-santa-reveal-card/SecretSantaRevealCard";
+import { SecretSantaRevealOverlay } from "@/app/secret-santa/components/detail/secret-santa-reveal-overlay/SecretSantaRevealOverlay";
 import { SecretSantaGiftSuggestions } from "@/app/secret-santa/components/detail/secret-santa-gift-suggestions/SecretSantaGiftSuggestions";
 import { EditSecretSantaModal } from "@/app/secret-santa/components/edit-secret-santa-modal/EditSecretSantaModal";
 import { DeleteConfirmModal } from "@/components/ui/DeleteConfirmModal/DeleteConfirmModal";
@@ -23,6 +25,7 @@ import {
 } from "@/hooks/use-secret-santa";
 import { getAccentFromId } from "@/app/secret-santa/helpers";
 import { useSecretSantaDetailPage } from "@/app/secret-santa/hooks/use-secret-santa-detail-page";
+import { useSecretSantaRevealed } from "@/app/secret-santa/hooks/use-secret-santa-revealed";
 import styles from "./SecretSantaDetailPage.module.scss";
 
 export default function SecretSantaDetailPage() {
@@ -59,6 +62,8 @@ export default function SecretSantaDetailPage() {
   const deleteEvent = useDeleteSecretSantaEvent();
   const leaveEvent = useLeaveSecretSantaEvent();
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const { revealed, markRevealed } = useSecretSantaRevealed(eventId);
+  const [revealing, setRevealing] = useState(false);
 
   if (isLoading) {
     return null;
@@ -119,7 +124,18 @@ export default function SecretSantaDetailPage() {
         />
 
         <div className={styles.layout}>
-          {isStarted ? (
+          {isStarted && data.my_receiver && !revealed ? (
+            <div className={styles.startedLayout}>
+              {revealed === false ? (
+                <SecretSantaRevealCard
+                  participants={participants}
+                  revealing={revealing}
+                  onReveal={() => setRevealing(true)}
+                />
+              ) : null}
+              {participantsSection}
+            </div>
+          ) : isStarted ? (
             <div className={styles.startedLayout}>
               <div className={styles.startedTopRow}>
                 <div className={styles.startedMainColumn}>{participantsSection}</div>
@@ -179,9 +195,19 @@ export default function SecretSantaDetailPage() {
         <LaunchSecretSantaModal
           open={launchOpen}
           onClose={() => setLaunchOpen(false)}
+          onLaunched={() => setRevealing(true)}
           eventId={eventId}
           participants={participants}
         />
+
+        {revealing && isStarted && data.my_receiver ? (
+          <SecretSantaRevealOverlay
+            participants={participants}
+            receiver={data.my_receiver}
+            onReveal={markRevealed}
+            onClose={() => setRevealing(false)}
+          />
+        ) : null}
 
         <EditSecretSantaModal open={editOpen} onClose={() => setEditOpen(false)} event={data} />
 

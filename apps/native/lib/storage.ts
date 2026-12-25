@@ -25,8 +25,8 @@ export const PREFERENCE_KEYS = {
    * profile stays the source of truth.
    */
   userGuideCompleted: (userId: string) => `preferences.userGuideCompleted.${userId}`,
-  /** Per-user JSON list of Secret Santa event ids whose draw celebration already played. */
-  secretSantaCelebrated: (userId: string) => `preferences.secretSantaCelebrated.${userId}`,
+  /** Per-user JSON list of Secret Santa event ids whose match was revealed by the draw animation. */
+  secretSantaRevealed: (userId: string) => `preferences.secretSantaCelebrated.${userId}`,
 } as const;
 
 /**

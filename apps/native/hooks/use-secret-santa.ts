@@ -102,6 +102,10 @@ export function useSecretSantaDetails(eventId?: string) {
   return useQuery({
     ...secretSantaDetailsQueryOptions(user?.id, eventId ?? ""),
     enabled: Boolean(user?.id && eventId),
+    // The organizer can draw at any moment: a push must not open onto a cached undrawn event,
+    // and an event left open has to notice.
+    refetchOnMount: "always",
+    refetchInterval: (query) => (query.state.data?.is_started === false ? 60_000 : false),
   });
 }
 
