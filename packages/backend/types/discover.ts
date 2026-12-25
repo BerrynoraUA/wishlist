@@ -74,4 +74,5 @@ export interface FriendUpcomingWishlist {
   event_date: string;
   wishlist_id: string;
   friend_id: string;
+  friend_avatar_url?: string | null;
 }

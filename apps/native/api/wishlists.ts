@@ -1,4 +1,5 @@
 import { supabase } from "@wishlist/backend/supabase/native";
+import { getProfilesByIds } from "@/api/friends";
 import { notifyNewWishlist, notifyWishlistAccessGranted } from "@/lib/create-notification";
 import { normalizeSearchQuery, parseEventDate } from "@/lib/wishlists";
 import {
@@ -159,7 +160,15 @@ export async function getFriendsUpcomingWishlists(): Promise<FriendUpcomingWishl
 
   if (error) throw error;
 
-  return (data ?? []) as FriendUpcomingWishlist[];
+  const events = (data ?? []) as FriendUpcomingWishlist[];
+  // Avatars are decoration: without them the events still list, with initials.
+  const profiles = await getProfilesByIds(events.map((event) => event.friend_id)).catch(() => []);
+  const avatarUrls = new Map(profiles.map((profile) => [profile.id, profile.avatar_url]));
+
+  return events.map((event) => ({
+    ...event,
+    friend_avatar_url: avatarUrls.get(event.friend_id) ?? null,
+  }));
 }
 
 export async function getMyStatistics(): Promise<UserStatistics> {
