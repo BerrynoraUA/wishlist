@@ -12,8 +12,7 @@ export type ActionBottomSheetMessagePayload = {
   message?: string;
 };
 
-/** "buy" is the purchase action: green like success, but rose when the accent itself is green. */
-export type ActionBottomSheetConfirmTone = "default" | "brand" | "success" | "buy" | "destructive";
+type ActionBottomSheetConfirmTone = "default" | "success" | "destructive";
 
 export function ActionBottomSheetMessage({
   message,
@@ -129,13 +128,7 @@ export function ActionBottomSheetConfirm({
             onPress={handleConfirm}
             className={cn(
               "flex-1",
-              tone === "success"
-                ? "rounded-lg border border-success/35 bg-success-bg"
-                : tone === "buy"
-                  ? "rounded-lg border border-buy/35 bg-buy-bg"
-                  : tone === "brand"
-                    ? "rounded-lg border border-brand/25 bg-brand-lighter"
-                    : undefined,
+              tone === "success" ? "rounded-lg border border-success/35 bg-success-bg" : undefined,
             )}
           >
             {isPending ? (
@@ -143,29 +136,13 @@ export function ActionBottomSheetConfirm({
                 colorClassName={
                   tone === "success"
                     ? "accent-success"
-                    : tone === "buy"
-                      ? "accent-buy"
-                      : tone === "brand"
-                        ? "accent-brand"
-                        : tone === "destructive"
-                          ? "accent-white"
-                          : "accent-primary-foreground"
+                    : tone === "destructive"
+                      ? "accent-white"
+                      : "accent-primary-foreground"
                 }
               />
             ) : null}
-            <Text
-              className={
-                tone === "success"
-                  ? "text-success"
-                  : tone === "buy"
-                    ? "text-buy"
-                    : tone === "brand"
-                      ? "text-brand"
-                      : undefined
-              }
-            >
-              {confirmLabel}
-            </Text>
+            <Text className={tone === "success" ? "text-success" : undefined}>{confirmLabel}</Text>
           </Button>
         </View>
       </View>

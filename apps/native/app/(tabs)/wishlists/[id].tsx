@@ -3,6 +3,11 @@ import { FloatingBackButton } from "@/components/ui/floating-back-button";
 import { useSlideOutPanel } from "@/components/ui/slide-out-filter-panel";
 import { HeroStatusBar } from "@/components/ui/hero-status-bar";
 import { StyledFlashList } from "@/components/ui/styled-flash-list";
+import {
+  GiftConfirmSheet,
+  isPurchaseAction,
+  type GiftRequest,
+} from "@/components/items/gift-confirm-sheet";
 import { StatusBarScrim } from "@/components/ui/status-bar-scrim";
 import { WishlistItemDeleteSheet } from "@/components/wishlist-details/sheets/wishlist-item-delete-sheet";
 import { WishlistItemDetailSheet } from "@/components/wishlist-details/sheets/wishlist-item-detail-sheet";
@@ -75,6 +80,7 @@ type SheetState =
   | { type: "detail"; item: Item }
   | { type: "save"; item: Item }
   | { type: "delete"; item: Item }
+  | ({ type: "gift" } & GiftRequest)
   | { type: "editWishlist"; wishlist: Wishlist }
   | { type: "deleteWishlist"; wishlist: Wishlist }
   | { type: "grantAccess"; wishlist: Wishlist }
@@ -383,8 +389,7 @@ export default function WishlistDetailScreen() {
               }
               onToggleVote={canEditWishlist ? undefined : () => mutateVote(entry.id)}
               // Owners included: you can mark your own gift reserved or bought.
-              onToggleReserve={() => mutateReservation(entry.id)}
-              onToggleBought={() => mutateBought(entry.id)}
+              onGiftAction={(action) => setSheet({ type: "gift", action, item: entry })}
               reservePending={entry.id === reservingItemId}
               boughtPending={entry.id === buyingItemId}
             />
@@ -405,8 +410,6 @@ export default function WishlistDetailScreen() {
       hideOthersReservation,
       listHasActions,
       mutateVote,
-      mutateReservation,
-      mutateBought,
       reservingItemId,
       buyingItemId,
       votesQuery.data,
@@ -607,6 +610,16 @@ export default function WishlistDetailScreen() {
             }
             onToggleReserve={handleToggleSelectedReservation}
             onToggleBought={handleToggleSelectedBought}
+          />
+        ) : null}
+        {sheet?.type === "gift" ? (
+          <GiftConfirmSheet
+            request={sheet}
+            onClose={() => setSheet(null)}
+            onConfirm={({ action, item }) => {
+              const mutate = isPurchaseAction(action) ? mutateBought : mutateReservation;
+              mutate(item.id);
+            }}
           />
         ) : null}
         {sheet?.type === "save" ? (

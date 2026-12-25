@@ -64,6 +64,14 @@ export function hapticToggle(enabled: boolean) {
   });
 }
 
+/** A drag passed the point where letting go acts. */
+export function hapticThreshold() {
+  fire(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium), {
+    preferred: Haptics.AndroidHaptics.Gesture_End,
+    fallback: Haptics.AndroidHaptics.Long_Press,
+  });
+}
+
 /** A long press that opened something — a context menu or a drag. */
 export function hapticLongPress() {
   fire(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium), {

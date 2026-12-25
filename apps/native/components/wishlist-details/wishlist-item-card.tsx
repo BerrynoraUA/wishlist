@@ -1,5 +1,6 @@
 import { PendingSync } from "@/components/shared/pending-sync";
 import { AnimatedPressable } from "@/components/ui/animated-pressable";
+import type { GiftAction } from "@/components/items/gift-confirm-sheet";
 import { ItemImage } from "@/components/items/item-image";
 import {
   PurchaseActionIcon,
@@ -56,8 +57,7 @@ export function WishlistItemCard({
   onEdit,
   onDelete,
   onToggleVote,
-  onToggleReserve,
-  onToggleBought,
+  onGiftAction,
   reservePending = false,
   boughtPending = false,
 }: {
@@ -77,8 +77,8 @@ export function WishlistItemCard({
   onEdit?: () => void;
   onDelete?: () => void;
   onToggleVote?: () => void;
-  onToggleReserve?: () => void;
-  onToggleBought?: () => void;
+  /** Asks the screen to confirm. The sheet can't live here: a filter may drop the card. */
+  onGiftAction: (action: GiftAction) => void;
   reservePending?: boolean;
   boughtPending?: boolean;
 }) {
@@ -117,8 +117,8 @@ export function WishlistItemCard({
     item.discount_price,
     showDiscountBadge && hasActiveDiscount,
   );
-  const canReserve = Boolean(onToggleReserve && reservation.canToggleReservation);
-  const canBuy = Boolean(onToggleBought && reservation.canToggleBought);
+  const canReserve = reservation.canToggleReservation;
+  const canBuy = reservation.canToggleBought;
   const {
     cardRef: menuCardRef,
     triggerRef: menuTriggerRef,
@@ -126,8 +126,6 @@ export function WishlistItemCard({
     onOpenChange: onMenuOpenChange,
     preview: menuPreview,
   } = useDropdownMenuPreview();
-  const [reservationConfirmationOpen, setReservationConfirmationOpen] = React.useState(false);
-  const [purchaseConfirmationOpen, setPurchaseConfirmationOpen] = React.useState(false);
   const [reportConfirmationOpen, setReportConfirmationOpen] = React.useState(false);
   const reportItem = useReportItem();
 
@@ -135,16 +133,6 @@ export function WishlistItemCard({
     if (!itemUrl) return;
     await Clipboard.setStringAsync(itemUrl);
     hapticSuccess();
-  }
-
-  function confirmBought() {
-    if (!reservation.canToggleBought || !onToggleBought) return;
-    setPurchaseConfirmationOpen(true);
-  }
-
-  function confirmReservation() {
-    if (!reservation.canToggleReservation || !onToggleReserve) return;
-    setReservationConfirmationOpen(true);
   }
 
   return (
@@ -255,7 +243,7 @@ export function WishlistItemCard({
                       disabled={reservePending}
                       onPress={(event) => {
                         event.stopPropagation();
-                        confirmReservation();
+                        onGiftAction(reservation.isReserved ? "release" : "reserve");
                       }}
                       className={cn(
                         "min-w-0 flex-1 flex-row items-center justify-center gap-2 rounded-lg border px-3 py-3",
@@ -294,7 +282,7 @@ export function WishlistItemCard({
                       disabled={boughtPending}
                       onPress={(event) => {
                         event.stopPropagation();
-                        confirmBought();
+                        onGiftAction(reservation.isPurchased ? "undo" : "buy");
                       }}
                       className="min-w-0 flex-1 flex-row items-center justify-center gap-2 rounded-lg border border-transparent px-3 py-3"
                     >
@@ -364,23 +352,6 @@ export function WishlistItemCard({
         </DropdownMenuContent>
       </DropdownMenu>
       <ActionBottomSheetConfirm
-        open={reservationConfirmationOpen}
-        title={
-          reservation.isReserved
-            ? t("Release reservation?")
-            : t("Reserve {name}?", { name: item.name })
-        }
-        message={reservation.isReserved ? item.name : undefined}
-        confirmLabel={reservation.isReserved ? t("Release") : t("Reserve")}
-        isPending={reservePending}
-        tone={reservation.isReserved ? "default" : "brand"}
-        onClose={() => setReservationConfirmationOpen(false)}
-        onConfirm={() => {
-          setReservationConfirmationOpen(false);
-          onToggleReserve?.();
-        }}
-      />
-      <ActionBottomSheetConfirm
         open={reportConfirmationOpen}
         title={t("Report this item?")}
         message={t("Our team will take a look. You can only report an item once.")}
@@ -390,23 +361,6 @@ export function WishlistItemCard({
         onClose={() => setReportConfirmationOpen(false)}
         onConfirm={() => {
           reportItem.mutate(item.id, { onSettled: () => setReportConfirmationOpen(false) });
-        }}
-      />
-      <ActionBottomSheetConfirm
-        open={purchaseConfirmationOpen}
-        title={
-          reservation.isPurchased
-            ? t("Mark as not purchased?")
-            : t("Mark {name} as purchased?", { name: item.name })
-        }
-        message={reservation.isPurchased ? item.name : undefined}
-        confirmLabel={reservation.isPurchased ? t("Undo") : t("Buy")}
-        isPending={boughtPending}
-        tone={reservation.isPurchased ? "destructive" : "buy"}
-        onClose={() => setPurchaseConfirmationOpen(false)}
-        onConfirm={() => {
-          setPurchaseConfirmationOpen(false);
-          onToggleBought?.();
         }}
       />
     </View>

@@ -7,12 +7,14 @@ import {
   BottomSheetScrollView,
   type BottomSheetRef,
 } from "@/components/ui/bottom-sheet";
+import {
+  GiftConfirmSheet,
+  isPurchaseAction,
+  type GiftRequest,
+} from "@/components/items/gift-confirm-sheet";
 import { ItemImage } from "@/components/items/item-image";
 import { ItemReportButton } from "@/components/items/item-report-button";
-import {
-  ActionBottomSheetConfirm,
-  type ActionBottomSheetConfirmTone,
-} from "@/components/ui/action-bottom-sheet";
+import { ActionBottomSheetConfirm } from "@/components/ui/action-bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { useReportItem } from "@/hooks/use-items";
 import { Icon } from "@/components/ui/icon";
@@ -32,15 +34,6 @@ import * as Clipboard from "expo-clipboard";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { ActivityIndicator, Linking, View } from "react-native";
-
-type Confirmation = {
-  title: string;
-  message?: string;
-  confirmLabel: string;
-  isPending?: boolean;
-  tone?: ActionBottomSheetConfirmTone;
-  onConfirm: () => void;
-};
 
 export function DiscoverItemDetailSheet({
   item,
@@ -64,7 +57,7 @@ export function DiscoverItemDetailSheet({
   const t = useGT();
   const sheetRef = React.useRef<BottomSheetRef>(null);
   const sheetScrollRef = useSheetScrollRef<SheetScrollViewType>(null);
-  const [confirmation, setConfirmation] = React.useState<Confirmation | null>(null);
+  const [giftRequest, setGiftRequest] = React.useState<GiftRequest | null>(null);
   const [reportOpen, setReportOpen] = React.useState(false);
   const reportItem = useReportItem();
 
@@ -100,38 +93,12 @@ export function DiscoverItemDetailSheet({
 
   function confirmReservation() {
     if (!reservation.canToggleReservation) return;
-
-    setConfirmation({
-      title: reservation.isReserved
-        ? t("Release reservation?")
-        : t("Reserve {name}?", { name: selectedItem.name }),
-      message: reservation.isReserved ? selectedItem.name : undefined,
-      confirmLabel: reservation.isReserved ? t("Release") : t("Reserve"),
-      isPending: reservePending,
-      tone: reservation.isReserved ? "default" : "brand",
-      onConfirm: () => {
-        setConfirmation(null);
-        onToggleReserve(selectedItem.id);
-      },
-    });
+    setGiftRequest({ action: reservation.isReserved ? "release" : "reserve", item: selectedItem });
   }
 
   function confirmBought() {
     if (!reservation.canToggleBought) return;
-
-    setConfirmation({
-      title: reservation.isPurchased
-        ? t("Mark as not purchased?")
-        : t("Mark {name} as purchased?", { name: selectedItem.name }),
-      message: reservation.isPurchased ? selectedItem.name : undefined,
-      confirmLabel: reservation.isPurchased ? t("Undo") : t("Buy"),
-      isPending: boughtPending,
-      tone: reservation.isPurchased ? "destructive" : "buy",
-      onConfirm: () => {
-        setConfirmation(null);
-        onToggleBought(selectedItem.id);
-      },
-    });
+    setGiftRequest({ action: reservation.isPurchased ? "undo" : "buy", item: selectedItem });
   }
 
   // Actions stay visible but are locked when the viewer can't perform them. "Undo" only
@@ -283,15 +250,13 @@ export function DiscoverItemDetailSheet({
           reportItem.mutate(item.id, { onSettled: () => setReportOpen(false) });
         }}
       />
-      <ActionBottomSheetConfirm
-        open={Boolean(confirmation)}
-        title={confirmation?.title ?? ""}
-        message={confirmation?.message ?? ""}
-        confirmLabel={confirmation?.confirmLabel ?? ""}
-        isPending={confirmation?.isPending}
-        tone={confirmation?.tone}
-        onClose={() => setConfirmation(null)}
-        onConfirm={() => confirmation?.onConfirm()}
+      <GiftConfirmSheet
+        request={giftRequest}
+        onClose={() => setGiftRequest(null)}
+        onConfirm={(request) => {
+          const toggle = isPurchaseAction(request.action) ? onToggleBought : onToggleReserve;
+          toggle(request.item.id);
+        }}
       />
     </>
   );

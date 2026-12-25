@@ -14,7 +14,7 @@ import * as React from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
-const TAKEN_IMAGE_OPACITY = 0.4;
+const TAKEN_IMAGE_OPACITY = 0.6;
 
 export function ItemImage({
   item,
@@ -51,7 +51,7 @@ export function ItemImage({
   const isStamp = Boolean(stampLabel);
 
   // Animate only a real change on the same item: lists recycle this view across items, and an
-  // item that was already taken when it scrolled in should just show its sash.
+  // item that was already taken when it scrolled in should just show its ribbon.
   const [previous, setPrevious] = React.useState({ id: item.id, status, label, isStamp });
   const [ribbonKey, setRibbonKey] = React.useState(0);
   const [ribbonPhase, setRibbonPhase] = React.useState<ItemRibbonPhase>("static");
