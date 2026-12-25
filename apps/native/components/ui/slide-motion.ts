@@ -1,4 +1,4 @@
-export const COMMIT_AT = 0.9;
+export const COMMIT_AT = 0.85;
 const FLICK_VELOCITY = 900;
 
 /** `velocity` is positive towards the end of the track. */

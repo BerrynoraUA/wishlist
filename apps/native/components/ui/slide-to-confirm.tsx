@@ -14,7 +14,7 @@ import { hapticSelection, hapticThreshold } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { ChevronsRight } from "lucide-react-native";
 import * as React from "react";
-import { I18nManager, View } from "react-native";
+import { I18nManager, Platform, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   cancelAnimation,
@@ -76,6 +76,7 @@ const DIRECTION = I18nManager.isRTL ? -1 : 1;
 const SNAP_BACK = { damping: 22, stiffness: 180, mass: 0.9 };
 const SHIMMER_WIDTH = 90;
 const LABEL_INSET = SLIDER_THUMB + 12;
+const DRAG_SLOP = 6;
 
 /**
  * Drag the thumb to the end to confirm. `progress` (0 to 1) follows the finger on the UI
@@ -103,6 +104,7 @@ export function SlideToConfirm({
   const colors = TONES[tone];
   const width = useSharedValue(0);
   const start = useSharedValue(0);
+  const gain = useSharedValue(1);
   const touched = useSharedValue(0);
   const committed = useSharedValue(false);
   const ready = useSharedValue(false);
@@ -137,20 +139,29 @@ export function SlideToConfirm({
   }
 
   const pan = Gesture.Pan()
-    .activeOffsetX([-6, 6])
+    .activeOffsetX([-DRAG_SLOP, DRAG_SLOP])
     .failOffsetY([-14, 14])
     .onBegin(() => {
       touched.value = withTiming(1, { duration: 120 });
     })
     .onStart((event) => {
       if (committed.value) return;
-      start.value = progress.value * travel() - event.translationX * DIRECTION;
+      const thumb = progress.value * travel();
+      const slop = Math.min(DRAG_SLOP, Math.max(-DRAG_SLOP, event.translationX));
+      start.value = thumb - slop * DIRECTION;
+      // iOS reports a fast touch late, up to 30 points along. The thumb makes up for that on the
+      // way, so it reaches the end when the finger does.
+      const touchedAt = event.x - event.translationX;
+      const lead =
+        (DIRECTION < 0 ? width.value - touchedAt : touchedAt) - SLIDER_HEIGHT / 2 - thumb;
+      const maxLead = SLIDER_THUMB / 2;
+      gain.value = 1 + Math.min(maxLead, Math.max(-maxLead, lead)) / travel();
       ready.value = progress.value >= COMMIT_AT;
       cancelAnimation(progress);
     })
     .onUpdate((event) => {
       if (committed.value) return;
-      const x = start.value + event.translationX * DIRECTION;
+      const x = start.value + event.translationX * DIRECTION * gain.value;
       progress.value = Math.min(1, Math.max(0, x / travel()));
       if (progress.value >= COMMIT_AT !== ready.value) {
         ready.value = !ready.value;
@@ -204,8 +215,10 @@ export function SlideToConfirm({
         accessible
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
-        accessibilityActions={[{ name: "activate" }]}
+        // TalkBack activates through the action, VoiceOver through the tap.
+        accessibilityActions={Platform.OS === "android" ? [{ name: "activate" }] : undefined}
         onAccessibilityAction={() => commit(0)}
+        onAccessibilityTap={() => commit(0)}
         onLayout={(event) => {
           width.value = event.nativeEvent.layout.width;
         }}

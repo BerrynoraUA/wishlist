@@ -17,6 +17,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import Animated, {
   Easing,
   interpolate,
+  ReduceMotion,
   runOnJS,
   type SharedValue,
   useAnimatedReaction,
@@ -203,10 +204,18 @@ function GiftConfirmContent({
     onConfirm();
     AccessibilityInfo.announceForAccessibility(`${doneTitle} ${item.name}`);
     setPhase("celebrate");
-    const duration = reduceMotion ? REDUCED_CLOCK_MS : CLOCK_MS;
-    clock.value = withTiming(CLOCK_MS, { duration, easing: Easing.linear }, (finished) => {
-      if (finished) runOnJS(setPhase)("done");
-    });
+    clock.value = withTiming(
+      CLOCK_MS,
+      {
+        duration: reduceMotion ? REDUCED_CLOCK_MS : CLOCK_MS,
+        easing: Easing.linear,
+        // By default Reanimated would jump to the end instead of running the short fade.
+        reduceMotion: ReduceMotion.Never,
+      },
+      (finished) => {
+        if (finished) runOnJS(setPhase)("done");
+      },
+    );
     if (!reduceMotion) {
       pop.value = withDelay(POP_AT, withSpring(1, { damping: 11, stiffness: 170, mass: 0.8 }));
     }

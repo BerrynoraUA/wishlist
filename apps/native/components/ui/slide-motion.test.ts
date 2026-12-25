@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 import { shouldCommitSlide } from "./slide-motion";
 
 it.each([
-  { progress: 0.9, velocity: 0, commits: true },
-  { progress: 0.89, velocity: 0, commits: false },
+  { progress: 0.85, velocity: 0, commits: true },
+  { progress: 0.84, velocity: 0, commits: false },
   { progress: 0.6, velocity: 1200, commits: true },
   { progress: 0.6, velocity: 600, commits: false },
   { progress: 0.6, velocity: -1200, commits: false },
