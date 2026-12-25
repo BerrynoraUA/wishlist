@@ -56,4 +56,6 @@ export const friendKeys = {
     [...friendKeys.all, "check", authUserId ?? "anonymous", userId] as const,
   profilesByIds: (authUserId: string | null | undefined, idsKey: string) =>
     [...friendKeys.all, "profiles-by-ids", authUserId ?? "anonymous", idsKey] as const,
+  profile: (authUserId: string | null | undefined, userId: string) =>
+    [...friendKeys.all, "profile", authUserId ?? "anonymous", userId] as const,
 };

@@ -111,7 +111,10 @@ const RPC_HANDLERS: Record<string, (params: Params) => unknown> = {
     const wishlist = SHOWCASE_WISHLISTS.find((entry) => entry.id === params.p_wishlist_id);
     return wishlist ? withLiveItemCount(wishlist) : null;
   },
-  get_profile_details: () => [showcaseProfile],
+  get_profile_details: ({ p_user_id: userId }) =>
+    userId && userId !== SHOWCASE_PROFILE.id
+      ? PROFILE_ROWS.filter((profile) => column(profile, "id") === userId)
+      : [showcaseProfile],
   get_wishlist_items: (params) => page(itemsOfWishlist(params.p_wishlist_id), params),
   get_user_stats: () => [
     {
@@ -147,7 +150,7 @@ let showcaseProfile = { ...SHOWCASE_PROFILE };
 const PROFILE_ROWS: readonly Row[] = SHOWCASE_PUBLIC_PROFILES.map((profile) =>
   profile.id === SHOWCASE_PROFILE.id
     ? SHOWCASE_PROFILE
-    : { ...profile, bio: null, height: null, shoe_size: null, userGuideStep: 15 },
+    : { ...profile, bio: null, height: 168, shoe_size: 38.5, userGuideStep: 15 },
 );
 
 const TABLES: Record<string, readonly Row[]> = {

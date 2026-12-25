@@ -7,7 +7,7 @@ import { StatusBarScrim } from "@/components/ui/status-bar-scrim";
 import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
 import { ZoomLink } from "@/components/ui/zoom-link";
-import { useProfilesByIds } from "@/hooks/use-friends";
+import { useFriendProfile, useProfilesByIds } from "@/hooks/use-friends";
 import { useInfiniteListData } from "@/hooks/use-infinite-page";
 import { useScrollChrome } from "@/hooks/use-scroll-chrome";
 import { useInfiniteFriendWishlists } from "@/hooks/use-wishlists";
@@ -27,7 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { Wishlist } from "@wishlist/backend/types/wishlist";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Gift } from "lucide-react-native";
+import { Footprints, Gift, Ruler, type LucideIcon } from "lucide-react-native";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { View } from "react-native";
@@ -52,6 +52,7 @@ export default function FriendWishlistsScreen() {
   const wishlistsQuery = useInfiniteFriendWishlists(friendId, {}, WISHLIST_PAGE_SIZE);
   const profileQuery = useProfilesByIds(friendId ? [friendId] : []);
   const profile = profileQuery.data?.[0];
+  const friendProfileQuery = useFriendProfile(friendId);
   const friendName = profile?.display_name || profile?.nickname;
   const friendMissing =
     !friendId || (profileQuery.isSuccess && !profile) || isNotFoundError(profileQuery.error);
@@ -72,7 +73,8 @@ export default function FriendWishlistsScreen() {
     () => ({ paddingTop: insets.top + 24, paddingBottom }),
     [insets.top, paddingBottom],
   );
-  const refresh = () => Promise.all([profileQuery.refetch(), wishlistsQuery.refetch()]);
+  const refresh = () =>
+    Promise.all([profileQuery.refetch(), friendProfileQuery.refetch(), wishlistsQuery.refetch()]);
   const renderRow = React.useCallback(
     ({ item }: { item: Wishlist[] }) => (
       <View className="flex-row" style={[contentStyle, { gap: gridGap }]}>
@@ -108,6 +110,12 @@ export default function FriendWishlistsScreen() {
               <Text className="text-2xl font-extrabold text-text" numberOfLines={1}>
                 {friendName || (profileQuery.isLoading ? " " : t("Friend's Wishlists"))}
               </Text>
+              {friendProfileQuery.data ? (
+                <FriendSizes
+                  height={friendProfileQuery.data.height}
+                  shoeSize={friendProfileQuery.data.shoe_size}
+                />
+              ) : null}
             </View>
           }
           ListFooterComponent={
@@ -140,6 +148,33 @@ export default function FriendWishlistsScreen() {
         <FloatingBackButton scrolledAway={backButtonHidden} />
       </View>
     </>
+  );
+}
+
+function FriendSizes({ height, shoeSize }: { height: number | null; shoeSize: number | null }) {
+  const t = useGT();
+  if (!height && !shoeSize) return null;
+
+  return (
+    <View className="flex-row flex-wrap gap-2 pt-3">
+      {height ? <SizeChip icon={Ruler} label={t("Height")} value={`${height} ${t("cm")}`} /> : null}
+      {shoeSize ? (
+        <SizeChip icon={Footprints} label={t("Shoe size")} value={`${t("EU")} ${shoeSize}`} />
+      ) : null}
+    </View>
+  );
+}
+
+function SizeChip({ icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+  return (
+    <View
+      accessible
+      className="flex-row items-center gap-2 rounded-full border border-border-subtle bg-card-bg px-3 py-2"
+    >
+      <Icon as={icon} className="size-4 text-brand" />
+      <Text className="text-sm text-text-muted">{label}</Text>
+      <Text className="text-sm font-semibold text-text">{value}</Text>
+    </View>
   );
 }
 

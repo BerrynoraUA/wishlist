@@ -12,6 +12,7 @@ import {
   getFriendGroups,
   getFriendGroupMembers,
   getFriendGroupsWithoutWishlistAccess,
+  getFriendProfile,
   getFriends,
   getFriendsWithoutWishlistAccess,
   getIncomingFriendRequests,
@@ -103,6 +104,16 @@ export function useProfilesByIds(userIds: string[]) {
     queryFn: () => getProfilesByIds(userIds),
     enabled: Boolean(user?.id) && userIds.length > 0,
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useFriendProfile(friendId: string) {
+  const { user } = useAuth();
+
+  return useQuery({
+    queryKey: friendKeys.profile(user?.id, friendId),
+    queryFn: () => getFriendProfile(friendId),
+    enabled: Boolean(user?.id && friendId),
   });
 }
 
