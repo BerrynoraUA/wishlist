@@ -78,8 +78,12 @@ export function EventsCalendarSheet({
     "month",
   );
 
+  function changeMonth(nextMonth: number) {
+    setOpenDateKey(null);
+    setMonth(nextMonth);
+  }
+
   function openDay(dateKey: string) {
-    // The bubble opens on the calendar, which a long list may have scrolled away.
     sheetScrollRef.current?.scrollTo({ y: 0 });
     setOpenDateKey(dateKey);
   }
@@ -147,7 +151,6 @@ export function EventsCalendarSheet({
               </Button>
             }
           />
-          {/* The bubble's scrim is inside the scroll view, so the header dims separately. */}
           {openDateKey ? (
             <Animated.View
               className="absolute inset-0"
@@ -183,7 +186,7 @@ export function EventsCalendarSheet({
 
         <FlipCalendar
           month={month}
-          onMonthChange={setMonth}
+          onMonthChange={changeMonth}
           eventsByDate={eventsByDate}
           openDateKey={openDateKey}
           onOpenDateChange={setOpenDateKey}

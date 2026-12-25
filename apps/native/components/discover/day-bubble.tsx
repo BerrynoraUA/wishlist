@@ -13,22 +13,14 @@ import { useCSSVariable, useUniwind } from "uniwind";
 const HEADER_HEIGHT = 48;
 const ROW_HEIGHT = 48;
 const BODY_PADDING = 8;
-/** Half a row shows past the last whole one, so a busy day reads as scrollable. */
 const MAX_VISIBLE_ROWS = 4.5;
 const BODY_INSET = 12;
 const BODY_RADIUS = 22;
-/** Radius of the rim the bubble draws around the day it grew from. */
 const NECK_RADIUS = 21;
 const NECK_FILLET = 10;
-/** From the centre of the day to the near edge of the bubble's body. */
 const NECK_LENGTH = 29;
-/** How far the body may rise past the calendar's top before it opens downwards instead. */
 const MAX_RISE = 24;
 
-/**
- * A day's events in a bubble that grows out of the day itself, dimming what is around it.
- * Positioned in the calendar page's coordinates; `progress` runs from 0 (shut) to 1 (open).
- */
 export function DayBubble({
   dateKey,
   events,
@@ -57,8 +49,6 @@ export function DayBubble({
   const height =
     HEADER_HEIGHT + Math.min(events.length, MAX_VISIBLE_ROWS) * ROW_HEIGHT + BODY_PADDING * 2;
   const opensUp = centerY - NECK_LENGTH - height >= -MAX_RISE;
-  // Next to an edge there is no room for the neck to flare on that side, so the body's own
-  // side runs straight down into it.
   const flare = NECK_RADIUS + NECK_FILLET;
   const flaresLeft = centerX - flare >= BODY_INSET + BODY_RADIUS;
   const flaresRight = centerX + flare <= pageWidth - BODY_INSET - BODY_RADIUS;
@@ -88,9 +78,8 @@ export function DayBubble({
 
   return (
     <>
-      {/* Oversized: the sheet's scroll view clips it to everything on screen. */}
       <Animated.View
-        className="absolute -inset-x-10 -bottom-[2000px] -top-[1000px]"
+        className="absolute -inset-x-[1000px] -bottom-[2000px] -top-[1000px]"
         style={scrimStyle}
       >
         <Pressable
@@ -202,16 +191,15 @@ export function DayBubble({
   );
 }
 
-/** The rim around the day, flaring up into the body's edge. Centred on the day, opening up. */
 function neckPath(flaresLeft: boolean, flaresRight: boolean) {
   const r = NECK_RADIUS;
-  // One point into the body, so no hairline shows between the two.
   const edge = -NECK_LENGTH;
+  const overlappedEdge = edge - 1;
   const leftFlare = flaresLeft
-    ? `M ${-r - NECK_FILLET} ${edge - 1} V ${edge} Q ${-r} ${edge} ${-r} ${edge + NECK_FILLET}`
-    : `M ${-r} ${edge - 1}`;
+    ? `M ${-r - NECK_FILLET} ${overlappedEdge} V ${edge} Q ${-r} ${edge} ${-r} ${edge + NECK_FILLET}`
+    : `M ${-r} ${overlappedEdge}`;
   const rightFlare = flaresRight
-    ? `V ${edge + NECK_FILLET} Q ${r} ${edge} ${r + NECK_FILLET} ${edge} V ${edge - 1}`
-    : `V ${edge - 1}`;
+    ? `V ${edge + NECK_FILLET} Q ${r} ${edge} ${r + NECK_FILLET} ${edge} V ${overlappedEdge}`
+    : `V ${overlappedEdge}`;
   return `${leftFlare} V 0 A ${r} ${r} 0 0 0 ${r} 0 ${rightFlare} Z`;
 }

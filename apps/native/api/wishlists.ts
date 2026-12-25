@@ -161,7 +161,6 @@ export async function getFriendsUpcomingWishlists(): Promise<FriendUpcomingWishl
   if (error) throw error;
 
   const events = (data ?? []) as FriendUpcomingWishlist[];
-  // Avatars are decoration: without them the events still list, with initials.
   const profiles = await getProfilesByIds(events.map((event) => event.friend_id)).catch(() => []);
   const avatarUrls = new Map(profiles.map((profile) => [profile.id, profile.avatar_url]));
 

@@ -28,21 +28,19 @@ import Animated, {
 const HEADER_HEIGHT = 58;
 const WEEKDAYS_HEIGHT = 26;
 const WEEK_HEIGHT = 46;
-/** Always six weeks, so every page is the same size and turning one never moves the list. */
 const WEEKS = 6;
 const PAGE_HEIGHT = HEADER_HEIGHT + WEEKDAYS_HEIGHT + WEEKS * WEEK_HEIGHT + 10;
-/** Room around a page's clip for the fold to slant without cutting the page's sides. */
 const CLIP_BLEED = 40;
 const CAST_SHADOW_HEIGHT = 56;
 const FOLD_SHADE_HEIGHT = 40;
 const RING_COUNT = 12;
-/** The page's border and side padding, which the day columns sit inside. */
-const PAGE_SIDE = 9;
+const PAGE_BORDER = 1;
+const PAGE_PADDING = 8;
+const PAGE_SIDE = PAGE_BORDER + PAGE_PADDING;
 export const BUBBLE_OPEN_MS = 380;
 export const BUBBLE_CLOSE_MS = 260;
 const TURN_TIMING = { duration: 850, easing: Easing.bezier(0.45, 0.05, 0.35, 1) };
 
-/** Months counted from year 0, so stepping and comparing them is plain arithmetic. */
 export type MonthIndex = number;
 
 export function toMonthIndex(date: Date): MonthIndex {
@@ -53,15 +51,12 @@ export function monthIndexToUtcDate(month: MonthIndex) {
   return new Date(Date.UTC(Math.floor(month / 12), month % 12, 1, 12));
 }
 
-/** Going forward the current page lifts away; going back the earlier one drops onto it. */
 type Turn = { from: MonthIndex; to: MonthIndex; progress: SharedValue<number> };
 
 type FlipCalendarProps = {
   month: MonthIndex;
-  /** Called once the turned page has landed. */
   onMonthChange: (month: MonthIndex) => void;
   eventsByDate: Map<string, FriendUpcomingWishlist[]>;
-  /** The day whose events are shown in a bubble. It must fall in `month`. */
   openDateKey: string | null;
   onOpenDateChange: (dateKey: string | null) => void;
   onOpenWishlist: (wishlistId: string) => void;
@@ -78,13 +73,11 @@ export function FlipCalendar({
   const reduceMotion = useReducedMotion();
   const [pageWidth, setPageWidth] = React.useState(0);
   const bubbleProgress = useSharedValue(0);
-  // Outlives `openDateKey` by the time the bubble takes to shrink back into its day.
-  const [bubbleDateKey, setBubbleDateKey] = React.useState(openDateKey);
-  if (openDateKey && openDateKey !== bubbleDateKey) setBubbleDateKey(openDateKey);
+  const [mountedBubbleDateKey, setMountedBubbleDateKey] = React.useState(openDateKey);
+  if (openDateKey && openDateKey !== mountedBubbleDateKey) setMountedBubbleDateKey(openDateKey);
   const [turn, setTurn] = React.useState<Turn | null>(null);
 
   function changeMonth(offset: number) {
-    // Tapping again mid-turn carries on from the month that was already on its way.
     const from = turn?.to ?? month;
     const to = from + offset;
     hapticImpact();
@@ -116,7 +109,7 @@ export function FlipCalendar({
   }, [turn]);
 
   React.useEffect(() => {
-    const unmountBubble = () => setBubbleDateKey(null);
+    const unmountBubble = () => setMountedBubbleDateKey(null);
     const duration = openDateKey ? BUBBLE_OPEN_MS : BUBBLE_CLOSE_MS;
     bubbleProgress.set(
       withTiming(
@@ -129,34 +122,32 @@ export function FlipCalendar({
     );
   }, [bubbleProgress, openDateKey, reduceMotion]);
 
-  const bubbleEvents = bubbleDateKey ? eventsByDate.get(bubbleDateKey) : undefined;
-  const bubbleDayIndex = bubbleDateKey
+  const bubbleEvents = mountedBubbleDateKey ? eventsByDate.get(mountedBubbleDateKey) : undefined;
+  const bubbleDayIndex = mountedBubbleDateKey
     ? buildWeeks(month)
         .flat()
-        .findIndex((day) => day.dateKey === bubbleDateKey)
+        .findIndex((day) => day.dateKey === mountedBubbleDateKey)
     : -1;
   const columnWidth = (pageWidth - PAGE_SIDE * 2) / 7;
 
-  // The earlier month is always the page in motion, and the later one lies under it.
   const restingMonth = turn ? Math.max(turn.from, turn.to) : month;
   const turningMonth = turn ? Math.min(turn.from, turn.to) : null;
   const pageProps = {
     eventsByDate,
     openDateKey,
-    onOpenDate: onOpenDateChange,
+    onOpenDate: (dateKey: string) => {
+      if (!turn) onOpenDateChange(dateKey);
+    },
     onChangeMonth: changeMonth,
   };
 
   return (
-    // Above its siblings: the turning page rises past the calendar's top edge.
     <View className="z-10 w-full max-w-[480px] self-center pt-2">
-      {/* The pad under the page. It carries the shadow, which a page's clip would cut off. */}
       <View className="absolute inset-x-3 -bottom-1.5 h-20 rounded-3xl border border-border-subtle bg-card-bg dark:bg-bg-subtle shadow-lg" />
       <View
         style={{ height: PAGE_HEIGHT }}
         onLayout={(event) => setPageWidth(event.nativeEvent.layout.width)}
       >
-        {/* Keyed by month, so the page that lands is the one that flew, avatars loaded. */}
         <CalendarPage key={restingMonth} month={restingMonth} {...pageProps} />
         {turn ? <CastShadow progress={turn.progress} /> : null}
         {turn && turningMonth !== null ? (
@@ -169,9 +160,9 @@ export function FlipCalendar({
         ) : null}
         <BindingRings />
         {turn ? <PageBack progress={turn.progress} /> : null}
-        {bubbleDateKey && bubbleEvents && bubbleDayIndex >= 0 ? (
+        {mountedBubbleDateKey && bubbleEvents && bubbleDayIndex >= 0 ? (
           <DayBubble
-            dateKey={bubbleDateKey}
+            dateKey={mountedBubbleDateKey}
             events={bubbleEvents}
             centerX={PAGE_SIDE + columnWidth * ((bubbleDayIndex % 7) + 0.5)}
             centerY={
@@ -197,7 +188,6 @@ function CalendarPage({
   onChangeMonth,
 }: {
   month: MonthIndex;
-  /** Set only while this page is being turned. */
   progress?: SharedValue<number>;
   eventsByDate: Map<string, FriendUpcomingWishlist[]>;
   openDateKey: string | null;
@@ -215,12 +205,9 @@ function CalendarPage({
     timeZone: "UTC",
   }).formatToParts(monthIndexToUtcDate(month));
 
-  // The clip's bottom edge is the slanted fold. Its content is moved back by the inverse
-  // transform about the same point, so the page itself holds still while it is cut away.
   const clipStyle = useAnimatedStyle(() => {
     const { edge, tilt } = getPageCurl(progress?.get() ?? 0, PAGE_HEIGHT);
     return {
-      // Once the fold reaches the binding, only a squashed sliver of the front is left.
       opacity: edge > 1 ? 1 : 0,
       transform: [{ translateY: edge - PAGE_HEIGHT }, { rotate: `${-tilt}deg` }],
     };
@@ -258,7 +245,10 @@ function CalendarPage({
           contentStyle,
         ]}
       >
-        <View className="flex-1 rounded-3xl border border-border-subtle bg-card-bg dark:bg-bg-subtle px-2">
+        <View
+          className="flex-1 rounded-3xl border-border-subtle bg-card-bg dark:bg-bg-subtle"
+          style={{ borderWidth: PAGE_BORDER, paddingHorizontal: PAGE_PADDING }}
+        >
           <PageBand top={0} height={HEADER_HEIGHT} progress={progress}>
             <View className="flex-1 flex-row items-center ps-2 pt-3">
               <Text
@@ -342,7 +332,6 @@ function CalendarPage({
   );
 }
 
-/** Darkens the front of the page as it bends away, only where there is still page to darken. */
 function FoldShade({ progress }: { progress: SharedValue<number> }) {
   const style = useAnimatedStyle(() => {
     const { edge } = getPageCurl(progress.get(), PAGE_HEIGHT);
@@ -359,7 +348,6 @@ function FoldShade({ progress }: { progress: SharedValue<number> }) {
   );
 }
 
-/** One horizontal strip of the page's front, which bends as the fold passes under it. */
 function PageBand({
   top,
   height,
@@ -382,7 +370,6 @@ function PageBand({
   );
 }
 
-/** The blank reverse of the turning page, rising from the fold and over the binding. */
 function PageBack({ progress }: { progress: SharedValue<number> }) {
   const style = useAnimatedStyle(() => {
     const { edge, backHeight, tilt } = getPageCurl(progress.get(), PAGE_HEIGHT);
@@ -392,7 +379,6 @@ function PageBack({ progress }: { progress: SharedValue<number> }) {
       transform: [
         { translateY: edge - PAGE_BACK_HEIGHT },
         { rotate: `${-tilt}deg` },
-        // Closer to the viewer the higher it stands.
         { scaleX: 1 + 0.05 * lift },
         { scaleY: lift },
       ],
@@ -410,7 +396,6 @@ function PageBack({ progress }: { progress: SharedValue<number> }) {
   );
 }
 
-/** What the lifted page darkens on the month beneath it, kept inside that page's outline. */
 function CastShadow({ progress }: { progress: SharedValue<number> }) {
   const style = useAnimatedStyle(() => {
     const { edge, backHeight, tilt } = getPageCurl(progress.get(), PAGE_HEIGHT);
@@ -467,7 +452,6 @@ function DayCell({
   day: CalendarDay;
   events?: FriendUpcomingWishlist[];
   isToday: boolean;
-  /** Hidden while open: the bubble draws the day itself. */
   isOpen: boolean;
   onOpen: (dateKey: string) => void;
 }) {
@@ -532,7 +516,6 @@ function DayCell({
   );
 }
 
-/** Six Monday-first weeks covering `month`, padded with the days either side of it. */
 function buildWeeks(month: MonthIndex): CalendarDay[][] {
   const year = Math.floor(month / 12);
   const monthOfYear = month % 12;

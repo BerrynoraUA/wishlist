@@ -5,10 +5,6 @@ import { View } from "react-native";
 
 const MAX_AVATARS = 3;
 
-/**
- * One avatar per event, the first in front and the rest fanned out behind it. Decorative:
- * it always sits beside text or a label that names the friends.
- */
 export function AvatarStack({ events, size }: { events: FriendUpcomingWishlist[]; size: number }) {
   const shown = events.slice(0, MAX_AVATARS);
   const step = Math.round(size * 0.24);
