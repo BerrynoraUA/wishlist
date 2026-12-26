@@ -12,7 +12,7 @@ import {
 import { Text } from "@/components/ui/text";
 import { hapticSelection, hapticThreshold } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
-import { ChevronsRight } from "lucide-react-native";
+import { ChevronsLeft, ChevronsRight } from "lucide-react-native";
 import * as React from "react";
 import { I18nManager, Platform, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -73,7 +73,9 @@ const TONES = {
 export type SlideTone = keyof typeof TONES;
 
 /** Translations and velocities are physical, so they need flipping when the track is. */
-const DIRECTION = I18nManager.isRTL ? -1 : 1;
+function slideDirection(reversed: boolean) {
+  return reversed === I18nManager.isRTL ? 1 : -1;
+}
 const SNAP_BACK = { damping: 22, stiffness: 180, mass: 0.9 };
 /** Stacked and centred, so the glint is strongest in the middle. */
 const GLINT_WIDTHS = [90, 60, 30];
@@ -83,7 +85,8 @@ const DRAG_SLOP = 6;
 /**
  * Drag the thumb to the end to confirm. `progress` (0 to 1) follows the finger on the UI
  * thread, so the caller can drive its own drawing with it. Nothing commits before the finger
- * lifts, which leaves room to slide back.
+ * lifts, which leaves room to slide back. `reversed` starts the thumb at the end of the track
+ * and drags it to the start.
  *
  * Inside a native bottom sheet it must sit in a `GestureHandlerRootView`.
  */
@@ -92,6 +95,7 @@ export function SlideToConfirm({
   label,
   accessibilityLabel,
   tone,
+  reversed,
   shimmer,
   onConfirm,
 }: {
@@ -99,11 +103,13 @@ export function SlideToConfirm({
   label: string;
   accessibilityLabel: string;
   tone: SlideTone;
+  reversed: boolean;
   shimmer: boolean;
-  /** Called once, when the thumb reaches the end. */
+  /** Called once, when the thumb has travelled the whole track. */
   onConfirm: () => void;
 }) {
   const colors = TONES[tone];
+  const direction = slideDirection(reversed);
   const width = useSharedValue(0);
   const start = useSharedValue(0);
   const gain = useSharedValue(1);
@@ -150,12 +156,12 @@ export function SlideToConfirm({
       if (committed.value) return;
       const thumb = progress.value * travel();
       const slop = Math.min(DRAG_SLOP, Math.max(-DRAG_SLOP, event.translationX));
-      start.value = thumb - slop * DIRECTION;
+      start.value = thumb - slop * direction;
       // iOS reports a fast touch late, up to 30 points along. The thumb makes up for that on the
       // way, so it reaches the end when the finger does.
       const touchedAt = event.x - event.translationX;
       const lead =
-        (DIRECTION < 0 ? width.value - touchedAt : touchedAt) - SLIDER_HEIGHT / 2 - thumb;
+        (direction < 0 ? width.value - touchedAt : touchedAt) - SLIDER_HEIGHT / 2 - thumb;
       const maxLead = SLIDER_THUMB / 2;
       gain.value = 1 + Math.min(maxLead, Math.max(-maxLead, lead)) / travel();
       ready.value = progress.value >= COMMIT_AT;
@@ -163,7 +169,7 @@ export function SlideToConfirm({
     })
     .onUpdate((event) => {
       if (committed.value) return;
-      const x = start.value + event.translationX * DIRECTION * gain.value;
+      const x = start.value + event.translationX * direction * gain.value;
       progress.value = Math.min(1, Math.max(0, x / travel()));
       if (progress.value >= COMMIT_AT !== ready.value) {
         ready.value = !ready.value;
@@ -172,7 +178,7 @@ export function SlideToConfirm({
     })
     .onEnd((event, success) => {
       if (committed.value) return;
-      const velocity = event.velocityX * DIRECTION;
+      const velocity = event.velocityX * direction;
       if (success && shouldCommitSlide(progress.value, velocity)) {
         commit(velocity);
       } else {
@@ -184,7 +190,7 @@ export function SlideToConfirm({
     });
 
   const thumbStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: DIRECTION * Math.max(0, progress.value) * travel() }],
+    transform: [{ translateX: direction * Math.max(0, progress.value) * travel() }],
   }));
   const ringStyle = useAnimatedStyle(() => ({
     opacity: touched.value,
@@ -192,7 +198,7 @@ export function SlideToConfirm({
   }));
   const fillStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0, 0.08], [0, 1], "clamp"),
-    transform: [{ translateX: -DIRECTION * (1 - Math.max(0, progress.value)) * travel() }],
+    transform: [{ translateX: -direction * (1 - Math.max(0, progress.value)) * travel() }],
   }));
   const labelStyle = useAnimatedStyle(() => ({
     opacity: interpolate(
@@ -228,20 +234,31 @@ export function SlideToConfirm({
         </Animated.View>
         {shimmer
           ? GLINT_WIDTHS.map((size) => (
-              <Glint key={size} size={size} sweep={sweep} progress={progress} trackWidth={width}>
+              <Glint
+                key={size}
+                size={size}
+                sweep={sweep}
+                progress={progress}
+                trackWidth={width}
+                reversed={reversed}
+              >
                 <Label text={label} className={colors.glint.text} opacity={colors.glint.opacity} />
               </Glint>
             ))
           : null}
         <Animated.View
           className={cn("absolute items-center justify-center rounded-full", colors.thumb)}
-          style={[{ start: SLIDER_INSET, width: SLIDER_THUMB, height: SLIDER_THUMB }, thumbStyle]}
+          style={[
+            { width: SLIDER_THUMB, height: SLIDER_THUMB },
+            reversed ? { end: SLIDER_INSET } : { start: SLIDER_INSET },
+            thumbStyle,
+          ]}
         >
           <Animated.View
             className="absolute inset-1.5 rounded-full border border-bg-elevated/60"
             style={ringStyle}
           />
-          <Icon as={ChevronsRight} className="size-5 text-bg-elevated" />
+          <Icon as={reversed ? ChevronsLeft : ChevronsRight} className="size-5 text-bg-elevated" />
         </Animated.View>
       </View>
     </GestureDetector>
@@ -280,19 +297,23 @@ function Glint({
   sweep,
   progress,
   trackWidth,
+  reversed,
   children,
 }: {
   size: number;
   sweep: SharedValue<number>;
   progress: SharedValue<number>;
   trackWidth: SharedValue<number>;
+  reversed: boolean;
   children: React.ReactNode;
 }) {
+  const direction = slideDirection(reversed);
+  const edge = reversed ? "end-0" : "start-0";
   const offset = useDerivedValue(() => {
     // Behind the thumb, clear of the label, because the glint rests there between sweeps.
     const from = SLIDER_THUMB - (GLINT_WIDTHS[0] + size) / 2;
     return (
-      DIRECTION * interpolate(sweep.value, [0.15, 0.75], [from, from + trackWidth.value], "clamp")
+      direction * interpolate(sweep.value, [0.15, 0.75], [from, from + trackWidth.value], "clamp")
     );
   });
   const windowStyle = useAnimatedStyle(() => ({
@@ -306,11 +327,11 @@ function Glint({
   return (
     <Animated.View
       pointerEvents="none"
-      className="absolute inset-y-0 start-0 overflow-hidden"
+      className={cn("absolute inset-y-0 overflow-hidden", edge)}
       style={[{ width: size }, windowStyle]}
     >
       <Animated.View
-        className="absolute inset-y-0 start-0 justify-center"
+        className={cn("absolute inset-y-0 justify-center", edge)}
         style={[{ paddingHorizontal: LABEL_INSET }, labelStyle]}
       >
         {children}
@@ -335,12 +356,14 @@ const DUST_BUCKETS = [
 export function SliderDust({
   clock,
   tone,
+  reversed,
   width,
   height,
   inset,
 }: {
   clock: SharedValue<number>;
   tone: SlideTone;
+  reversed: boolean;
   width: number;
   height: number;
   inset: number;
@@ -352,7 +375,14 @@ export function SliderDust({
     <View pointerEvents="none" className="absolute inset-0">
       <Svg width={width} height={height}>
         {DUST_BUCKETS.map((bucket) => (
-          <DustBucket key={bucket.size} clock={clock} color={color} track={track} {...bucket} />
+          <DustBucket
+            key={bucket.size}
+            clock={clock}
+            color={color}
+            track={track}
+            reversed={reversed}
+            {...bucket}
+          />
         ))}
       </Svg>
     </View>
@@ -363,18 +393,21 @@ function DustBucket({
   clock,
   color,
   track,
+  reversed,
   size,
   opacity,
 }: {
   clock: SharedValue<number>;
   color: string;
   track: { left: number; top: number; width: number };
+  reversed: boolean;
   size: number;
   opacity: number;
 }) {
+  const direction = slideDirection(reversed);
   const [grains] = React.useState(() => makeGrains(DUST_GRAINS, track.width));
   const animatedProps = useAnimatedProps(() => ({
-    d: dustPath(grains, clock.value, track, DIRECTION < 0),
+    d: dustPath(grains, clock.value, track, direction < 0),
     opacity: opacity * interpolate(clock.value, [DUST_MS * 0.5, DUST_MS], [1, 0], "clamp"),
   }));
   return (
