@@ -371,6 +371,7 @@ function GiftConfirmContent({
               label={slideLabel}
               accessibilityLabel={`${slideLabel}, ${item.name}`}
               tone={tone}
+              reversed={!packs}
               shimmer={!reduceMotion && !confirmed}
               onConfirm={handleConfirm}
             />
@@ -386,7 +387,7 @@ function GiftConfirmContent({
       </View>
 
       {phase === "celebrate" && !reduceMotion ? (
-        <SliderDust clock={clock} tone={tone} inset={CONTENT_INSET} {...size} />
+        <SliderDust clock={clock} tone={tone} reversed={!packs} inset={CONTENT_INSET} {...size} />
       ) : null}
     </View>
   );
