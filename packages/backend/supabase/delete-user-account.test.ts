@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
+
+import { databaseSnapshot } from "../pglite-snapshot";
 
 const MIGRATION = fileURLToPath(
   new URL("../../../supabase/migrations/20261130150000_delete_user_account.sql", import.meta.url),
@@ -39,14 +41,17 @@ const FRIENDS_EVENT = "10000000-0000-0000-0000-000000000002";
 
 let db: PGlite;
 
-beforeEach(async () => {
-  db = new PGlite();
+const freshDatabase = databaseSnapshot(async (db) => {
   await db.exec(STUBS);
   await db.exec(readFileSync(MIGRATION, "utf8"));
   for (const id of [LEAVER, FRIEND, OTHER]) {
     await db.query("insert into auth.users (id) values ($1)", [id]);
     await db.query("insert into public.profiles (id) values ($1)", [id]);
   }
+});
+
+beforeEach(async () => {
+  db = await freshDatabase();
 });
 
 async function deleteAccountAs(userId: string | null) {

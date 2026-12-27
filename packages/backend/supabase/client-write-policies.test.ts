@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
+
+import { databaseSnapshot } from "../pglite-snapshot";
 
 const migration = (name: string) =>
   readFileSync(
@@ -61,14 +63,17 @@ const SCHEMA = `
 
 let db: PGlite;
 
-beforeEach(async () => {
-  db = new PGlite();
+const freshDatabase = databaseSnapshot(async (db) => {
   await db.exec(SCHEMA);
   await db.exec(SHIPPED_POLICIES);
   await db.exec(migration("20261002120000_secret_santa_started_notifications.sql"));
   await db.exec(migration("20261130130000_drop_client_write_policies.sql"));
   await db.query("insert into public.user_subscriptions (user_id) values ($1)", [USER]);
   await db.query("insert into public.user_settings (user_id) values ($1)", [VICTIM]);
+});
+
+beforeEach(async () => {
+  db = await freshDatabase();
   await db.query("select set_config('test.uid', $1, false)", [USER]);
   await db.exec("set role authenticated");
 });
