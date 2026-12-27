@@ -3,6 +3,10 @@
 ## Task Completion Requirements
 - pnpm ref and pnpm check-types must pass before considering tasks completed.
 
+## iOS Simulator Builds
+- Build with `npx expo run:ios` in `apps/native`, not `xcodebuild`. It reuses a finished build from any worktree when native code has not changed, and still bundles your current JavaScript.
+- Pass `--no-build-cache` after you edit the generated `ios` folder by hand.
+
 # Karpathy Guidelines
 
 **Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.

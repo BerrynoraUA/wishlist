@@ -84,4 +84,11 @@ export function resolveAppConfig(
   };
 }
 
-export default ({ config }: ConfigContext): ExpoConfig => resolveAppConfig(config);
+// The provider counts towards the fingerprint, and so towards the OTA runtime version. Set it
+// only while `expo run:ios` evaluates this file, never for EAS builds or updates.
+const isLocalIosRun = process.argv[2] === "run:ios";
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...resolveAppConfig(config),
+  ...(isLocalIosRun && { buildCacheProvider: { plugin: "./build-cache.js" } }),
+});
