@@ -22,7 +22,7 @@
     "gt:sync": "gtx-cli save-local",
     "gt:sync:publish": "gtx-cli save-local --publish",
     "translate": "gtx-cli translate",
-    "check-types": "tsc --noEmit"
+    "check-types": "pnpm --dir ../.. exec tsc --noEmit -p apps/frontend"
   },
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^2.0.3",
