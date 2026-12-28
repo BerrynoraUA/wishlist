@@ -57,7 +57,7 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Checks the token's signature here instead of asking the Auth server on every page.
+  // With asymmetric signing keys this checks the token here, without an Auth server request.
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
 
@@ -95,7 +95,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Files in `public/` skip the proxy, or signed-out visitors get the login page instead.
+  // Static file extensions skip the proxy, or signed-out visitors get the login page instead.
   matcher: [
     "/((?!api|_next/static|_next/image|favicon.ico|mascot|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|json|txt|xml)$).*)",
   ],

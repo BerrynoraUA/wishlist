@@ -2,7 +2,7 @@ import type { SupabaseSession, SupabaseUser } from "@wishlist/backend/supabase";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import type { UserStatistics } from "./types/user";
 
-/** Read from the stored session, without a request. The database checks the token itself. */
+/** Reads the stored session instead of asking the Auth server. The database checks the token. */
 export async function getCurrentUser(): Promise<SupabaseUser | null> {
   const session = await getCurrentSession();
   return session?.user ?? null;
