@@ -9,6 +9,7 @@ const migration = (name: string) =>
 
 const FIRST = "00000000-0000-0000-0000-00000000000a";
 const SECOND = "00000000-0000-0000-0000-00000000000b";
+const THIRD = "00000000-0000-0000-0000-00000000000c";
 
 const freshDatabase = databaseSnapshot(async (db) => {
   await db.exec(`
@@ -20,7 +21,7 @@ const freshDatabase = databaseSnapshot(async (db) => {
       as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     create table auth.users (id uuid primary key);
     create table public.notifications (id uuid);
-    insert into auth.users values ('${FIRST}'), ('${SECOND}');
+    insert into auth.users values ('${FIRST}'), ('${SECOND}'), ('${THIRD}');
   `);
   // pg_net does not exist in PGlite, and nothing here sends a push.
   await db.exec(
@@ -32,7 +33,7 @@ const freshDatabase = databaseSnapshot(async (db) => {
   await db.exec(migration("20261228120000_push_token_account_switch.sql"));
 });
 
-/** The upsert `registerPushToken` sends. */
+/** The conflict handling of the `registerPushToken` upsert, without its descriptive columns. */
 async function register(db: PGlite, signedInAs: string, userId = signedInAs) {
   await db.exec(`set role authenticated; set test.uid = '${signedInAs}'`);
   try {
@@ -64,6 +65,6 @@ it("moves a device's push token to the account that signs in on it", async () =>
 it("does not release a token for a registration that is refused", async () => {
   const db = await freshDatabase();
   await register(db, FIRST);
-  await expect(register(db, SECOND, "00000000-0000-0000-0000-00000000000c")).rejects.toThrow();
+  await expect(register(db, SECOND, THIRD)).rejects.toMatchObject({ code: "42501" });
   expect(await owners(db)).toEqual([FIRST]);
 });
