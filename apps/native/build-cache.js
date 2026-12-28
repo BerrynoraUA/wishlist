@@ -3,6 +3,7 @@ const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const { performance } = require("node:perf_hooks");
 
 /**
  * Reuses iOS simulator builds across worktrees. `expo run:ios` asks for a build whose native
@@ -21,10 +22,14 @@ const run = (command, args, cwd) => execFileSync(command, args, { cwd, stdio: "i
 const clone = (from, to) => run("cp", ["-Rc", from, to]);
 
 function entryFor({ fingerprintHash, runOptions }) {
-  const { configuration = "Debug", scheme } = runOptions;
+  const { configuration = "Debug", scheme, device } = runOptions;
   const xcode = execFileSync("xcodebuild", ["-version"], { encoding: "utf8" });
+  // Expo can sign a build for a chosen simulator, but never one for `--device generic`.
+  const isGeneric = device === "generic";
   const key = createHash("sha256")
-    .update(JSON.stringify([fingerprintHash, configuration, scheme, xcode, process.arch]))
+    .update(
+      JSON.stringify([fingerprintHash, configuration, scheme, isGeneric, xcode, process.arch]),
+    )
     .digest("hex");
   return { directory: path.join(ROOT, key), isRelease: configuration === "Release" };
 }
@@ -34,6 +39,23 @@ const appIn = (directory) => {
     fs.existsSync(directory) && fs.readdirSync(directory).find((it) => it.endsWith(".app"));
   return name ? path.join(directory, name) : null;
 };
+
+/**
+ * Expo builds an existing `ios` folder as it is, even when it predates the current native code.
+ * This file records the fingerprint the folder was generated from.
+ */
+const generatedFrom = (projectRoot) => path.join(projectRoot, "ios/.generated-from");
+
+function recordGeneratedProject({ projectRoot, fingerprintHash }) {
+  const { birthtimeMs } = fs.statSync(path.join(projectRoot, "ios"));
+  // Created since this process started, so by this very run.
+  if (birthtimeMs >= performance.timeOrigin)
+    fs.writeFileSync(generatedFrom(projectRoot), fingerprintHash);
+}
+
+const isProjectCurrent = ({ projectRoot, fingerprintHash }) =>
+  fs.existsSync(generatedFrom(projectRoot)) &&
+  fs.readFileSync(generatedFrom(projectRoot), "utf8") === fingerprintHash;
 
 // These scripts are what Xcode's build phases run, but the packages do not export them.
 const inPackage = (name, file) =>
@@ -71,9 +93,14 @@ function refreshJavaScript(app, projectRoot) {
 module.exports = {
   async resolveBuildCache(props) {
     if (props.platform !== "ios") return null;
+    recordGeneratedProject(props);
     const { directory, isRelease } = entryFor(props);
     const cached = appIn(directory);
-    if (!cached) return null;
+    if (!cached) {
+      // Expo builds `--device generic` for Intel and Apple silicon. Build only for this Mac.
+      process.env.XCODE_XCCONFIG_FILE ??= path.join(__dirname, "build-cache.xcconfig");
+      return null;
+    }
     fs.utimesSync(directory, new Date(), new Date());
     const app = path.join(
       fs.mkdtempSync(path.join(os.tmpdir(), "wishlane-ios-build-")),
@@ -86,6 +113,12 @@ module.exports = {
 
   async uploadBuildCache(props) {
     if (props.platform !== "ios") return null;
+    if (!isProjectCurrent(props)) {
+      console.warn(
+        "Build not shared with other worktrees: the ios folder may be out of date. Delete it and run again to share.",
+      );
+      return null;
+    }
     const { directory } = entryFor(props);
     if (appIn(directory)) return null;
     // Rename last, so another worktree never sees a half-copied app.
