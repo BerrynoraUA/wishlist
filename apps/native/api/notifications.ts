@@ -79,7 +79,7 @@ export async function registerPushToken(input: RegisterPushTokenInput): Promise<
 
 export async function deactivatePushToken(expoPushToken: string): Promise<void> {
   const user = await getCurrentUser();
-  if (!user) return;
+  if (!user) throw new Error("Not authenticated");
 
   const { error } = await supabase
     .from("notification_push_tokens")

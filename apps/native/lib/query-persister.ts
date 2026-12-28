@@ -47,8 +47,8 @@ AppState.addEventListener("change", (state) => {
 });
 
 // TanStack saves on every cache event, and each save serializes the whole cache, so fetched
-// data is saved at most once a second. Queued offline writes, and their removal once sent,
-// are saved at once: losing one loses the user's change.
+// data is saved at most once a second. While an offline write is queued, and when it leaves
+// the queue, every event is saved at once: losing a write loses the user's change.
 export const queryCachePersister: Persister = {
   persistClient: (client) => {
     unsaved = client;

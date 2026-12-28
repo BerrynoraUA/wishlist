@@ -49,11 +49,13 @@ export async function updateProfile(payload: UpdateProfilePayload): Promise<User
 export async function checkNicknameAvailable(nickname: string): Promise<boolean> {
   const user = await getCurrentUser();
 
+  if (!user) throw new Error("Not authenticated");
+
   const { data, error } = await supabase
     .from("profiles")
     .select("id")
     .eq("nickname", nickname)
-    .neq("id", user?.id ?? "")
+    .neq("id", user.id)
     .maybeSingle();
 
   if (error) throw error;
