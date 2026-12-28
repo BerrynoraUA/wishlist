@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
+
+import { databaseSnapshot } from "../pglite-snapshot";
 
 const MIGRATION = fileURLToPath(
   new URL(
@@ -35,11 +37,14 @@ const STUBS = `
 
 let db: PGlite;
 
-beforeEach(async () => {
-  db = new PGlite();
+const freshDatabase = databaseSnapshot(async (db) => {
   await db.exec(STUBS);
   await db.exec(readFileSync(MIGRATION, "utf8"));
   await db.query("insert into auth.users (id) values ($1), ($2)", [REPORTER, REPORTED]);
+});
+
+beforeEach(async () => {
+  db = await freshDatabase();
 });
 
 async function reportAs(userId: string | null, reportedId: string) {

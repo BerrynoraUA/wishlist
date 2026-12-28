@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
+
+import { databaseSnapshot } from "../pglite-snapshot";
 
 const MIGRATION = fileURLToPath(
   new URL(
@@ -116,8 +118,7 @@ const RELATIONSHIPS = {
 
 let db: PGlite;
 
-beforeEach(async () => {
-  db = new PGlite();
+const freshDatabase = databaseSnapshot(async (db) => {
   await db.exec(STUBS);
   await db.exec(readFileSync(MIGRATION, "utf8"));
   // Reservation types also need the receiver's spoilers on and an active Pro plan.
@@ -126,6 +127,10 @@ beforeEach(async () => {
     [RECEIVER],
   );
   await db.query("insert into public.user_subscriptions values ($1, 'pro', true)", [RECEIVER]);
+});
+
+beforeEach(async () => {
+  db = await freshDatabase();
   await db.query("select set_config('test.uid', $1, false)", [SENDER]);
 });
 

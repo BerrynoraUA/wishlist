@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { beforeEach, describe, expect, it } from "vitest";
+
+import { databaseSnapshot } from "../pglite-snapshot";
 
 const MIGRATION = fileURLToPath(
   new URL(
@@ -49,10 +51,13 @@ type Owner = { spoilers: boolean; pro: "active" | "lapsed" | "none"; notifyReser
 
 let db: PGlite;
 
-beforeEach(async () => {
-  db = new PGlite();
+const freshDatabase = databaseSnapshot(async (db) => {
   await db.exec(STUBS);
   await db.exec(readFileSync(MIGRATION, "utf8"));
+});
+
+beforeEach(async () => {
+  db = await freshDatabase();
 });
 
 async function setOwner({ spoilers, pro, notifyReservations }: Owner) {
