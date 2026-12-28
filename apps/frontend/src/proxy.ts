@@ -57,9 +57,9 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Checks the token's signature here instead of asking the Auth server on every page.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   if (pathname === "/") {
     if (user) {
@@ -95,5 +95,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|mascot).*)"],
+  // Files in `public/` skip the proxy, or signed-out visitors get the login page instead.
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico|mascot|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|json|txt|xml)$).*)",
+  ],
 };

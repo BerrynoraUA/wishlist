@@ -7,6 +7,7 @@ import { Suspense, useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { getCurrentUser } from "@/api/user";
 import { posthogPersonPropsFromSupabaseUser } from "@/lib/posthog-person-from-supabase";
+import { redactAnalyticsUrls } from "@/lib/analytics-urls";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 
 function PostHogIdentity() {
@@ -18,7 +19,8 @@ function PostHogIdentity() {
     const syncUser = (user: SupabaseUser | null) => {
       if (user) {
         phog.identify(user.id, posthogPersonPropsFromSupabaseUser(user));
-      } else {
+      } else if (phog.get_property("$user_state") === "identified") {
+        // Only on sign-out: resetting an anonymous visitor makes every page load a new person.
         phog.reset();
       }
     };
@@ -52,6 +54,8 @@ if (typeof window !== "undefined" && process.env.NEXT_PUBLIC_POSTHOG_KEY) {
     person_profiles: "always",
     capture_pageview: false, // manually capture below
     capture_pageleave: true,
+    before_send: (event) =>
+      event && { ...event, properties: redactAnalyticsUrls(event.properties) },
   });
 }
 
