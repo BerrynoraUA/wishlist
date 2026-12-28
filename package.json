@@ -52,6 +52,7 @@
   "devDependencies": {
     "@supabase/supabase-js": "^2.117.2",
     "@types/pngjs": "^6.0.5",
+    "@typescript/native": "npm:typescript@7.0.2",
     "node-gyp": "^12.4.0",
     "oxfmt": "^0.45.0",
     "oxlint": "^1.60.0",
