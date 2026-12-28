@@ -23,13 +23,13 @@ function createDeviceId() {
 
 async function getCurrentUser() {
   const {
-    data: { user },
+    data: { session },
     error,
-  } = await supabase.auth.getUser();
+  } = await supabase.auth.getSession();
 
   if (error) throw error;
 
-  return user;
+  return session?.user ?? null;
 }
 
 async function getNotificationDeviceId() {

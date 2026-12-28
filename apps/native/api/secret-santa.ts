@@ -21,12 +21,12 @@ const MAX_SECRET_SANTA_IMAGE_BYTES = 5 * 1024 * 1024;
 
 async function getCurrentUser() {
   const {
-    data: { user },
+    data: { session },
     error,
-  } = await supabase.auth.getUser();
+  } = await supabase.auth.getSession();
 
   if (error) throw error;
-  return user;
+  return session?.user ?? null;
 }
 
 function getImageExtension(fileName: string | null | undefined, mimeType: string) {

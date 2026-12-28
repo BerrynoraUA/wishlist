@@ -156,6 +156,8 @@ export function useNotificationResponseObserver() {
 
   React.useEffect(() => {
     function handleNotification(notification: Notifications.Notification) {
+      // Otherwise the next account to sign in is sent to this notification too.
+      Notifications.clearLastNotificationResponse();
       const data = notification.request.content.data;
       const notificationId = getNotificationIdFromData(data);
       const url = getPushUrlFromData(data);

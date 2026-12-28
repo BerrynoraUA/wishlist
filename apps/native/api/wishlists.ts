@@ -149,13 +149,16 @@ export async function getFriendsWishlistsPurchasedByMe(
 }
 
 export async function getFriendsUpcomingWishlists(): Promise<FriendUpcomingWishlist[]> {
-  const { data: userData, error: userError } = await supabase.auth.getUser();
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabase.auth.getSession();
 
-  if (userError) throw userError;
-  if (!userData.user) throw new Error("Not authenticated");
+  if (sessionError) throw sessionError;
+  if (!session) throw new Error("Not authenticated");
 
   const { data, error } = await supabase.rpc("get_friends_upcoming_wishlists", {
-    p_user_id: userData.user.id,
+    p_user_id: session.user.id,
   });
 
   if (error) throw error;

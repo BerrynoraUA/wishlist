@@ -1,6 +1,7 @@
 import { Alert } from "react-native";
 import { useGT } from "gt-react-native";
 import { countQueuedWrites } from "@/lib/offline-mutations";
+import { saveQueryCache } from "@/lib/query-persister";
 import { failedWrites } from "@/lib/write-queue";
 import type { SupabaseSession, SupabaseUser } from "@wishlist/backend/supabase";
 import { deactivateCurrentPushToken } from "@/api/notifications";
@@ -90,6 +91,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (previousUserId && previousUserId !== nextUserId) {
         queryClient.clear();
+        // Take the previous account's data off the disk now, not at the next throttled save.
+        void saveQueryCache(queryClient);
       }
 
       activeUserIdRef.current = nextUserId;

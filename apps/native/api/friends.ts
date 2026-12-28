@@ -74,13 +74,13 @@ export async function getIncomingFriendRequests({
   take = 10,
 }: PaginationParams = {}): Promise<FriendRequestWithDetails[]> {
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
 
-  if (!user) throw new Error("Not authenticated");
+  if (!session) throw new Error("Not authenticated");
 
   const { data, error } = await supabase.rpc("get_incoming_friend_requests_with_details", {
-    p_user_id: user.id,
+    p_user_id: session.user.id,
     p_skip: skip,
     p_take: take,
   });
@@ -95,13 +95,13 @@ export async function getOutgoingFriendRequests({
   take = 10,
 }: PaginationParams = {}): Promise<FriendRequestWithDetails[]> {
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
 
-  if (!user) throw new Error("Not authenticated");
+  if (!session) throw new Error("Not authenticated");
 
   const { data, error } = await supabase.rpc("get_outgoing_friend_requests_with_details", {
-    p_user_id: user.id,
+    p_user_id: session.user.id,
     p_skip: skip,
     p_take: take,
   });

@@ -1,8 +1,9 @@
 import { persistQueryClientSave } from "@tanstack/react-query-persist-client";
 import type { QueryClient } from "@tanstack/react-query";
 import { shouldPersistMutation } from "./offline-mutations";
-import type { Persister } from "@tanstack/react-query-persist-client";
+import type { PersistedClient, Persister } from "@tanstack/react-query-persist-client";
 import { defaultShouldDehydrateQuery, type Query } from "@tanstack/react-query";
+import { AppState } from "react-native";
 import { createMMKV } from "react-native-mmkv";
 import { deserializeQueryCache, serializeQueryCache } from "@/lib/query-cache-serialization";
 
@@ -19,17 +20,49 @@ const queryCacheStorage = createMMKV({ id: "wishlist.query-cache" });
 
 const CACHE_KEY = "REACT_QUERY_OFFLINE_CACHE";
 
-// MMKV is synchronous. In particular, a save must finish before reporting an offline
-// write as saved; a throttled async persister can resolve before the queued disk write.
+const SAVE_INTERVAL_MS = 1000;
+
+let unsaved: PersistedClient | undefined;
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let savedWithWrites = false;
+
+function takeUnsaved() {
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  const client = unsaved;
+  unsaved = undefined;
+  return client;
+}
+
+function flushQueryCache() {
+  const client = takeUnsaved();
+  if (!client) return;
+  queryCacheStorage.set(CACHE_KEY, serializeQueryCache(client));
+  savedWithWrites = client.clientState.mutations.length > 0;
+}
+
+// Timers stop once the app is suspended.
+AppState.addEventListener("change", (state) => {
+  if (state !== "active") flushQueryCache();
+});
+
+// TanStack saves on every cache event, and each save serializes the whole cache, so fetched
+// data is saved at most once a second. Queued offline writes, and their removal once sent,
+// are saved at once: losing one loses the user's change.
 export const queryCachePersister: Persister = {
   persistClient: (client) => {
-    queryCacheStorage.set(CACHE_KEY, serializeQueryCache(client));
+    unsaved = client;
+    const hasWrites = client.clientState.mutations.length > 0;
+    if (hasWrites || savedWithWrites || AppState.currentState !== "active") flushQueryCache();
+    else saveTimer ??= setTimeout(flushQueryCache, SAVE_INTERVAL_MS);
   },
   restoreClient: () => {
     const raw = queryCacheStorage.getString(CACHE_KEY);
     return raw ? deserializeQueryCache(raw) : undefined;
   },
   removeClient: () => {
+    takeUnsaved();
+    savedWithWrites = false;
     queryCacheStorage.remove(CACHE_KEY);
   },
 };
@@ -47,8 +80,8 @@ export function shouldPersistQuery(query: Query) {
 }
 
 /** Explicitly finish the local save before an offline form reports success. */
-export function saveQueryCache(client: QueryClient) {
-  return persistQueryClientSave({
+export async function saveQueryCache(client: QueryClient) {
+  await persistQueryClientSave({
     queryClient: client,
     persister: queryCachePersister,
     buster: QUERY_CACHE_BUSTER,
@@ -57,4 +90,5 @@ export function saveQueryCache(client: QueryClient) {
       shouldDehydrateMutation: shouldPersistMutation,
     },
   });
+  flushQueryCache();
 }
