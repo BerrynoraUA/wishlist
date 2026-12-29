@@ -18,12 +18,12 @@ const WEB_APP_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://wishlane.net").
 
 async function getCurrentUser() {
   const {
-    data: { user },
+    data: { session },
     error,
-  } = await supabase.auth.getUser();
+  } = await supabase.auth.getSession();
 
   if (error) throw error;
-  return user;
+  return session?.user ?? null;
 }
 
 export async function getProfile(): Promise<UserProfile> {
@@ -49,11 +49,13 @@ export async function updateProfile(payload: UpdateProfilePayload): Promise<User
 export async function checkNicknameAvailable(nickname: string): Promise<boolean> {
   const user = await getCurrentUser();
 
+  if (!user) throw new Error("Not authenticated");
+
   const { data, error } = await supabase
     .from("profiles")
     .select("id")
     .eq("nickname", nickname)
-    .neq("id", user?.id ?? "")
+    .neq("id", user.id)
     .maybeSingle();
 
   if (error) throw error;

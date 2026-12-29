@@ -23,13 +23,13 @@ function createDeviceId() {
 
 async function getCurrentUser() {
   const {
-    data: { user },
+    data: { session },
     error,
-  } = await supabase.auth.getUser();
+  } = await supabase.auth.getSession();
 
   if (error) throw error;
 
-  return user;
+  return session?.user ?? null;
 }
 
 async function getNotificationDeviceId() {
@@ -79,7 +79,7 @@ export async function registerPushToken(input: RegisterPushTokenInput): Promise<
 
 export async function deactivatePushToken(expoPushToken: string): Promise<void> {
   const user = await getCurrentUser();
-  if (!user) return;
+  if (!user) throw new Error("Not authenticated");
 
   const { error } = await supabase
     .from("notification_push_tokens")

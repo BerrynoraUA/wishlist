@@ -169,6 +169,9 @@ export function useNotificationResponseObserver() {
       if (url) {
         router.push(url as never);
       }
+
+      // Otherwise the next account to sign in is sent to this notification too.
+      Notifications.clearLastNotificationResponse();
     }
 
     const lastResponse = Notifications.getLastNotificationResponse();
