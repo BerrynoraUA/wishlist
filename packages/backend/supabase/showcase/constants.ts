@@ -35,20 +35,13 @@ export const SHOWCASE_PAGES = [
 
 export type ShowcasePage = (typeof SHOWCASE_PAGES)[number];
 
-/**
- * Declaration order is the store gallery order, and the capture filenames are numbered
- * from it — App Store Connect and Play Console both take screenshots in file order, so
- * this array is the single place that decides what a browsing user sees first. The
- * opening three carry the pitch: what it is (a wishlist you fill from any shop link),
- * where it works (from any app, via the share sheet), and what it does for the people
- * you buy for. Reorder here and the numbering follows.
- */
+/** The first three scenes introduce the lists, saving from a shop, and gifting. */
 export const SHOWCASE_SCENES = [
-  "item-link",
-  "share",
-  "discover",
   "wishlists",
+  "item-link",
+  "discover",
   "wishlist",
+  "share",
   "secret-santa-event",
 ] as const satisfies readonly (ShowcasePage | "share")[];
 
@@ -87,12 +80,14 @@ export function isShowcasePage(value: unknown): value is ShowcasePage {
  * runner restarts, so asking again for the page already on screen still gets a fresh
  * readiness report and a late response for an older request can be ignored.
  */
-export type ShowcaseRequest = { scene: ShowcasePage; id: number };
+export type ShowcaseRequest = { scene: ShowcasePage; id: number; locale?: string };
 
 export function parseShowcaseRequest(value: unknown): ShowcaseRequest | null {
   if (typeof value !== "object" || value === null) return null;
-  const { scene, id } = value as { scene?: unknown; id?: unknown };
-  return isShowcasePage(scene) && typeof id === "number" ? { scene, id } : null;
+  const { scene, id, locale } = value as { scene?: unknown; id?: unknown; locale?: unknown };
+  if (!isShowcasePage(scene) || typeof id !== "number") return null;
+  if (locale === undefined) return { scene, id };
+  return typeof locale === "string" ? { scene, id, locale } : null;
 }
 
 /**
@@ -100,7 +95,8 @@ export function parseShowcaseRequest(value: unknown): ShowcaseRequest | null {
  * always reaches the control channel at 127.0.0.1 regardless of platform.
  */
 export const SHOWCASE_CONTROL_PORT = 8299;
-export const SHOWCASE_CONTROL_ORIGIN = `http://127.0.0.1:${SHOWCASE_CONTROL_PORT}`;
+export const SHOWCASE_CONTROL_ORIGIN =
+  process.env.EXPO_PUBLIC_SHOWCASE_ORIGIN || `http://127.0.0.1:${SHOWCASE_CONTROL_PORT}`;
 
 /**
  * The control server also serves `scripts/showcase/assets/`, so fixture rows can carry

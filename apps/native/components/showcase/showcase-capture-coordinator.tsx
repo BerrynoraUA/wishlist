@@ -18,6 +18,7 @@ import {
 } from "@wishlist/backend/supabase/showcase/constants";
 import { useIsFetching } from "@tanstack/react-query";
 import { usePathname, useRouter } from "expo-router";
+import { useLocale, useSetLocale } from "gt-react-native";
 import * as React from "react";
 import { Keyboard, View } from "react-native";
 
@@ -40,6 +41,8 @@ export function ShowcaseCaptureCoordinator() {
 
 function ActiveShowcaseCaptureCoordinator() {
   const router = useRouter();
+  const locale = useLocale();
+  const setLocale = useSetLocale();
   const pathname = usePathname();
   const { session, signOut } = useAuth();
   const appReady = useAppReady();
@@ -64,6 +67,13 @@ function ActiveShowcaseCaptureCoordinator() {
       clearInterval(interval);
     };
   }, []);
+
+  const requestedLocale = request?.locale;
+  const localeMatches = requestedLocale === undefined || requestedLocale === locale;
+
+  React.useEffect(() => {
+    if (requestedLocale && !localeMatches) setLocale(requestedLocale);
+  }, [requestedLocale, localeMatches, setLocale]);
 
   const requestedScene = request?.scene ?? null;
   const onRequestedRoute = requestedScene
@@ -94,7 +104,8 @@ function ActiveShowcaseCaptureCoordinator() {
     requestShowcaseOverlay(onRequestedRoute ? overlay : null);
   }, [onRequestedRoute, overlay]);
 
-  const settled = sessionMatches && appReady && onRequestedRoute && fetchingCount === 0;
+  const settled =
+    localeMatches && sessionMatches && appReady && onRequestedRoute && fetchingCount === 0;
 
   React.useEffect(() => {
     if (!request || !settled) {

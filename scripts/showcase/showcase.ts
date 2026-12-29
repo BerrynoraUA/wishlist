@@ -20,6 +20,7 @@ import {
 } from "../../packages/backend/supabase/showcase/constants.ts";
 import { startShowcaseControlServer } from "./showcase-control-server.ts";
 import { renderFeatureGraphic, validateFeatureGraphic } from "./showcase-feature-graphic.ts";
+import { isShowcaseLocale, SHOWCASE_COPY, type ShowcaseLocale } from "./showcase-copy.ts";
 import { renderFramedScreenshot } from "./showcase-frames.ts";
 import {
   normalizeStorePng,
@@ -102,6 +103,7 @@ interface CliOptions {
   readonly deviceIds: ReadonlySet<string>;
   readonly scenes: ReadonlySet<ShowcaseScene>;
   readonly appearances: ReadonlySet<ShowcaseAppearance>;
+  readonly locales: ReadonlySet<ShowcaseLocale>;
   readonly skipBuild: boolean;
   readonly skipMetro: boolean;
   readonly skipFrames: boolean;
@@ -116,6 +118,8 @@ export interface ShowcaseCapture {
   readonly device: ShowcaseDevice;
   readonly scenes: readonly ShowcaseScene[];
   readonly appearance: ShowcaseAppearance;
+  readonly locale: ShowcaseLocale;
+  readonly gallery: readonly ShowcaseScene[];
 }
 
 interface IosCaptureCleanup {
@@ -132,9 +136,14 @@ interface AndroidCaptureCleanup {
 
 export function showcaseCaptureDirectory(
   outputDirectory: string,
-  capture: Pick<ShowcaseCapture, "device" | "appearance">,
+  capture: Pick<ShowcaseCapture, "device" | "appearance" | "locale">,
 ): string {
-  return NodePath.join(outputDirectory, capture.device.storeAsset.directory, capture.appearance);
+  return NodePath.join(
+    outputDirectory,
+    capture.device.storeAsset.directory,
+    capture.locale === "en" ? "" : capture.locale,
+    capture.appearance,
+  );
 }
 
 function argumentValue(args: readonly string[], index: number, flag: string): string {
@@ -148,6 +157,7 @@ export function parseShowcaseCliArgs(args: readonly string[]): CliOptions {
   const deviceIds = new Set<string>();
   const scenes = new Set<ShowcaseScene>();
   const appearances = new Set<ShowcaseAppearance>();
+  const locales = new Set<ShowcaseLocale>();
   let skipBuild = false;
   let skipMetro = false;
   let skipFrames = false;
@@ -179,6 +189,15 @@ export function parseShowcaseCliArgs(args: readonly string[]): CliOptions {
         throw new Error(`Unsupported scene '${value}'. Use ${SHOWCASE_SCENES.join(", ")}.`);
       }
       scenes.add(value as ShowcaseScene);
+      index += 1;
+    } else if (argument === "--locale") {
+      const value = argumentValue(args, index, argument);
+      if (!isShowcaseLocale(value)) {
+        throw new Error(
+          `Unsupported screenshot locale '${value}'. Use ${Object.keys(SHOWCASE_COPY).join(", ")}.`,
+        );
+      }
+      locales.add(value);
       index += 1;
     } else if (argument === "--appearance") {
       const value = argumentValue(args, index, argument);
@@ -216,6 +235,7 @@ export function parseShowcaseCliArgs(args: readonly string[]): CliOptions {
     deviceIds,
     scenes,
     appearances,
+    locales,
     skipBuild,
     skipMetro,
     skipFrames,
@@ -228,7 +248,7 @@ export function parseShowcaseCliArgs(args: readonly string[]): CliOptions {
 
 export function planShowcaseCaptures(
   config: ShowcaseConfig,
-  options: Pick<CliOptions, "platforms" | "deviceIds" | "scenes" | "appearances">,
+  options: Pick<CliOptions, "platforms" | "deviceIds" | "scenes" | "appearances" | "locales">,
 ): readonly ShowcaseCapture[] {
   const knownDeviceIds = new Set(config.devices.map((device) => device.id));
   for (const id of options.deviceIds) {
@@ -245,14 +265,16 @@ export function planShowcaseCaptures(
     .flatMap((device) => {
       const appearances =
         options.appearances.size === 0 ? [device.appearance] : [...options.appearances];
-      return appearances.map((appearance) => ({
-        device,
-        appearance,
-        scenes:
+      const locales = options.locales.size ? [...options.locales] : ["en" as const];
+      return locales.flatMap((locale) => {
+        // The Android browser share sheet is captured in English system UI.
+        const gallery = locale === "en" ? device.scenes : device.scenes.filter(isShowcaseAppScene);
+        const scenes =
           options.scenes.size === 0
-            ? device.scenes
-            : device.scenes.filter((scene) => options.scenes.has(scene)),
-      }));
+            ? gallery
+            : gallery.filter((scene) => options.scenes.has(scene));
+        return appearances.map((appearance) => ({ device, appearance, locale, gallery, scenes }));
+      });
     })
     .filter((capture) => capture.scenes.length > 0);
 
@@ -272,6 +294,7 @@ Options:
   --platform ios|android|all  Capture one platform (repeatable)
   --device <id>              Capture one configured device (repeatable)
   --scene <name>             Capture one scene (repeatable)
+  --locale <language>        App and headline locale (repeatable, default en)
   --appearance light|dark|both
                              Override the configured appearance
   --skip-build               Reuse the existing simulator app / debug APK
@@ -560,7 +583,7 @@ async function validateCaptureSet(
   const directory = showcaseCaptureDirectory(outputDirectory, capture);
   const files = (await NodeFSP.readdir(directory)).filter((file) => file.endsWith(".png")).sort();
   const missingFiles = capture.scenes
-    .map((scene) => `${showcaseSceneFileStem(scene, capture.device.scenes)}.png`)
+    .map((scene) => `${showcaseSceneFileStem(scene, capture.gallery)}.png`)
     .filter((file) => !files.includes(file));
   if (missingFiles.length > 0) {
     throw new Error(`${capture.device.id} is missing ${missingFiles.join(", ")} in ${directory}.`);
@@ -592,20 +615,32 @@ async function renderCaptureFrames(
   for (const scene of capture.scenes) {
     const framed = await renderFramedScreenshot({
       screenshot: await NodeFSP.readFile(
-        NodePath.join(source, `${showcaseSceneFileStem(scene, capture.device.scenes)}.png`),
+        NodePath.join(source, `${showcaseSceneFileStem(scene, capture.gallery)}.png`),
       ),
       spec: capture.device.storeAsset,
       appearance: capture.appearance,
       scene,
+      locale: capture.locale,
       cutout,
       frames: config.frames,
     });
     const destination = NodePath.join(
       destinationDirectory,
-      `${showcaseSceneFileStem(scene, capture.device.scenes)}.png`,
+      `${showcaseSceneFileStem(scene, capture.gallery)}.png`,
     );
-    await NodeFSP.writeFile(destination, framed);
     validateStoreAsset(capture.device.storeAsset, framed, `framed ${capture.device.id}/${scene}`);
+    await NodeFSP.writeFile(destination, framed);
+  }
+  if (capture.scenes.length === capture.gallery.length) {
+    const expected = new Set(
+      capture.gallery.map((scene) => `${showcaseSceneFileStem(scene, capture.gallery)}.png`),
+    );
+    for (const file of await NodeFSP.readdir(destinationDirectory)) {
+      const scene = /^\d{2}-(.+)\.png$/u.exec(file)?.[1];
+      if (!expected.has(file) && SHOWCASE_SCENES.some((known) => known === scene)) {
+        await NodeFSP.unlink(NodePath.join(destinationDirectory, file));
+      }
+    }
   }
   NodeProcess.stdout.write(
     `Framed ${capture.scenes.length} marketing images in ${NodePath.relative(REPO_ROOT, destinationDirectory)}/\n`,
@@ -786,7 +821,7 @@ async function captureIos(
       await runCommand("xcrun", ["simctl", "terminate", simulator.udid, IOS_APP_ID]);
       control.beginDevice();
     }
-    control.requestScene(scene);
+    control.requestScene(scene, capture.locale);
     if (previous === null || relaunch) await launchApp();
     await control.waitForScene(
       scene,
@@ -795,7 +830,7 @@ async function captureIos(
     await delay(config.settleDelayMs);
     const destination = NodePath.join(
       showcaseCaptureDirectory(outputDirectory, capture),
-      `${showcaseSceneFileStem(scene, capture.device.scenes)}.png`,
+      `${showcaseSceneFileStem(scene, capture.gallery)}.png`,
     );
     await runCommand("xcrun", [
       "simctl",
@@ -993,7 +1028,7 @@ async function captureAndroidShare(
   await delay(config.settleDelayMs);
   const destination = NodePath.join(
     showcaseCaptureDirectory(outputDirectory, capture),
-    `${showcaseSceneFileStem("share", capture.device.scenes)}.png`,
+    `${showcaseSceneFileStem("share", capture.gallery)}.png`,
   );
   await NodeFSP.writeFile(destination, await androidScreencap(serial));
   await finalizeCapture(destination, capture.device);
@@ -1223,7 +1258,7 @@ async function captureAndroidAppScenes(
   await assertMetroListening(config.metroPort);
 
   const firstScene = scenes[0]!;
-  control.requestScene(firstScene);
+  control.requestScene(firstScene, capture.locale);
   const metroUrl = encodeURIComponent(`http://127.0.0.1:${config.metroPort}`);
   await runAdb(serial, [
     "shell",
@@ -1242,12 +1277,12 @@ async function captureAndroidAppScenes(
   ]);
 
   for (const [sceneIndex, scene] of scenes.entries()) {
-    if (sceneIndex > 0) control.requestScene(scene);
+    if (sceneIndex > 0) control.requestScene(scene, capture.locale);
     await control.waitForScene(scene, sceneIndex === 0 ? FIRST_SCENE_TIMEOUT_MS : 120_000);
     await delay(config.settleDelayMs);
     const destination = NodePath.join(
       showcaseCaptureDirectory(outputDirectory, capture),
-      `${showcaseSceneFileStem(scene, capture.device.scenes)}.png`,
+      `${showcaseSceneFileStem(scene, capture.gallery)}.png`,
     );
     await NodeFSP.writeFile(destination, await androidScreencap(serial));
     await finalizeCapture(destination, capture.device);
@@ -1293,7 +1328,7 @@ async function main(): Promise<void> {
       await validateCaptureSet(
         capture,
         outputDirectory,
-        capture.scenes.length === capture.device.scenes.length,
+        capture.scenes.length === capture.gallery.length,
       );
     }
     return;
@@ -1380,7 +1415,7 @@ async function main(): Promise<void> {
       await validateCaptureSet(
         capture,
         outputDirectory,
-        capture.scenes.length === capture.device.scenes.length,
+        capture.scenes.length === capture.gallery.length,
       );
       if (!options.skipFrames) {
         await renderCaptureFrames(capture, outputDirectory, showcaseConfig);

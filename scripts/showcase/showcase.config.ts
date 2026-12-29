@@ -73,22 +73,6 @@ export interface ShowcaseAndroidDevice {
 export type ShowcaseDevice = ShowcaseIosDevice | ShowcaseAndroidDevice;
 
 /**
- * A frame is the headline and the phone, nothing else. Store galleries are browsed at
- * thumbnail size, where a 30 px annotation on a 1080 px canvas shrinks to about 5 px: only
- * the headline survives, so each scene says its one thing there and lets the real screen
- * be the proof.
- */
-export interface ShowcaseSceneFrame {
-  /**
-   * Broken by hand: the highlighter marks the last line, so where the break falls decides
-   * what gets emphasised. Headlines name the outcome the reader gets, not the feature that
-   * produces it — a listing is read in about a second, and "save any gift from any shop"
-   * lands in that second where "link metadata scraping" does not.
-   */
-  readonly headline: readonly string[];
-}
-
-/**
  * Google Play's listing banner. Required for every Play listing and, unlike the
  * screenshots, not something a device can be photographed for — it is drawn from the
  * same tokens as the framed captions. See apps/native/store/RELEASE-CHECKLIST.md §5.
@@ -107,11 +91,10 @@ export interface ShowcaseFeatureGraphicSpec {
 export interface ShowcaseFrameConfig {
   /** Framed output directory relative to the repository root. */
   readonly outputDirectory: string;
-  readonly scenes: Readonly<Record<ShowcaseScene, ShowcaseSceneFrame>>;
   readonly featureGraphic: ShowcaseFeatureGraphicSpec;
   readonly background: Readonly<Record<ShowcaseAppearance, readonly [string, string]>>;
   readonly captionColor: Readonly<Record<ShowcaseAppearance, string>>;
-  /** Highlighter swash drawn under the headline's last line. */
+  /** Accent for the Play feature graphic and App Store header. */
   readonly accentColor: Readonly<Record<ShowcaseAppearance, string>>;
   /** Heavy display face for the headline. */
   readonly headlineFontFamily: string;
@@ -299,16 +282,6 @@ const config: ShowcaseConfig = {
   ],
   frames: {
     outputDirectory: "apps/native/artifacts/framed",
-    // The opening three carry the pitch: what Wishlane is, that it works from any app,
-    // and what it does for the people you buy for. See SHOWCASE_SCENES for the order.
-    scenes: {
-      "item-link": { headline: ["Save any gift", "from any shop"] },
-      share: { headline: ["Share to Wishlane", "from any app"] },
-      discover: { headline: ["Gifts they want.", "No duplicates."] },
-      wishlists: { headline: ["A wishlist for", "every occasion"] },
-      wishlist: { headline: ["You choose", "who sees it"] },
-      "secret-santa-event": { headline: ["Secret Santa,", "sorted."] },
-    },
     // Wordmark and tagline track apps/native/store/listings/en.json.
     featureGraphic: {
       path: "google-play/feature-graphic.png",

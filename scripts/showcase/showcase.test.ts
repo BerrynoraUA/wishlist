@@ -32,17 +32,13 @@ import {
   renderShowcaseAvatar,
   startShowcaseControlServer,
 } from "./showcase-control-server.ts";
+import { SHOWCASE_COPY } from "./showcase-copy.ts";
 import {
   buildFeatureGraphicSvg,
   renderFeatureGraphic,
   validateFeatureGraphic,
 } from "./showcase-feature-graphic.ts";
-import {
-  buildDeviceOverlaySvg,
-  buildFrameBackgroundSvg,
-  computeFrameLayout,
-  fitFontSize,
-} from "./showcase-frames.ts";
+import { buildDeviceOverlaySvg, computeFrameLayout, fitFontSize } from "./showcase-frames.ts";
 import {
   normalizeStorePng,
   pngFromScreencap,
@@ -124,6 +120,7 @@ describe("planShowcaseCaptures", () => {
     deviceIds: new Set<string>(),
     scenes: new Set<never>(),
     appearances: new Set<never>(),
+    locales: new Set<never>(),
   };
 
   const defaultDevices = showcaseConfig.devices.filter((device) => !device.optIn);
@@ -159,6 +156,23 @@ describe("planShowcaseCaptures", () => {
     ).toEqual(["iphone-duo"]);
   });
 
+  it("keeps localized Android galleries separate and omits the English share sheet", () => {
+    const captures = planShowcaseCaptures(
+      showcaseConfig,
+      parseShowcaseCliArgs(["--device", "pixel", "--locale", "en", "--locale", "fr"]),
+    );
+    const [english, french] = captures;
+    expect(english?.scenes).toContain("share");
+    expect(french?.scenes).not.toContain("share");
+    expect(french && showcaseCaptureDirectory("out", french).split(/[\\/]/u)).toEqual([
+      "out",
+      "google-play",
+      "phone",
+      "fr",
+      "light",
+    ]);
+  });
+
   it("fails loudly on an unknown device", () => {
     expect(() =>
       planShowcaseCaptures(showcaseConfig, { ...noFilters, deviceIds: new Set(["iphone-4"]) }),
@@ -190,6 +204,7 @@ describe("showcaseCaptureDirectory", () => {
     const directory = showcaseCaptureDirectory("out", {
       device: showcaseConfig.devices[0]!,
       appearance: "dark",
+      locale: "en",
     });
     expect(directory.split(/[\\/]/u)).toEqual(["out", "apple", "iphone-6.9", "dark"]);
   });
@@ -209,6 +224,14 @@ describe("store asset validation", () => {
     const png = normalizeStorePng(rgbaPng(APPLE_SPEC.width, APPLE_SPEC.height));
     expect(readPngMetadata(png).hasAlpha).toBe(false);
     expect(validateStoreAsset(APPLE_SPEC, png).colorType).toBe(2);
+  });
+
+  it("rejects a truncated PNG even when its dimensions and color mode match", () => {
+    const spec = { ...APPLE_SPEC, width: 40, height: 80 };
+    const png = normalizeStorePng(rgbaPng(spec.width, spec.height));
+    expect(() => validateStoreAsset(spec, png.subarray(0, png.length - 20))).toThrow(
+      /damaged PNG/u,
+    );
   });
 
   it("rejects the wrong dimensions", () => {
@@ -286,28 +309,15 @@ describe("frame layout", () => {
       "iphone-duo": undefined,
     });
   });
-
-  it("highlights the headline's last line, which is where the hand break puts the payoff", () => {
-    const svg = buildFrameBackgroundSvg(
-      computeFrameLayout(PLAY_SPEC, 2),
-      ["Never lose a", "gift idea again"],
-      "light",
-      showcaseConfig.frames,
-    );
-    const swashY = Number(/<g transform="rotate\([^ ]+ [^ ]+ ([\d.]+)\)/u.exec(svg)?.[1]);
-    const baselines = [...svg.matchAll(/<text [^>]*y="([\d.]+)"/gu)].map((match) =>
-      Number(match[1]),
-    );
-    expect(baselines).toHaveLength(2);
-    expect(swashY).toBeGreaterThan(baselines[0]!);
-  });
 });
 
 describe("scene copy", () => {
-  it("gives every scene a two-line headline of its own", () => {
-    const headlines = SHOWCASE_SCENES.map((scene) => showcaseConfig.frames.scenes[scene].headline);
-    for (const headline of headlines) expect(headline).toHaveLength(2);
-    expect(new Set(headlines.map((headline) => headline.join(" "))).size).toBe(headlines.length);
+  it("gives every scene a distinct two-line headline in each locale", () => {
+    for (const { headlines } of Object.values(SHOWCASE_COPY)) {
+      const copy = SHOWCASE_SCENES.map((scene) => headlines[scene]);
+      for (const headline of copy) expect(headline).toHaveLength(2);
+      expect(new Set(copy.map((headline) => headline.join(" "))).size).toBe(copy.length);
+    }
   });
 });
 
@@ -399,6 +409,27 @@ describe("control channel", () => {
 
       await report("launch-b");
       await expect(control.waitForScene("discover", 1_000)).resolves.toBeUndefined();
+    } finally {
+      await control.close();
+    }
+  });
+
+  it("waits for the locale requested for the capture", async () => {
+    const control = await startShowcaseControlServer(PORT + 3);
+    const origin = `http://127.0.0.1:${PORT + 3}`;
+    try {
+      control.requestScene("wishlists", "fr");
+      const request = await (await fetch(`${origin}/scene?client=localization`)).json();
+      const ready = (locale: string) =>
+        fetch(`${origin}/ready`, {
+          method: "POST",
+          body: JSON.stringify({ ...request, client: "localization", locale }),
+        });
+
+      await ready("en");
+      await expect(control.waitForScene("wishlists", 300)).rejects.toThrow(/did not report ready/u);
+      await ready("fr");
+      await expect(control.waitForScene("wishlists", 1_000)).resolves.toBeUndefined();
     } finally {
       await control.close();
     }
@@ -516,7 +547,7 @@ describe("gallery ordering", () => {
   });
 
   it("leads the gallery with the scenes that carry the pitch", () => {
-    expect(SHOWCASE_SCENES.slice(0, 3)).toStrictEqual(["item-link", "share", "discover"]);
+    expect(SHOWCASE_SCENES.slice(0, 3)).toStrictEqual(["wishlists", "item-link", "discover"]);
   });
 
   it("numbers a gallery that skips a scene without leaving a gap", () => {
