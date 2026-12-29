@@ -42,7 +42,7 @@ import {
   buildDeviceOverlaySvg,
   computeFrameLayout,
   fitFontSize,
-  renderFramedScreenshot,
+  renderDiagonalHeroPair,
 } from "./showcase-frames.ts";
 import {
   normalizeStorePng,
@@ -267,33 +267,25 @@ describe("store asset validation", () => {
 
 describe("frame layout", () => {
   it("continues the same capture across the opening slide edges", async () => {
-    const linked = new PNG({ width: 120, height: 240 });
-    for (let i = 0; i < linked.data.length; i += 4) {
-      linked.data.set([0, 255, 0, 255], i);
+    const heroScreen = new PNG({ width: 120, height: 240 });
+    for (let i = 0; i < heroScreen.data.length; i += 4) {
+      heroScreen.data.set([0, 255, 0, 255], i);
     }
-    const openingLink = PNG.sync.write(linked);
     const spec = { ...PLAY_SPEC, width: 360, height: 640 };
-    const options = {
-      openingLink,
+    const pair = await renderDiagonalHeroPair({
+      screenshot: PNG.sync.write(heroScreen),
       spec,
       appearance: "light",
+      locale: "en",
       cutout: "punch-hole",
       frames: showcaseConfig.frames,
-    } as const;
-    const left = PNG.sync.read(
-      await renderFramedScreenshot({
-        ...options,
-        scene: "wishlists",
-        screenshot: rgbaPng(120, 240),
-      }),
-    );
-    const right = PNG.sync.read(
-      await renderFramedScreenshot({
-        ...options,
-        scene: "item-link",
-        screenshot: openingLink,
-      }),
-    );
+    });
+    const left = PNG.sync.read(pair.left);
+    const right = PNG.sync.read(pair.right);
+    expect(left.width).toBe(spec.width);
+    expect(left.height).toBe(spec.height);
+    expect(right.width).toBe(spec.width);
+    expect(right.height).toBe(spec.height);
     let adjacentRows = 0;
     for (let y = 0; y < spec.height; y++) {
       const edge = (y * spec.width + spec.width - 1) * 4;

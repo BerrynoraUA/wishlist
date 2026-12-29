@@ -143,12 +143,11 @@ shows up as pending changes and never rides along in an EAS build archive.
 
 Framed images keep the exact store dimensions. The gallery pairs Wishlane's pink and
 plum with gift-wrap curves, a color field behind the display, and one two-line headline
-per scene. The opening pair uses one diagonal save-from-link phone. Its lower
-left edge enters the wishlists slide, and the rest of the phone appears on the
-save-from-link slide. Each slide keeps its own headline. The remaining phones
-are upright to make denser screens easier to scan. Render `wishlists` and
-`item-link` together to create the pair. Rendering just one of these scenes
-produces a standalone slide.
+per scene. `apps/native/artifacts/framed/` holds the upright five-slide version.
+`apps/native/artifacts/framed-diagonal/` holds the six-slide panoramic diagonal opener:
+slides 1 and 2 are sliced from one continuous canvas where the `wishlists` phone tilts
+across the seam, with floating real gift cards and Wishlane's mascot filling the
+surrounding space, followed by the four remaining upright screens.
 
 Edit the copy and line breaks in [showcase-copy.ts](../scripts/showcase/showcase-copy.ts).
 The gallery currently includes English, French, German and Spanish. The capture request

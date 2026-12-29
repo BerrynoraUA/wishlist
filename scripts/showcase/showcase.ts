@@ -21,7 +21,7 @@ import {
 import { startShowcaseControlServer } from "./showcase-control-server.ts";
 import { renderFeatureGraphic, validateFeatureGraphic } from "./showcase-feature-graphic.ts";
 import { isShowcaseLocale, SHOWCASE_COPY, type ShowcaseLocale } from "./showcase-copy.ts";
-import { renderFramedScreenshot } from "./showcase-frames.ts";
+import { renderDiagonalHeroPair, renderFramedScreenshot } from "./showcase-frames.ts";
 import {
   normalizeStorePng,
   pngFromScreencap,
@@ -614,15 +614,11 @@ async function renderCaptureFrames(
 
   const readScene = (scene: ShowcaseScene) =>
     NodeFSP.readFile(NodePath.join(source, `${showcaseSceneFileStem(scene, capture.gallery)}.png`));
-  const openingLink =
-    capture.scenes.includes("wishlists") && capture.scenes.includes("item-link")
-      ? await readScene("item-link")
-      : undefined;
 
+  const framedByScene = new Map<ShowcaseScene, Buffer>();
   for (const scene of capture.scenes) {
     const framed = await renderFramedScreenshot({
-      screenshot: scene === "item-link" && openingLink ? openingLink : await readScene(scene),
-      openingLink,
+      screenshot: await readScene(scene),
       spec: capture.device.storeAsset,
       appearance: capture.appearance,
       scene,
@@ -636,6 +632,7 @@ async function renderCaptureFrames(
     );
     validateStoreAsset(capture.device.storeAsset, framed, `framed ${capture.device.id}/${scene}`);
     await NodeFSP.writeFile(destination, framed);
+    framedByScene.set(scene, framed);
   }
   if (capture.scenes.length === capture.gallery.length) {
     const expected = new Set(
@@ -651,6 +648,45 @@ async function renderCaptureFrames(
   NodeProcess.stdout.write(
     `Framed ${capture.scenes.length} marketing images in ${NodePath.relative(REPO_ROOT, destinationDirectory)}/\n`,
   );
+
+  if (capture.scenes.includes("wishlists")) {
+    const diagonalDirectory = showcaseCaptureDirectory(
+      NodePath.resolve(REPO_ROOT, `${config.frames.outputDirectory}-diagonal`),
+      capture,
+    );
+    await NodeFSP.mkdir(diagonalDirectory, { recursive: true });
+    const heroPair = await renderDiagonalHeroPair({
+      screenshot: await readScene("wishlists"),
+      spec: capture.device.storeAsset,
+      appearance: capture.appearance,
+      locale: capture.locale,
+      cutout,
+      frames: config.frames,
+    });
+    const diagonalEntries: Array<[string, Buffer]> = [
+      ["01-wishlists-hero-left.png", heroPair.left],
+      ["02-wishlists-hero-right.png", heroPair.right],
+    ];
+    let slot = 3;
+    for (const scene of capture.gallery) {
+      if (scene === "wishlists") continue;
+      const bytes = framedByScene.get(scene);
+      if (!bytes) continue;
+      diagonalEntries.push([`${String(slot).padStart(2, "0")}-${scene}.png`, bytes]);
+      slot++;
+    }
+    for (const [filename, bytes] of diagonalEntries) {
+      validateStoreAsset(
+        capture.device.storeAsset,
+        bytes,
+        `framed-diagonal ${capture.device.id}/${filename}`,
+      );
+      await NodeFSP.writeFile(NodePath.join(diagonalDirectory, filename), bytes);
+    }
+    NodeProcess.stdout.write(
+      `Framed ${diagonalEntries.length} diagonal-opener marketing images in ${NodePath.relative(REPO_ROOT, diagonalDirectory)}/\n`,
+    );
+  }
 }
 
 /**

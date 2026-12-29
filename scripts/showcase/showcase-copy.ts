@@ -2,6 +2,8 @@ import type { ShowcaseScene } from "./showcase.config.ts";
 
 interface GalleryCopy {
   readonly headlines: Readonly<Record<ShowcaseScene, readonly [string, string]>>;
+  readonly heroRight: readonly [string, string];
+  readonly heroReserved: string;
 }
 
 export const SHOWCASE_COPY = {
@@ -14,6 +16,8 @@ export const SHOWCASE_COPY = {
       share: ["Found a gift?", "Share it to Wishlane"],
       "secret-santa-event": ["Secret Santa,", "sorted."],
     },
+    heroRight: ["Every wish,", "ready to share"],
+    heroReserved: "Reserved",
   },
   fr: {
     headlines: {
@@ -24,6 +28,8 @@ export const SHOWCASE_COPY = {
       share: ["Une idée cadeau ?", "Partagez-la sur Wishlane"],
       "secret-santa-event": ["Un Secret Santa", "sans prise de tête"],
     },
+    heroRight: ["Chaque envie,", "prête à partager"],
+    heroReserved: "Réservé",
   },
   de: {
     headlines: {
@@ -34,6 +40,8 @@ export const SHOWCASE_COPY = {
       share: ["Geschenk gefunden?", "Teile es mit Wishlane"],
       "secret-santa-event": ["Wichteln leicht", "gemacht"],
     },
+    heroRight: ["Jeder Wunsch,", "bereit zum Teilen"],
+    heroReserved: "Reserviert",
   },
   es: {
     headlines: {
@@ -44,6 +52,8 @@ export const SHOWCASE_COPY = {
       share: ["¿Una idea de regalo?", "Compártela a Wishlane"],
       "secret-santa-event": ["Amigo invisible", "sin complicaciones"],
     },
+    heroRight: ["Cada deseo,", "listo para compartir"],
+    heroReserved: "Reservado",
   },
 } as const satisfies Readonly<Record<string, GalleryCopy>>;
 

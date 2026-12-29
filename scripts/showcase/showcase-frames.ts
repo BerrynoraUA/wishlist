@@ -73,10 +73,6 @@ const TREATMENTS = {
   }
 >;
 
-const PHONE_ANGLES: Partial<Record<ShowcaseScene, number>> = {
-  "item-link": -7,
-};
-
 const STICKERS = {
   wishlists: null,
   "item-link": "M11 16l5-5a5 5 0 017 7l-4 4m-3-6-5 5a5 5 0 01-7-7l4-4",
@@ -304,8 +300,6 @@ function buildFrameBackgroundSvg(
   appearance: ShowcaseAppearance,
   frames: ShowcaseFrameConfig,
   scene: ShowcaseScene,
-  phoneAngle: number,
-  pairedLink: boolean,
 ): string {
   const treatment = TREATMENTS[scene];
   const dark = appearance === "dark";
@@ -320,20 +314,6 @@ function buildFrameBackgroundSvg(
   const lineHeight = Math.round(size * 1.11);
   const tilt = scene === "item-link" || scene === "wishlist" ? 3 : -3;
   const stageTop = Math.round(layout.deviceY + width * 0.19);
-  const backing = phoneAngle
-    ? `<g transform="rotate(${-phoneAngle * 1.9} ${x} ${layout.deviceY + layout.deviceHeight / 2})">
-      <rect x="${layout.deviceX - 14 * scale}" y="${layout.deviceY + 114 * scale}" width="${layout.deviceWidth + 28 * scale}" height="${layout.deviceHeight - 170 * scale}" rx="${layout.cornerRadius}" fill="${ribbon}" opacity=".57" />
-      <rect x="${layout.deviceX + 6 * scale}" y="${layout.deviceY + 134 * scale}" width="${layout.deviceWidth - 12 * scale}" height="${layout.deviceHeight - 210 * scale}" rx="${layout.cornerRadius}" fill="none" stroke="${emphasis}" stroke-opacity=".38" stroke-width="${2 * scale}" />
-      <path d="M${layout.deviceX + 16 * scale} ${layout.deviceY + layout.deviceHeight - 108 * scale} h${layout.deviceWidth - 32 * scale}" stroke="${emphasis}" stroke-opacity=".52" stroke-width="${2 * scale}" stroke-dasharray="${5 * scale} ${8 * scale}" />
-    </g>`
-    : "";
-  const linkDetails = pairedLink
-    ? `<g transform="translate(${width * 0.82} ${height * 0.68}) scale(${scale}) rotate(-13)" fill="none" stroke="${emphasis}" opacity=".28" stroke-width="2.5">
-      <path d="M-51 -34 H10 L43 0 10 34 H-51 Q-58 34-58 27 V-27 Q-58-34-51-34Z" />
-      <circle cx="23" cy="0" r="5" />
-      <path d="M28 0 C84 3 89-58 46-54" stroke-dasharray="4 7" stroke-linecap="round" />
-    </g>`
-    : "";
   const text = headline
     .map((line, index) => {
       const first = index === 0;
@@ -363,8 +343,6 @@ function buildFrameBackgroundSvg(
     <path d="M1023 60q4 17 20 21-16 4-20 21-4-17-20-21 16-4 20-21z" opacity=".9"/>
     <circle cx="1041" cy="109" r="4" opacity=".75"/>
   </g>
-  ${backing}
-  ${linkDetails}
   ${text}
 </svg>`;
 }
@@ -451,10 +429,9 @@ function roundedMaskSvg(width: number, height: number, radius: number): string {
 async function sceneSticker(
   layout: FrameLayout,
   scene: ShowcaseScene,
-  paired: boolean,
 ): Promise<sharp.OverlayOptions | null> {
   const scale = layout.scale;
-  const right = scene === "item-link" ? paired : scene !== "discover";
+  const right = scene !== "discover";
   const path = STICKERS[scene];
   const size = Math.round(128 * scale);
   const top = Math.round(layout.deviceY + scale * (path ? 190 : -37));
@@ -546,7 +523,6 @@ async function renderPhone(
 }
 
 export async function renderFramedScreenshot(options: {
-  readonly openingLink?: Uint8Array;
   readonly screenshot: Uint8Array;
   readonly spec: ShowcaseStoreAssetSpec;
   readonly appearance: ShowcaseAppearance;
@@ -557,75 +533,38 @@ export async function renderFramedScreenshot(options: {
 }): Promise<Buffer> {
   const headline = SHOWCASE_COPY[options.locale ?? "en"].headlines[options.scene];
   const source = readPngMetadata(options.screenshot);
-  const isOpeningLead = options.scene === "wishlists";
-  const openingLink =
-    isOpeningLead || options.scene === "item-link" ? options.openingLink : undefined;
-  const phoneAngle = PHONE_ANGLES[options.scene] ?? 0;
   const layout = computeFrameLayout(
     options.spec,
     headline.length,
-    openingLink && isOpeningLead ? 0.73 : TREATMENTS[options.scene].width,
+    TREATMENTS[options.scene].width,
     source.height / source.width,
-    phoneAngle,
   );
 
-  const phones = [];
-  if (!openingLink || isOpeningLead) {
-    const phone = await renderPhone(
-      options.screenshot,
-      options.appearance,
-      options.cutout,
-      layout,
-      phoneAngle,
-    );
-    phones.push({
-      ...phone,
-      left: phone.left - (openingLink ? Math.round(layout.width * 0.071) : 0),
-    });
-  }
-  if (openingLink) {
-    const link = readPngMetadata(openingLink);
-    const sharedLayout = computeFrameLayout(options.spec, 2, null, link.height / link.width, 22);
-    const shared = await renderPhone(
-      openingLink,
-      options.appearance,
-      options.cutout,
-      sharedLayout,
-      22,
-    );
-    phones.push({
-      ...shared,
-      left: shared.left + Math.round(layout.width * (isOpeningLead ? 0.79 : -0.21)),
-    });
-  }
+  const phone = await renderPhone(
+    options.screenshot,
+    options.appearance,
+    options.cutout,
+    layout,
+    0,
+  );
 
   const layers: sharp.OverlayOptions[] = [];
-  for (const phone of phones) {
-    const shadow = await shadowFor(phone.image, phone.left, phone.top, layout, {
-      blur: 32 * layout.scale,
-      opacity: 0.28,
-      dy: Math.round(24 * layout.scale),
-      color: options.appearance === "dark" ? "#000000" : "#3B0B22",
-    });
-    const visible = await clip(phone.image, phone.left, phone.top, layout);
-    if (shadow) layers.push(shadow);
-    if (visible) layers.push(visible);
-  }
+  const shadow = await shadowFor(phone.image, phone.left, phone.top, layout, {
+    blur: 32 * layout.scale,
+    opacity: 0.28,
+    dy: Math.round(24 * layout.scale),
+    color: options.appearance === "dark" ? "#000000" : "#3B0B22",
+  });
+  const visible = await clip(phone.image, phone.left, phone.top, layout);
+  if (shadow) layers.push(shadow);
+  if (visible) layers.push(visible);
 
-  const sticker = await sceneSticker(layout, options.scene, Boolean(openingLink));
+  const sticker = await sceneSticker(layout, options.scene);
   if (sticker) layers.push(sticker);
 
   const framed = await sharp(
     Buffer.from(
-      buildFrameBackgroundSvg(
-        layout,
-        headline,
-        options.appearance,
-        options.frames,
-        options.scene,
-        openingLink ? 0 : phoneAngle,
-        Boolean(openingLink && !isOpeningLead),
-      ),
+      buildFrameBackgroundSvg(layout, headline, options.appearance, options.frames, options.scene),
     ),
   )
     .composite(layers)
@@ -634,4 +573,330 @@ export async function renderFramedScreenshot(options: {
     .toBuffer();
 
   return normalizeStorePng(framed);
+}
+
+async function renderGiftCard(options: {
+  readonly imageFile: string;
+  readonly price: string;
+  readonly badge?: string;
+  readonly cardWidth: number;
+  readonly angle: number;
+  readonly scale: number;
+}): Promise<Buffer> {
+  const { cardWidth, angle, scale, price, badge } = options;
+  const pad = Math.round(16 * scale);
+  const photoSize = cardWidth - pad * 2;
+  const footerHeight = Math.round((badge ? 84 : 58) * scale);
+  const cardHeight = pad + photoSize + footerHeight;
+  const radius = Math.round(30 * scale);
+  const photoRadius = Math.round(20 * scale);
+
+  const photoPath = fileURLToPath(
+    new URL(`./assets/content/items/${options.imageFile}`, import.meta.url),
+  );
+  const photo = await sharp(photoPath)
+    .resize(photoSize, photoSize, { fit: "cover" })
+    .composite([
+      {
+        input: Buffer.from(roundedMaskSvg(photoSize, photoSize, photoRadius)),
+        blend: "dest-in",
+      },
+    ])
+    .png()
+    .toBuffer();
+
+  const pillWidth = Math.round(Math.max(96, price.length * 22 + 34) * scale);
+  const pillHeight = Math.round(42 * scale);
+  const pillX = pad;
+  const pillY = pad + photoSize + Math.round(10 * scale);
+  const badgeSvg = badge
+    ? `<rect x="${pillX}" y="${pillY + pillHeight + Math.round(8 * scale)}" width="${Math.round(Math.max(118, badge.length * 14 + 34) * scale)}" height="${Math.round(30 * scale)}" rx="${Math.round(15 * scale)}" fill="#E7F8EE" />
+    <text x="${pillX + Math.round(14 * scale)}" y="${pillY + pillHeight + Math.round(28 * scale)}" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="${Math.round(18 * scale)}" font-weight="700" fill="#157347">${escapeXml(badge)}</text>`
+    : "";
+
+  const cardBg =
+    Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cardWidth}" height="${cardHeight}">
+    <rect x="1" y="1" width="${cardWidth - 2}" height="${cardHeight - 2}" rx="${radius}" fill="#FFFFFF" stroke="#F6C8DE" stroke-width="${Math.max(2, Math.round(2 * scale))}" />
+    <rect x="${pillX}" y="${pillY}" width="${pillWidth}" height="${pillHeight}" rx="${Math.round(pillHeight / 2)}" fill="#AF1E60" />
+    <text x="${pillX + pillWidth / 2}" y="${pillY + Math.round(pillHeight * 0.68)}" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="${Math.round(24 * scale)}" font-weight="800" fill="#FFFFFF">${escapeXml(price)}</text>
+    ${badgeSvg}
+  </svg>`);
+
+  const card = await sharp(cardBg)
+    .composite([{ input: photo, left: pad, top: pad }])
+    .png()
+    .toBuffer();
+
+  return sharp(card).rotate(angle, { background: "#00000000" }).png().toBuffer();
+}
+
+function buildDiagonalHeroBackgroundSvg(
+  width: number,
+  height: number,
+  scale: number,
+  leftHeadline: readonly [string, string],
+  rightHeadline: readonly [string, string],
+  appearance: ShowcaseAppearance,
+  frames: ShowcaseFrameConfig,
+): string {
+  const totalWidth = width * 2;
+  const dark = appearance === "dark";
+  const paper = dark ? "#27121F" : "#AF1E60";
+  const paperDeep = dark ? "#1A0A14" : "#871449";
+  const stage = dark ? "#4A223B" : "#F8B6D6";
+  const ribbon = dark ? "#F99ACB" : "#FFFFFF";
+  const ink = "#FFFFFF";
+  const emphasis = dark ? "#FBA9D1" : "#FFE0EE";
+
+  const leftPad = Math.round(58 * scale);
+  const leftMaxWidth = Math.round(width * 0.88);
+  const leftSize = fitFontSize(leftHeadline, leftMaxWidth, Math.round(width * 0.112));
+  const leftLineHeight = Math.round(leftSize * 1.1);
+  const badgeY = Math.round(height * 0.04);
+  const badgeH = Math.round(54 * scale);
+  const leftStartY = badgeY + badgeH + Math.round(leftSize * 1.18);
+
+  const rightPad = Math.round(56 * scale);
+  const rightMaxWidth = Math.round(width * 0.78);
+  const rightSize = fitFontSize(rightHeadline, rightMaxWidth, Math.round(width * 0.082));
+  const rightLineHeight = Math.round(rightSize * 1.12);
+  const rightX = totalWidth - rightPad;
+  const rightStartY = Math.round(height * 0.095);
+  const stageTop = Math.round(height * 0.34);
+
+  const leftText = leftHeadline
+    .map((line, index) => {
+      const first = index === 0;
+      const family = first ? frames.headlineFontFamily : "Georgia, DejaVu Serif, serif";
+      const y = leftStartY + index * leftLineHeight;
+      const transform = first ? "" : ` transform="rotate(-2.2 ${leftPad + 220 * scale} ${y})"`;
+      return `<text${transform} x="${leftPad}" y="${y}" font-family="${escapeXml(family)}" font-size="${leftSize}" font-weight="${first ? 800 : 700}" font-style="${first ? "normal" : "italic"}" letter-spacing="${-1.5 * scale}" fill="${first ? ink : emphasis}">${escapeXml(line)}</text>`;
+    })
+    .join("\n  ");
+
+  const rightText = rightHeadline
+    .map((line, index) => {
+      const first = index === 0;
+      const family = first ? frames.headlineFontFamily : "Georgia, DejaVu Serif, serif";
+      const y = rightStartY + index * rightLineHeight;
+      const transform = first ? "" : ` transform="rotate(2 ${rightX - 180 * scale} ${y})"`;
+      return `<text${transform} x="${rightX}" y="${y}" text-anchor="end" font-family="${escapeXml(family)}" font-size="${rightSize}" font-weight="${first ? 800 : 700}" font-style="${first ? "normal" : "italic"}" letter-spacing="${-1.2 * scale}" fill="${first ? ink : emphasis}">${escapeXml(line)}</text>`;
+    })
+    .join("\n  ");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${totalWidth}" height="${height}">
+  <defs>
+    <linearGradient id="heroPaper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${paper}" />
+      <stop offset="100%" stop-color="${paperDeep}" />
+    </linearGradient>
+    <linearGradient id="heroStage" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="${stage}" stop-opacity=".95" />
+      <stop offset="100%" stop-color="${paper}" stop-opacity=".42" />
+    </linearGradient>
+  </defs>
+  <rect width="${totalWidth}" height="${height}" fill="url(#heroPaper)" />
+  <path d="M0 ${stageTop + height * 0.12} Q${totalWidth * 0.34} ${stageTop - height * 0.08} ${totalWidth * 0.58} ${stageTop + height * 0.04} T${totalWidth} ${stageTop - height * 0.02} V${height} H0Z" fill="url(#heroStage)" />
+  <g fill="none" stroke="${ribbon}" stroke-linecap="round">
+    <path d="M${-90 * scale} ${height * 0.64} C${width * 0.36} ${height * 0.44}, ${width * 0.72} ${height * 0.84}, ${width * 1.18} ${height * 0.52} S${width * 1.82} ${height * 0.72}, ${totalWidth + 90 * scale} ${height * 0.46}" stroke-width="${54 * scale}" opacity=".34" />
+    <path d="M${-90 * scale} ${height * 0.63} C${width * 0.36} ${height * 0.43}, ${width * 0.72} ${height * 0.83}, ${width * 1.18} ${height * 0.51} S${width * 1.82} ${height * 0.71}, ${totalWidth + 90 * scale} ${height * 0.45}" stroke-width="${3 * scale}" opacity=".68" />
+  </g>
+  <g fill="${emphasis}" opacity=".85">
+    <path transform="translate(${width * 0.88} ${height * 0.07}) scale(${scale * 1.1})" d="M0 -22q4 18 22 22-18 4-22 22-4-18-22-22 18-4 22-22z"/>
+    <path transform="translate(${width * 0.46} ${height * 0.37}) scale(${scale * 0.8})" d="M0 -22q4 18 22 22-18 4-22 22-4-18-22-22 18-4 22-22z"/>
+    <path transform="translate(${width * 1.86} ${height * 0.34}) scale(${scale * 1.0})" d="M0 -22q4 18 22 22-18 4-22 22-4-18-22-22 18-4 22-22z"/>
+    <path transform="translate(${width * 1.12} ${height * 0.06}) scale(${scale * 0.75})" d="M0 -22q4 18 22 22-18 4-22 22-4-18-22-22 18-4 22-22z"/>
+  </g>
+  <g fill="none" stroke="${emphasis}" stroke-width="${4 * scale}" stroke-linecap="round" stroke-dasharray="${8 * scale} ${10 * scale}" opacity=".8">
+    <path d="M${width * 0.38} ${height * 0.43} Q${width * 0.49} ${height * 0.38} ${width * 0.56} ${height * 0.45}" />
+    <path d="M${width * 1.66} ${height * 0.48} Q${width * 1.61} ${height * 0.38} ${width * 1.52} ${height * 0.39}" />
+  </g>
+  <rect x="${leftPad}" y="${badgeY}" width="${Math.round(186 * scale)}" height="${badgeH}" rx="${Math.round(badgeH / 2)}" fill="#FFFFFF" fill-opacity=".18" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="${Math.max(2, Math.round(2 * scale))}" />
+  <text x="${leftPad + Math.round(93 * scale)}" y="${badgeY + Math.round(badgeH * 0.67)}" text-anchor="middle" font-family="${escapeXml(frames.headlineFontFamily)}" font-size="${Math.round(28 * scale)}" font-weight="800" fill="#FFFFFF">Wishlane</text>
+  ${leftText}
+  ${rightText}
+</svg>`;
+}
+
+/**
+ * Renders a seamless two-slide panoramic diagonal opener where the primary Wishlists phone
+ * leans across the seam from slide 1 into slide 2, with floating real gift cards and the
+ * Wishlane mascot filling the surrounding negative space.
+ */
+export async function renderDiagonalHeroPair(options: {
+  readonly screenshot: Uint8Array;
+  readonly spec: ShowcaseStoreAssetSpec;
+  readonly appearance: ShowcaseAppearance;
+  readonly locale?: ShowcaseLocale;
+  readonly cutout: ShowcaseCameraCutout;
+  readonly frames: ShowcaseFrameConfig;
+}): Promise<{ readonly left: Buffer; readonly right: Buffer }> {
+  const locale = options.locale ?? "en";
+  const copy = SHOWCASE_COPY[locale];
+  const { width, height } = options.spec;
+  const totalWidth = width * 2;
+  const scale = width / REFERENCE_WIDTH;
+  const source = readPngMetadata(options.screenshot);
+  const phoneAngle = 11;
+
+  const phoneLayout = computeFrameLayout(
+    options.spec,
+    2,
+    options.spec.store === "apple" ? 0.88 : 0.84,
+    source.height / source.width,
+    0,
+  );
+  const phone = await renderPhone(
+    options.screenshot,
+    options.appearance,
+    options.cutout,
+    phoneLayout,
+    phoneAngle,
+  );
+  const phoneMeta = await sharp(phone.image).metadata();
+  const phoneW = phoneMeta.width ?? width;
+  const phoneLeft = Math.round(width * 1.12 - phoneW / 2);
+  const phoneTop = Math.round(height * (options.spec.store === "apple" ? 0.17 : 0.14));
+
+  const panoBounds: FrameLayout = {
+    ...phoneLayout,
+    width: totalWidth,
+    height,
+  };
+
+  const isTall = height / width > 2;
+  const [card1, card2, card3, mascotLeft, mascotRight] = await Promise.all([
+    renderGiftCard({
+      imageFile: "fujifilm-instax-mini-12.jpg",
+      price: "$79",
+      cardWidth: Math.round((isTall ? 318 : 272) * scale),
+      angle: -8,
+      scale,
+    }),
+    renderGiftCard({
+      imageFile: "owala-freesip.jpg",
+      price: "$34.99",
+      cardWidth: Math.round((isTall ? 286 : 244) * scale),
+      angle: 7,
+      scale,
+    }),
+    renderGiftCard({
+      imageFile: "burrito-blanket.jpg",
+      price: "$28",
+      badge: copy.heroReserved,
+      cardWidth: Math.round((isTall ? 316 : 274) * scale),
+      angle: 7,
+      scale,
+    }),
+    sharp(
+      fileURLToPath(new URL("../../packages/mascot/source/gift-in-hands.webp", import.meta.url)),
+    )
+      .trim()
+      .resize({
+        width: Math.round((isTall ? 310 : 250) * scale),
+        height: Math.round((isTall ? 310 : 250) * scale),
+        fit: "inside",
+      })
+      .rotate(-5, { background: "#00000000" })
+      .png()
+      .toBuffer(),
+    sharp(
+      fileURLToPath(new URL("../../packages/mascot/source/excited-cheer.webp", import.meta.url)),
+    )
+      .trim()
+      .resize({
+        width: Math.round((isTall ? 250 : 210) * scale),
+        height: Math.round((isTall ? 250 : 210) * scale),
+        fit: "inside",
+      })
+      .rotate(7, { background: "#00000000" })
+      .png()
+      .toBuffer(),
+  ]);
+
+  const card1Left = Math.round(width * 0.04);
+  const card1Top = Math.round(height * (isTall ? 0.3 : 0.31));
+  const card2Left = Math.round(width * 0.16);
+  const card2Top = Math.round(height * (isTall ? 0.53 : 0.54));
+  const mascotLeftX = Math.round(width * 0.03);
+  const mascotLeftY = Math.round(height * (isTall ? 0.75 : 0.76));
+
+  const card3Left = Math.round(width * (isTall ? 1.62 : 1.64));
+  const card3Top = Math.round(height * (isTall ? 0.43 : 0.44));
+  const mascotRightX = Math.round(width * 1.66);
+  const mascotRightY = Math.round(height * (isTall ? 0.75 : 0.76));
+
+  const itemsToComposite: Array<{
+    readonly image: Buffer;
+    readonly left: number;
+    readonly top: number;
+    readonly shadowBlur: number;
+    readonly shadowOpacity: number;
+  }> = [
+    { image: card1, left: card1Left, top: card1Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
+    { image: card2, left: card2Left, top: card2Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
+    {
+      image: phone.image,
+      left: phoneLeft,
+      top: phoneTop,
+      shadowBlur: 36 * scale,
+      shadowOpacity: 0.32,
+    },
+    { image: card3, left: card3Left, top: card3Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
+    {
+      image: mascotLeft,
+      left: mascotLeftX,
+      top: mascotLeftY,
+      shadowBlur: 18 * scale,
+      shadowOpacity: 0.22,
+    },
+    {
+      image: mascotRight,
+      left: mascotRightX,
+      top: mascotRightY,
+      shadowBlur: 18 * scale,
+      shadowOpacity: 0.22,
+    },
+  ];
+
+  const layers: sharp.OverlayOptions[] = [];
+  for (const item of itemsToComposite) {
+    const shadow = await shadowFor(item.image, item.left, item.top, panoBounds, {
+      blur: item.shadowBlur,
+      opacity: item.shadowOpacity,
+      dy: Math.round(18 * scale),
+      color: options.appearance === "dark" ? "#000000" : "#3B0B22",
+    });
+    const visible = await clip(item.image, item.left, item.top, panoBounds);
+    if (shadow) layers.push(shadow);
+    if (visible) layers.push(visible);
+  }
+
+  const panoramic = await sharp(
+    Buffer.from(
+      buildDiagonalHeroBackgroundSvg(
+        width,
+        height,
+        scale,
+        copy.headlines.wishlists,
+        copy.heroRight,
+        options.appearance,
+        options.frames,
+      ),
+    ),
+  )
+    .composite(layers)
+    .flatten({ background: options.frames.background[options.appearance][0] })
+    .png()
+    .toBuffer();
+
+  const [leftRaw, rightRaw] = await Promise.all([
+    sharp(panoramic).extract({ left: 0, top: 0, width, height }).png().toBuffer(),
+    sharp(panoramic).extract({ left: width, top: 0, width, height }).png().toBuffer(),
+  ]);
+
+  return {
+    left: normalizeStorePng(leftRaw),
+    right: normalizeStorePng(rightRaw),
+  };
 }
