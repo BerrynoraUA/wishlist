@@ -29,6 +29,8 @@ interface ShowcaseItemSet {
   readonly jamie: readonly [ShowcaseGift, ShowcaseGift];
   /** What the create-from-link flow fills in. */
   readonly link: ShowcaseGift;
+  /** Where the shop page shared from Android files that gift. */
+  readonly linkCategory: string;
 }
 
 const BOSS_MUG: ShowcaseGift = {
@@ -107,6 +109,7 @@ const SHOWCASE_ITEM_SETS = {
       url: "https://amazon.com/dp/B0BVZ7M9Q8",
       imageAsset: "items/fujifilm-instax-mini-12.jpg",
     },
+    linkCategory: "Cameras › Instant cameras",
   },
   kitchen: {
     birthday: [
@@ -163,6 +166,7 @@ const SHOWCASE_ITEM_SETS = {
       url: "https://ototodesign.com/products/splatypus-jar-scraper-spatula",
       imageAsset: "items/splatypus-jar-spatula.jpg",
     },
+    linkCategory: "Kitchen › Cooking tools",
   },
   pets: {
     birthday: [
@@ -219,6 +223,7 @@ const SHOWCASE_ITEM_SETS = {
       url: "https://weareplufl.com/products/plufl-the-dog-bed-for-humans",
       imageAsset: "items/plufl-human-dog-bed.jpg",
     },
+    linkCategory: "Pets › Dog beds",
   },
   office: {
     birthday: [
@@ -275,6 +280,7 @@ const SHOWCASE_ITEM_SETS = {
       url: "https://ember.com/products/ember-mug-3",
       imageAsset: "items/ember-mug-3.jpg",
     },
+    linkCategory: "Kitchen › Heated mugs",
   },
 } as const satisfies Record<string, ShowcaseItemSet>;
 
@@ -283,7 +289,7 @@ function isItemSetName(name: string): name is keyof typeof SHOWCASE_ITEM_SETS {
 }
 
 /** A misspelled name throws, because a take recorded with the wrong gifts looks fine. */
-export function showcaseItemSet(name = "mixed"): ShowcaseItemSet {
+export function showcaseItemSet(name: string): ShowcaseItemSet {
   if (!isItemSetName(name)) {
     throw new Error(
       `Unknown showcase item set "${name}". Use one of: ${Object.keys(SHOWCASE_ITEM_SETS).join(", ")}`,
@@ -292,6 +298,10 @@ export function showcaseItemSet(name = "mixed"): ShowcaseItemSet {
   return SHOWCASE_ITEM_SETS[name];
 }
 
-export const SHOWCASE_ITEM_SET = showcaseItemSet(
-  process.env.EXPO_PUBLIC_SHOWCASE_ITEM_SET || undefined,
-);
+const requested = process.env.EXPO_PUBLIC_SHOWCASE_ITEM_SET || "mixed";
+
+// The normal app loads this file too, so there a bad name must not stop it from starting.
+export const SHOWCASE_ITEM_SET =
+  process.env.EXPO_PUBLIC_SHOWCASE === "1" || isItemSetName(requested)
+    ? showcaseItemSet(requested)
+    : SHOWCASE_ITEM_SETS.mixed;
