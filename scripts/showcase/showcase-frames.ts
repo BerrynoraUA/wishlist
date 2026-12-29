@@ -43,7 +43,7 @@ const TREATMENTS = {
     ribbon: "#FFFFFF",
     ink: "#311720",
     emphasis: "#8C2250",
-    width: 0.81,
+    width: null,
   },
   share: {
     paper: "#F7F1FF",
@@ -354,8 +354,8 @@ function buildFrameBackgroundSvg(
   </g>
   <g transform="scale(${scale})" fill="${emphasis}">
     <path d="M66 303q4 24 24 28-20 4-24 28-4-24-24-28 20-4 24-28z" opacity=".8"/>
-    <path d="M1009 74q4 17 20 21-16 4-20 21-4-17-20-21 16-4 20-21z" opacity=".9"/>
-    <circle cx="1029" cy="127" r="4" opacity=".75"/>
+    <path d="M1023 60q4 17 20 21-16 4-20 21-4-17-20-21 16-4 20-21z" opacity=".9"/>
+    <circle cx="1041" cy="109" r="4" opacity=".75"/>
   </g>
   ${backing}
   ${text}
@@ -448,10 +448,10 @@ async function sceneSticker(
   const scale = layout.scale;
   const right = scene !== "item-link" && scene !== "discover";
   const path = STICKERS[scene];
-  const size = Math.round(scale * (path ? 128 : 195));
-  const top = Math.round(layout.deviceY + scale * (path ? 190 : 102));
-  const left = right ? layout.width - size - Math.round(14 * scale) : Math.round(14 * scale);
-  const item = path
+  const size = Math.round(128 * scale);
+  const top = Math.round(layout.deviceY + scale * (path ? 190 : -37));
+  const inset = Math.round(14 * scale);
+  const { data: item, info } = path
     ? await sharp(
         Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 128 128">
       <g transform="rotate(${right ? 13 : -13} 64 64)">
@@ -462,21 +462,22 @@ async function sceneSticker(
     </svg>`),
       )
         .png()
-        .toBuffer()
+        .toBuffer({ resolveWithObject: true })
     : await sharp(
         fileURLToPath(
           new URL(
-            `../../apps/native/assets/images/mascot/${scene === "wishlists" ? "gift-in-hands" : "santa-sack"}.webp`,
+            `../../packages/mascot/source/${scene === "wishlists" ? "gift-in-hands" : "santa-sack"}.webp`,
             import.meta.url,
           ),
         ),
       )
         .trim()
-        .resize(size)
+        .resize({ width: size, height: size, fit: "inside" })
         .rotate(9, { background: "#00000000" })
         .png()
-        .toBuffer();
+        .toBuffer({ resolveWithObject: true });
 
+  const left = right ? layout.width - info.width - inset : inset;
   return clip(item, left, top, layout);
 }
 
@@ -495,7 +496,7 @@ export async function renderFramedScreenshot(options: {
   const layout = computeFrameLayout(
     options.spec,
     headline.length,
-    phoneAngle ? null : TREATMENTS[options.scene].width,
+    TREATMENTS[options.scene].width,
     source.height / source.width,
     phoneAngle,
   );
