@@ -1,8 +1,10 @@
 /**
  * Constants shared by the in-app showcase fixtures, the capture coordinator and the
- * host-side runner in `scripts/showcase/`. Deliberately free of imports so the runner
- * can load this file directly under Node's type stripping.
+ * host-side runner in `scripts/showcase/`. It only imports `./item-sets.ts`, by its full
+ * file name, so the runner can load this file directly under Node's type stripping.
  */
+
+import { SHOWCASE_ITEM_SET } from "./item-sets.ts";
 
 /**
  * Every screen the coordinator can put on display, in tab order. The store scenes below
@@ -135,16 +137,14 @@ export const SHOWCASE_REQUESTER_ID = "5b0f9c40-0000-4000-8000-000000000007";
  * showcase build answers the scrape locally — but it has to look like a link a shopper
  * would actually paste.
  */
-// Short enough that the field shows the whole link rather than scrolling to its tail,
-// which is what a reader needs to see to understand the screen.
-export const SHOWCASE_ITEM_LINK_URL = "https://amazon.com/dp/B0BVZ7M9Q8";
+export const SHOWCASE_ITEM_LINK_URL = SHOWCASE_ITEM_SET.link.url;
 
 /** What the showcase build returns instead of calling the scraper. */
 export const SHOWCASE_SCRAPED_PRODUCT = {
-  title: "Fujifilm Instax Mini 12 Camera",
-  description: "Mint green, plus film if you're feeling generous",
-  image: showcaseAssetUrl("content/items/fujifilm-instax-mini-12.jpg"),
-  price: "79.99",
+  title: SHOWCASE_ITEM_SET.link.title,
+  description: SHOWCASE_ITEM_SET.link.description,
+  image: showcaseAssetUrl(`content/${SHOWCASE_ITEM_SET.link.imageAsset}`),
+  price: SHOWCASE_ITEM_SET.link.price,
   discount_price: null,
   has_discount: false,
   discount_end_date: null,
