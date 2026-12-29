@@ -4,12 +4,13 @@ These checked-in assets replace synthetic lifestyle and generic product renders 
 store showcase. Wishlist covers are real photographs from Unsplash, used under the
 [Unsplash License](https://unsplash.com/license). Item thumbnails show the named model
 itself, sourced from manufacturer or retailer product pages and normalised to a neutral
-square crop like an image a user would save from a shopping page. The unbranded gifts —
-the candle, the pour-over set and the plant — are Unsplash photographs too, named
-generically in the fixtures so each photo is always the thing its name describes. The
-sources below are where each image came from; the fixtures price everything in US
-dollars, and the air fryer is listed as the US DZ401, the same design as the AF400UK
-pictured.
+square crop like an image a user would save from a shopping page. The candle, the
+pour-over set and the leafy potted plant are Unsplash photographs too. The monstera is
+from Pexels, used under the [Pexels License](https://www.pexels.com/license/). The
+hoodie blanket, burrito blanket and duck night light have generic names in the fixtures,
+so each photo is always the thing its name describes. The sources below are where each
+image came from; the fixtures price everything in US dollars, and the air fryer links to
+the US DZ401, the same design as the AF400UK pictured.
 
 One wishlist and one Secret Santa event deliberately ship without a cover, so a capture
 shows the accent-gradient placeholder alongside the photographed cards.
@@ -21,11 +22,7 @@ shows the accent-gradient placeholder alongside the photographed cards.
 | `cycling-kit.jpg`                   | [Bicycle](https://images.unsplash.com/photo-1485965120184-e220f721d03e)                                              |
 | `secret-santa-swap.jpg`             | [Wrapped gift boxes, by freestocks](https://images.unsplash.com/photo-1513885535751-8b9238bd345a)                    |
 | `items/sony-wh-1000xm5.jpg`         | [Sony WH-1000XM5](https://www.sony.co.uk/electronics/headband-headphones/wh-1000xm5)                                 |
-| `items/iphone-17-pro.jpg`           | [iPhone 17 Pro](https://www.apple.com/uk/shop/buy-iphone/iphone-17-pro)                                              |
-| `items/macbook-air-13.jpg`          | [13-inch MacBook Air](https://www.apple.com/uk/shop/buy-mac/macbook-air/13-inch)                                     |
 | `items/airpods-pro-3.jpg`           | [AirPods Pro 3](https://www.apple.com/uk/shop/buy-airpods/airpods-pro-3)                                             |
-| `items/apple-watch-series-11.jpg`   | [Apple Watch Series 11](https://www.apple.com/uk/shop/buy-watch/apple-watch)                                         |
-| `items/ipad-mini.jpg`               | [iPad mini](https://www.apple.com/uk/shop/buy-ipad/ipad-mini)                                                        |
 | `items/dyson-v15-detect.jpg`        | [Dyson V15 Detect Absolute](https://www.dyson.co.uk/vacuum-cleaners/cordless/v15/detect-absolute-gold-iron)          |
 | `items/ninja-foodi-max-af400uk.jpg` | [Ninja Foodi MAX AF400UK](https://ninjakitchen.co.uk/product/ninja-foodi-max-dual-zone-air-fryer-af400uk-zidAF400UK) |
 | `items/kindle-paperwhite.jpg`       | [Kindle Paperwhite (12th generation)](https://www.amazon.co.uk/dp/B0CFPJYX7P)                                        |
@@ -35,3 +32,14 @@ shows the accent-gradient placeholder alongside the photographed cards.
 | `items/soy-candle.jpg`              | [Candle on a white blanket, by mk. s](https://unsplash.com/photos/f7bkJyyPb8E)                                       |
 | `items/pour-over-set.jpg`           | [Pour-over coffee set, by Szymon Satora](https://unsplash.com/photos/c-wdaPOmtLQ)                                    |
 | `items/potted-plant.jpg`            | [Potted plant, by Kelsey Brown](https://unsplash.com/photos/2LlRY-bMmig)                                             |
+| `items/owala-freesip.jpg`           | [Owala FreeSip 32 oz in Coastal Mist](https://owalalife.com/products/freesip)                                        |
+| `items/lego-bonsai-tree.jpg`        | [LEGO Bonsai Tree 10281](https://www.lego.com/en-us/product/bonsai-tree-10281)                                       |
+| `items/worlds-best-boss-mug.jpg`    | [The Office World's Best Boss mug](https://www.hottopic.com/product/the-office-worlds-best-boss-mug/11402804.html)   |
+| `items/wearable-hoodie-blanket.jpg` | [The Comfy Original in gray](https://www.walmart.com/ip/609568235)                                                   |
+| `items/fujifilm-instax-mini-12.jpg` | [Fujifilm Instax Mini 12 in Mint Green](https://www.walmart.com/ip/2715667671)                                       |
+| `items/burrito-blanket.jpg`         | [Livhil giant tortilla blanket](https://www.walmart.com/ip/861159943)                                                |
+| `items/marshall-emberton-ii.jpg`    | [Marshall Emberton II](https://www.marshall.com/us/en/product/emberton-ii)                                           |
+| `items/duck-night-light.jpg`        | [Lying flat duck night light](https://www.walmart.com/ip/15102569908)                                                |
+| `items/nintendo-switch-lite.jpg`    | [Nintendo Switch Lite in Turquoise](https://www.nintendo.com/us/store/products/nintendo-switch-lite-turquoise/)      |
+| `items/dash-mini-waffle-maker.jpg`  | [Dash Mini Waffle Maker in Aqua](https://www.walmart.com/ip/620959127)                                               |
+| `items/potted-monstera.jpg`         | [Monstera in a white pot](https://www.pexels.com/photo/monstera-deliciosa-plant-in-white-pot-32293880/)              |

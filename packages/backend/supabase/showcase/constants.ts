@@ -137,16 +137,16 @@ export const SHOWCASE_REQUESTER_ID = "5b0f9c40-0000-4000-8000-000000000007";
  */
 // Short enough that the field shows the whole link rather than scrolling to its tail,
 // which is what a reader needs to see to understand the screen.
-export const SHOWCASE_ITEM_LINK_URL = "https://sony.com/wh-1000xm5";
+export const SHOWCASE_ITEM_LINK_URL = "https://amazon.com/dp/B0BVZ7M9Q8";
 
 /** What the showcase build returns instead of calling the scraper. */
 export const SHOWCASE_SCRAPED_PRODUCT = {
-  title: "Sony WH-1000XM5 headphones",
-  description: "Black — the XM5s, not a similar pair",
-  image: showcaseAssetUrl("content/items/sony-wh-1000xm5.jpg"),
-  price: "399.99",
-  discount_price: "329.99",
-  has_discount: true,
+  title: "Fujifilm Instax Mini 12 Camera",
+  description: "Mint green, plus film if you're feeling generous",
+  image: showcaseAssetUrl("content/items/fujifilm-instax-mini-12.jpg"),
+  price: "79.99",
+  discount_price: null,
+  has_discount: false,
   discount_end_date: null,
   currency: "USD",
 };

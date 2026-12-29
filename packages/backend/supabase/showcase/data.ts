@@ -100,7 +100,6 @@ interface ShowcaseItemSeed {
   readonly priorityId?: string;
   readonly url: string;
   readonly imageAsset: string;
-  readonly discountPrice?: string;
 }
 
 interface ShowcaseWishlistSeed {
@@ -133,58 +132,49 @@ const WISHLIST_SEEDS: readonly ShowcaseWishlistSeed[] = [
     pinned: true,
     eventInDays: 24,
     coverAsset: "birthday-wishes.jpg",
-    // Mixed on purpose: a real birthday list is a candle next to a laptop, and a gallery
-    // of nothing but electronics reads as a gadget tracker rather than a wishlist. The
-    // headphones are left to the create-from-link scene, which adds them to this list.
+    // Mixed on purpose: a gallery of nothing but electronics reads as a gadget tracker
+    // rather than a wishlist. The camera is left to the create-from-link scene, which adds
+    // it to this list.
     items: [
       {
-        name: "Apple Watch Series 11",
-        description: "42mm Space Grey with the Dark Grey Sport Loop",
-        price: "399.00",
-        discountPrice: "349.00",
+        name: "Owala FreeSip Water Bottle (32 oz)",
+        description: "My new emotional support water bottle",
+        price: "34.99",
         priorityId: PRIORITY_IDS.HIGH,
-        url: "https://www.apple.com/shop/buy-watch/apple-watch",
-        imageAsset: "items/apple-watch-series-11.jpg",
+        url: "https://owalalife.com/products/freesip",
+        imageAsset: "items/owala-freesip.jpg",
       },
       {
-        name: "Soy candle, fig & cedar",
-        description: "The big 14 oz jar",
-        price: "32.00",
+        name: "LEGO Botanicals Bonsai Tree",
+        description: "A plant I actually can't kill",
+        price: "49.99",
         priorityId: PRIORITY_IDS.MEDIUM,
-        url: "https://www.etsy.com/listing/soy-candle-fig-cedar",
-        imageAsset: "items/soy-candle.jpg",
+        url: "https://www.lego.com/en-us/product/bonsai-tree-10281",
+        imageAsset: "items/lego-bonsai-tree.jpg",
       },
       {
-        name: "13-inch MacBook Air (M5)",
-        description: "Silver, 16GB memory and 512GB storage",
-        price: "999.00",
-        priorityId: PRIORITY_IDS.HIGH,
-        url: "https://www.apple.com/shop/buy-mac/macbook-air",
-        imageAsset: "items/macbook-air-13.jpg",
+        name: 'Dunder Mifflin "World\'s Best Boss" Mug',
+        description: "Definitely did not buy this for myself",
+        price: "16.99",
+        priorityId: PRIORITY_IDS.LOW,
+        url: "https://www.nbcstore.com/products/the-office-worlds-best-boss-mug",
+        imageAsset: "items/worlds-best-boss-mug.jpg",
+      },
+      {
+        name: "Oversized Wearable Hoodie Blanket",
+        description: "Winter uniform, do not perceive me",
+        price: "49.00",
+        priorityId: PRIORITY_IDS.MEDIUM,
+        url: "https://theoodie.com/products/oodie-original",
+        imageAsset: "items/wearable-hoodie-blanket.jpg",
       },
       {
         name: "AirPods Pro 3",
-        description: "With the MagSafe USB-C charging case",
+        description: "For pretending I can't hear anyone",
         price: "249.00",
-        priorityId: PRIORITY_IDS.LOW,
+        priorityId: PRIORITY_IDS.HIGH,
         url: "https://www.apple.com/shop/buy-airpods/airpods-pro-3",
         imageAsset: "items/airpods-pro-3.jpg",
-      },
-      {
-        name: "iPhone 17 Pro 256GB",
-        description: "Deep Blue, unlocked",
-        price: "1099.00",
-        priorityId: PRIORITY_IDS.MEDIUM,
-        url: "https://www.apple.com/shop/buy-iphone/iphone-17-pro",
-        imageAsset: "items/iphone-17-pro.jpg",
-      },
-      {
-        name: "iPad mini (A17 Pro)",
-        description: "128GB Wi-Fi in Purple",
-        price: "499.00",
-        priorityId: PRIORITY_IDS.LOW,
-        url: "https://www.apple.com/shop/buy-ipad/ipad-mini",
-        imageAsset: "items/ipad-mini.jpg",
       },
     ],
   },
@@ -296,9 +286,9 @@ export const SHOWCASE_ITEMS: readonly Item[] = WISHLIST_SEEDS.flatMap((seed, wis
     created_at: daysFromNow(-(index + 1)),
     status: 0,
     reserved_by: null,
-    discount_price: item.discountPrice ?? null,
-    has_discount: Boolean(item.discountPrice),
-    discount_end_date: item.discountPrice ? dateDaysFromNow(9) : null,
+    discount_price: null,
+    has_discount: false,
+    discount_end_date: null,
     currency: "USD",
     additional_links: null,
     color_index: null,
@@ -386,6 +376,7 @@ interface ShowcaseDiscoverSeed {
   readonly eventInDays: number;
   readonly items: readonly {
     readonly title: string;
+    readonly description?: string;
     readonly price: string;
     readonly store: string;
     readonly imageAsset: string;
@@ -396,14 +387,14 @@ interface ShowcaseDiscoverSeed {
 }
 
 /** Shared with the Secret Santa suggestions, which are drawn from this same list. */
-const JAMIE_POUR_OVER_URL = "https://www.etsy.com/listing/ceramic-pour-over-coffee-set";
-const JAMIE_CANDLE_URL = "https://www.etsy.com/listing/soy-candle-fig-cedar";
+const JAMIE_BURRITO_BLANKET_URL = "https://www.amazon.com/dp/B07QX3S51F";
+const JAMIE_DUCK_LIGHT_URL = "https://www.amazon.com/dp/B0B4W9L3M2";
 
 /**
  * Discover is the friends-facing half of the app, so these are other people's lists
  * rather than the owner's. One item is already reserved, which is what stops two people
  * buying the same present and is the whole point of the screen. Each list opens on
- * something other than a gadget, so the two cards on screen show the range people ask for.
+ * a small everyday gift, so the two cards on screen show the range people ask for.
  */
 const DISCOVER_SEEDS: readonly ShowcaseDiscoverSeed[] = [
   {
@@ -414,35 +405,37 @@ const DISCOVER_SEEDS: readonly ShowcaseDiscoverSeed[] = [
     eventInDays: 9,
     items: [
       {
-        title: "Ceramic pour-over coffee set",
-        price: "48.00",
-        store: "etsy.com",
-        imageAsset: "items/pour-over-set.jpg",
-        url: JAMIE_POUR_OVER_URL,
+        title: "Giant Tortilla Burrito Blanket",
+        description: "Yes, I want to become a human burrito",
+        price: "28.00",
+        store: "amazon.com",
+        imageAsset: "items/burrito-blanket.jpg",
+        url: JAMIE_BURRITO_BLANKET_URL,
         priorityId: PRIORITY_IDS.HIGH,
       },
       {
-        title: "Kindle Paperwhite (12th gen)",
-        price: "159.99",
-        store: "amazon.com",
-        imageAsset: "items/kindle-paperwhite.jpg",
-        url: "https://www.amazon.com/dp/B0CFPJYX7P",
+        title: "Marshall Emberton II Speaker",
+        price: "129.99",
+        store: "marshall.com",
+        imageAsset: "items/marshall-emberton-ii.jpg",
+        url: "https://www.marshall.com/us/en/product/emberton-ii",
         reserved: true,
       },
       {
-        title: "Soy candle, fig & cedar",
-        price: "32.00",
-        store: "etsy.com",
-        imageAsset: "items/soy-candle.jpg",
-        url: JAMIE_CANDLE_URL,
+        title: "Squishy Lying Duck Night Light",
+        description: "He looks how I feel on Mondays",
+        price: "19.99",
+        store: "amazon.com",
+        imageAsset: "items/duck-night-light.jpg",
+        url: JAMIE_DUCK_LIGHT_URL,
         priorityId: PRIORITY_IDS.MEDIUM,
       },
       {
-        title: "Sony WH-1000XM5 headphones",
-        price: "399.99",
-        store: "sony.com",
-        imageAsset: "items/sony-wh-1000xm5.jpg",
-        url: "https://electronics.sony.com/audio/headphones/headband/p/wh1000xm5-b",
+        title: "Nintendo Switch Lite",
+        price: "199.99",
+        store: "nintendo.com",
+        imageAsset: "items/nintendo-switch-lite.jpg",
+        url: "https://www.nintendo.com/us/store/products/nintendo-switch-lite-turquoise/",
       },
     ],
   },
@@ -452,26 +445,26 @@ const DISCOVER_SEEDS: readonly ShowcaseDiscoverSeed[] = [
     eventInDays: 21,
     items: [
       {
-        title: "Potted plant in a ceramic planter",
-        price: "45.00",
-        store: "thesill.com",
-        imageAsset: "items/potted-plant.jpg",
-        url: "https://www.thesill.com/products/potted-plant-ceramic-planter",
+        title: "Dash Mini Waffle Maker",
+        price: "14.99",
+        store: "bydash.com",
+        imageAsset: "items/dash-mini-waffle-maker.jpg",
+        url: "https://bydash.com/products/mini-maker-waffle",
         priorityId: PRIORITY_IDS.HIGH,
       },
       {
-        title: "Ninja Foodi DualZone DZ401",
-        price: "229.99",
+        title: "Potted Monstera in Ceramic Planter",
+        price: "45.00",
+        store: "thesill.com",
+        imageAsset: "items/potted-monstera.jpg",
+        url: "https://www.thesill.com/products/potted-plant-ceramic-planter",
+      },
+      {
+        title: "Ninja DualZone Air Fryer",
+        price: "179.99",
         store: "ninjakitchen.com",
         imageAsset: "items/ninja-foodi-max-af400uk.jpg",
         url: "https://www.ninjakitchen.com/product/ninja-foodi-dualzone-air-fryer-dz401",
-      },
-      {
-        title: "Dyson V15 Detect Absolute",
-        price: "749.99",
-        store: "dyson.com",
-        imageAsset: "items/dyson-v15-detect.jpg",
-        url: "https://www.dyson.com/vacuum-cleaners/cordless/v15/detect-absolute-gold",
       },
     ],
   },
@@ -510,7 +503,7 @@ export const SHOWCASE_DISCOVER_SECTIONS: readonly DiscoverSection[] = DISCOVER_S
       image: showcaseAssetUrl(`content/${item.imageAsset}`),
       image_url: showcaseAssetUrl(`content/${item.imageAsset}`),
       url: item.url,
-      description: null,
+      description: item.description ?? null,
       priority: item.priorityId ? (PRIORITY_NAMES[item.priorityId] ?? null) : null,
       priority_id: item.priorityId ?? null,
       status: 0,
@@ -623,18 +616,18 @@ export const SHOWCASE_GIFT_SUGGESTIONS: VisibleItemsResponse = {
       wishlist_image_url: null,
       // Both suggestions stay under the event's USD 50, because the card above them
       // promises exactly that.
-      name: "Ceramic pour-over coffee set",
-      description: "Dripper and glass server, in white",
-      price: "48.00",
+      name: "Giant Tortilla Burrito Blanket",
+      description: "Yes, I want to become a human burrito",
+      price: "28.00",
       discount_price: null,
       has_discount: false,
-      effective_price: 48,
+      effective_price: 28,
       discount_end_date: null,
       currency: "USD",
       priority_id: PRIORITY_IDS.HIGH,
       priority_name: PRIORITY_NAMES[PRIORITY_IDS.HIGH] ?? null,
-      url: JAMIE_POUR_OVER_URL,
-      image_url: showcaseAssetUrl("content/items/pour-over-set.jpg"),
+      url: JAMIE_BURRITO_BLANKET_URL,
+      image_url: showcaseAssetUrl("content/items/burrito-blanket.jpg"),
       status: 0,
       reserved_by: null,
       created_at: daysFromNow(-6),
@@ -645,18 +638,18 @@ export const SHOWCASE_GIFT_SUGGESTIONS: VisibleItemsResponse = {
       wishlist_id: "5b0f9c40-0000-4000-8000-000000000700",
       wishlist_title: "Birthday",
       wishlist_image_url: null,
-      name: "Soy candle, fig & cedar",
-      description: "The big 14 oz jar",
-      price: "32.00",
+      name: "Squishy Lying Duck Night Light",
+      description: "He looks how I feel on Mondays",
+      price: "19.99",
       discount_price: null,
       has_discount: false,
-      effective_price: 32,
+      effective_price: 19.99,
       discount_end_date: null,
       currency: "USD",
       priority_id: PRIORITY_IDS.MEDIUM,
       priority_name: PRIORITY_NAMES[PRIORITY_IDS.MEDIUM] ?? null,
-      url: JAMIE_CANDLE_URL,
-      image_url: showcaseAssetUrl("content/items/soy-candle.jpg"),
+      url: JAMIE_DUCK_LIGHT_URL,
+      image_url: showcaseAssetUrl("content/items/duck-night-light.jpg"),
       status: 0,
       reserved_by: null,
       created_at: daysFromNow(-11),
