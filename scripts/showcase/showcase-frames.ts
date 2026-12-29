@@ -73,15 +73,6 @@ const TREATMENTS = {
   }
 >;
 
-const STICKERS = {
-  wishlists: null,
-  "item-link": "M11 16l5-5a5 5 0 017 7l-4 4m-3-6-5 5a5 5 0 01-7-7l4-4",
-  discover: "M5 8h20v16H5zM3 8h24V4H3zM15 4v20m-5-7 3 3 6-7",
-  wishlist: "M15 25S3 18 3 10a6 6 0 0112-1 6 6 0 0112 1c0 8-12 15-12 15z",
-  share: "M15 20V3m-6 6 6-6 6 6M6 14H3v12h24V14h-3",
-  "secret-santa-event": null,
-} satisfies Record<ShowcaseScene, string | null>;
-
 export interface FrameLayout {
   readonly width: number;
   readonly height: number;
@@ -336,12 +327,6 @@ function buildFrameBackgroundSvg(
   <g transform="translate(0 ${stageTop}) scale(${scale})" fill="none" stroke="${ribbon}" stroke-linecap="round">
     <path d="M-90 492 C210 520 254 52 114 54 C-33 56 113 405 408 485 S923 472 1172 642" stroke-width="57" opacity=".55" />
     <path d="M-90 480 C205 508 240 72 114 67 C-16 62 114 393 412 472 S924 461 1172 628" stroke-width="2" opacity=".85" />
-    <path d="M992 184v65m-32-32h64M66 712v50m-25-25h50" stroke-width="4" opacity=".8" />
-  </g>
-  <g transform="scale(${scale})" fill="${emphasis}">
-    <path d="M66 303q4 24 24 28-20 4-24 28-4-24-24-28 20-4 24-28z" opacity=".8"/>
-    <path d="M1023 60q4 17 20 21-16 4-20 21-4-17-20-21 16-4 20-21z" opacity=".9"/>
-    <circle cx="1041" cy="109" r="4" opacity=".75"/>
   </g>
   ${text}
 </svg>`;
@@ -424,46 +409,6 @@ export function buildDeviceOverlaySvg(layout: FrameLayout, cutout: ShowcaseCamer
 
 function roundedMaskSvg(width: number, height: number, radius: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" rx="${radius}" fill="#fff"/></svg>`;
-}
-
-async function sceneSticker(
-  layout: FrameLayout,
-  scene: ShowcaseScene,
-): Promise<sharp.OverlayOptions | null> {
-  const scale = layout.scale;
-  const right = scene !== "discover";
-  const path = STICKERS[scene];
-  const size = Math.round(128 * scale);
-  const top = Math.round(layout.deviceY + scale * (path ? 190 : -37));
-  const inset = Math.round(14 * scale);
-  const { data: item, info } = path
-    ? await sharp(
-        Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 128 128">
-      <g transform="rotate(${right ? 13 : -13} 64 64)">
-        <rect x="14" y="21" width="104" height="99" rx="26" fill="#42152B" opacity=".24"/>
-        <rect x="11" y="14" width="104" height="99" rx="26" fill="#FFF8F5" stroke="#E9B8CB" stroke-width="2"/>
-        <path transform="translate(32 34) scale(2.1)" d="${path}" fill="none" stroke="#9A2961" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-      </g>
-    </svg>`),
-      )
-        .png()
-        .toBuffer({ resolveWithObject: true })
-    : await sharp(
-        fileURLToPath(
-          new URL(
-            `../../packages/mascot/source/${scene === "wishlists" ? "lightbulb-idea" : "santa-sack"}.webp`,
-            import.meta.url,
-          ),
-        ),
-      )
-        .trim()
-        .resize({ width: size, height: size, fit: "inside" })
-        .rotate(9, { background: "#00000000" })
-        .png()
-        .toBuffer({ resolveWithObject: true });
-
-  const left = right ? layout.width - info.width - inset : inset;
-  return clip(item, left, top, layout);
 }
 
 async function renderPhone(
@@ -575,9 +520,6 @@ export async function renderFramedScreenshot(options: {
   const visible = await clip(phone.image, phone.left, phone.top, layout);
   if (shadow) layers.push(shadow);
   if (visible) layers.push(visible);
-
-  const sticker = await sceneSticker(layout, options.scene);
-  if (sticker) layers.push(sticker);
 
   const framed = await sharp(
     Buffer.from(
@@ -723,12 +665,6 @@ function buildDiagonalHeroBackgroundSvg(
     <path d="M${-90 * scale} ${height * 0.64} C${width * 0.36} ${height * 0.44}, ${width * 0.72} ${height * 0.84}, ${width * 1.18} ${height * 0.52} S${width * 1.82} ${height * 0.72}, ${totalWidth + 90 * scale} ${height * 0.46}" stroke-width="${54 * scale}" opacity=".34" />
     <path d="M${-90 * scale} ${height * 0.63} C${width * 0.36} ${height * 0.43}, ${width * 0.72} ${height * 0.83}, ${width * 1.18} ${height * 0.51} S${width * 1.82} ${height * 0.71}, ${totalWidth + 90 * scale} ${height * 0.45}" stroke-width="${3 * scale}" opacity=".68" />
   </g>
-  <g fill="${emphasis}" opacity=".85">
-    <path transform="translate(${width * 0.88} ${height * 0.07}) scale(${scale * 1.1})" d="M0 -22q4 18 22 22-18 4-22 22-4-18-22-22 18-4 22-22z"/>
-    <path transform="translate(${width * 0.46} ${height * 0.37}) scale(${scale * 0.8})" d="M0 -22q4 18 22 22-18 4-22 22-4-18-22-22 18-4 22-22z"/>
-    <path transform="translate(${width * 1.86} ${height * 0.34}) scale(${scale * 1.0})" d="M0 -22q4 18 22 22-18 4-22 22-4-18-22-22 18-4 22-22z"/>
-    <path transform="translate(${width * 1.12} ${height * 0.06}) scale(${scale * 0.75})" d="M0 -22q4 18 22 22-18 4-22 22-4-18-22-22 18-4 22-22z"/>
-  </g>
   <g fill="none" stroke="${emphasis}" stroke-width="${4 * scale}" stroke-linecap="round" stroke-linejoin="round" opacity=".82">
     <path d="M${width * 0.37} ${height * 0.43} Q${width * 0.48} ${height * 0.38} ${width * 0.56} ${height * 0.44}" stroke-dasharray="${9 * scale} ${10 * scale}" />
     <path d="M${width * 0.535} ${height * 0.422} L${width * 0.565} ${height * 0.444} L${width * 0.53} ${height * 0.456}" />
@@ -787,7 +723,7 @@ export async function renderDiagonalHeroPair(options: {
   };
 
   const isTall = height / width > 2;
-  const [card1, card2, card3, mascotLeft, mascotRight] = await Promise.all([
+  const [card1, card2, card3, card4, card5] = await Promise.all([
     renderGiftCard({
       imageFile: "fujifilm-instax-mini-12.jpg",
       price: "$79",
@@ -810,43 +746,33 @@ export async function renderDiagonalHeroPair(options: {
       angle: 7,
       scale,
     }),
-    sharp(
-      fileURLToPath(new URL("../../packages/mascot/source/lightbulb-idea.webp", import.meta.url)),
-    )
-      .trim()
-      .resize({
-        width: Math.round((isTall ? 320 : 260) * scale),
-        height: Math.round((isTall ? 320 : 260) * scale),
-        fit: "inside",
-      })
-      .rotate(-5, { background: "#00000000" })
-      .png()
-      .toBuffer(),
-    sharp(
-      fileURLToPath(new URL("../../packages/mascot/source/excited-cheer.webp", import.meta.url)),
-    )
-      .trim()
-      .resize({
-        width: Math.round((isTall ? 250 : 210) * scale),
-        height: Math.round((isTall ? 250 : 210) * scale),
-        fit: "inside",
-      })
-      .rotate(7, { background: "#00000000" })
-      .png()
-      .toBuffer(),
+    renderGiftCard({
+      imageFile: "airpods-pro-3.jpg",
+      price: "$249",
+      cardWidth: Math.round((isTall ? 288 : 246) * scale),
+      angle: -5,
+      scale,
+    }),
+    renderGiftCard({
+      imageFile: "lego-bonsai-tree.jpg",
+      price: "$49.99",
+      cardWidth: Math.round((isTall ? 292 : 250) * scale),
+      angle: -6,
+      scale,
+    }),
   ]);
 
   const card1Left = Math.round(width * 0.04);
-  const card1Top = Math.round(height * (isTall ? 0.3 : 0.31));
+  const card1Top = Math.round(height * (isTall ? 0.28 : 0.29));
   const card2Left = Math.round(width * 0.16);
-  const card2Top = Math.round(height * (isTall ? 0.53 : 0.54));
-  const mascotLeftX = Math.round(width * 0.03);
-  const mascotLeftY = Math.round(height * (isTall ? 0.75 : 0.76));
+  const card2Top = Math.round(height * (isTall ? 0.5 : 0.51));
+  const card4Left = Math.round(width * 0.035);
+  const card4Top = Math.round(height * (isTall ? 0.72 : 0.73));
 
   const card3Left = Math.round(width * (isTall ? 1.62 : 1.64));
-  const card3Top = Math.round(height * (isTall ? 0.43 : 0.44));
-  const mascotRightX = Math.round(width * 1.66);
-  const mascotRightY = Math.round(height * (isTall ? 0.75 : 0.76));
+  const card3Top = Math.round(height * (isTall ? 0.39 : 0.4));
+  const card5Left = Math.round(width * (isTall ? 1.61 : 1.63));
+  const card5Top = Math.round(height * (isTall ? 0.69 : 0.7));
 
   const itemsToComposite: Array<{
     readonly image: Buffer;
@@ -857,6 +783,7 @@ export async function renderDiagonalHeroPair(options: {
   }> = [
     { image: card1, left: card1Left, top: card1Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
     { image: card2, left: card2Left, top: card2Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
+    { image: card4, left: card4Left, top: card4Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
     {
       image: phone.image,
       left: phoneLeft,
@@ -865,20 +792,7 @@ export async function renderDiagonalHeroPair(options: {
       shadowOpacity: 0.32,
     },
     { image: card3, left: card3Left, top: card3Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
-    {
-      image: mascotLeft,
-      left: mascotLeftX,
-      top: mascotLeftY,
-      shadowBlur: 18 * scale,
-      shadowOpacity: 0.22,
-    },
-    {
-      image: mascotRight,
-      left: mascotRightX,
-      top: mascotRightY,
-      shadowBlur: 18 * scale,
-      shadowOpacity: 0.22,
-    },
+    { image: card5, left: card5Left, top: card5Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
   ];
 
   const layers: sharp.OverlayOptions[] = [];

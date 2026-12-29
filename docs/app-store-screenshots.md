@@ -146,8 +146,8 @@ plum with gift-wrap curves, a color field behind the display, and one two-line h
 per scene. `apps/native/artifacts/framed/` holds the upright five-slide version.
 `apps/native/artifacts/framed-diagonal/` holds the six-slide panoramic diagonal opener:
 slides 1 and 2 are sliced from one continuous canvas where the `wishlists` phone tilts
-across the seam, with floating real gift cards and Wishlane's mascot filling the
-surrounding space, followed by the four remaining upright screens.
+across the seam, with floating real gift cards filling the surrounding space, followed
+by the four remaining upright screens.
 
 Edit the copy and line breaks in [showcase-copy.ts](../scripts/showcase/showcase-copy.ts).
 The gallery currently includes English, French, German and Spanish. The capture request
