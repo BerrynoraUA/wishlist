@@ -5,6 +5,7 @@ import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
 
 import { showcaseItemSet } from "../../packages/backend/supabase/showcase/item-sets.ts";
+import { localizeShowcaseData } from "../../packages/backend/supabase/showcase/localization.ts";
 import {
   isShowcaseAppScene,
   SHOWCASE_ITEM_LINK_URL,
@@ -735,5 +736,29 @@ describe("showcase item sets", () => {
 
   it("refuses a misspelled set instead of recording the default gifts", () => {
     expect(() => showcaseItemSet("ofice")).toThrow(/Use one of: mixed, kitchen, pets, office/u);
+  });
+
+  it("localizes fixture records for French, German, and Spanish", () => {
+    const sample = {
+      title: "Birthday",
+      name: "Family Secret Santa",
+      items: [{ title: SHOWCASE_SCRAPED_PRODUCT.title }],
+    };
+    expect(localizeShowcaseData(sample, "fr")).toStrictEqual({
+      title: "Anniversaire",
+      name: "Secret Santa en famille",
+      items: [{ title: "Appareil Fujifilm Instax Mini 12" }],
+    });
+    expect(localizeShowcaseData(sample, "de")).toStrictEqual({
+      title: "Geburtstag",
+      name: "Familien-Wichteln",
+      items: [{ title: "Fujifilm Instax Mini 12 Kamera" }],
+    });
+    expect(localizeShowcaseData(sample, "es")).toStrictEqual({
+      title: "Cumpleaños",
+      name: "Amigo invisible familiar",
+      items: [{ title: "Cámara Fujifilm Instax Mini 12" }],
+    });
+    expect(localizeShowcaseData(sample, "en")).toStrictEqual(sample);
   });
 });

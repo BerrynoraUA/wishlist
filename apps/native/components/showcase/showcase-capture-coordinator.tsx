@@ -16,7 +16,11 @@ import {
   type ShowcasePage,
   type ShowcaseRequest,
 } from "@wishlist/backend/supabase/showcase/constants";
-import { useIsFetching } from "@tanstack/react-query";
+import {
+  getShowcaseLocale,
+  setShowcaseLocale,
+} from "@wishlist/backend/supabase/showcase/localization";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "expo-router";
 import { useLocale, useSetLocale } from "gt-react-native";
 import * as React from "react";
@@ -46,9 +50,11 @@ function ActiveShowcaseCaptureCoordinator() {
   const pathname = usePathname();
   const { session, signOut } = useAuth();
   const appReady = useAppReady();
+  const queryClient = useQueryClient();
   const fetchingCount = useIsFetching();
   const [request, setRequest] = React.useState<ShowcaseRequest | null>(null);
   const [readyScene, setReadyScene] = React.useState<ShowcasePage | null>(null);
+  const [dataLocale, setDataLocale] = React.useState(() => getShowcaseLocale());
 
   React.useEffect(() => {
     let cancelled = false;
@@ -69,11 +75,21 @@ function ActiveShowcaseCaptureCoordinator() {
   }, []);
 
   const requestedLocale = request?.locale;
-  const localeMatches = requestedLocale === undefined || requestedLocale === locale;
+  const targetDataLocale = requestedLocale?.split("-")[0]?.toLowerCase() || "en";
+  const localeMatches =
+    (requestedLocale === undefined || requestedLocale === locale) &&
+    dataLocale === targetDataLocale;
 
   React.useEffect(() => {
-    if (requestedLocale && !localeMatches) setLocale(requestedLocale);
-  }, [requestedLocale, localeMatches, setLocale]);
+    if (requestedLocale && requestedLocale !== locale) setLocale(requestedLocale);
+  }, [requestedLocale, locale, setLocale]);
+
+  React.useEffect(() => {
+    if (dataLocale === targetDataLocale) return;
+    setShowcaseLocale(targetDataLocale);
+    setDataLocale(targetDataLocale);
+    void queryClient.invalidateQueries();
+  }, [dataLocale, queryClient, targetDataLocale]);
 
   const requestedScene = request?.scene ?? null;
   const onRequestedRoute = requestedScene

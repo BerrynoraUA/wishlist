@@ -151,8 +151,9 @@ by the four remaining upright screens.
 
 Edit the copy and line breaks in [showcase-copy.ts](../scripts/showcase/showcase-copy.ts).
 The gallery currently includes English, French, German and Spanish. The capture request
-sets the actual app language through General Translation, waits for the localized route
-to settle, then photographs it. Fixture names and catalog data are shared across languages.
+sets the actual app language through General Translation, switches the showcase fixture
+records in [localization.ts](../packages/backend/supabase/showcase/localization.ts) to
+that language, waits for the localized route to settle, then photographs it.
 
     pnpm screenshots --device iphone-6.9 --locale en --locale fr
     pnpm screenshots --device iphone-6.9 --locale fr --frames-only
