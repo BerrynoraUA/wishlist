@@ -57,9 +57,9 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // With asymmetric signing keys this checks the token here, without an Auth server request.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   if (pathname === "/") {
     if (user) {
@@ -95,5 +95,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|mascot).*)"],
+  // Static file extensions skip the proxy, or signed-out visitors get the login page instead.
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico|mascot|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|json|txt|xml)$).*)",
+  ],
 };
