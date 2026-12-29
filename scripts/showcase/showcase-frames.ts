@@ -451,7 +451,7 @@ async function sceneSticker(
     : await sharp(
         fileURLToPath(
           new URL(
-            `../../packages/mascot/source/${scene === "wishlists" ? "gift-in-hands" : "santa-sack"}.webp`,
+            `../../packages/mascot/source/${scene === "wishlists" ? "lightbulb-idea" : "santa-sack"}.webp`,
             import.meta.url,
           ),
         ),
@@ -473,15 +473,27 @@ async function renderPhone(
   layout: FrameLayout,
   phoneAngle: number,
 ) {
+  // Ensure the offscreen phone canvas fits the full phone height before rotation so
+  // taller captures on 9:16 slots are never clipped flat at the bottom edge.
+  const phoneLayout: FrameLayout = phoneAngle
+    ? {
+        ...layout,
+        height: Math.max(layout.height, layout.deviceY + layout.deviceHeight + layout.bezel * 4),
+      }
+    : layout;
   const screen = await sharp(Buffer.from(screenshot))
-    .resize(layout.screenWidth, layout.screenHeight, {
+    .resize(phoneLayout.screenWidth, phoneLayout.screenHeight, {
       fit: "contain",
       background: appearance === "dark" ? "#000000" : "#FFFFFF",
     })
     .composite([
       {
         input: Buffer.from(
-          roundedMaskSvg(layout.screenWidth, layout.screenHeight, layout.screenCornerRadius),
+          roundedMaskSvg(
+            phoneLayout.screenWidth,
+            phoneLayout.screenHeight,
+            phoneLayout.screenCornerRadius,
+          ),
         ),
         blend: "dest-in",
       },
@@ -489,14 +501,19 @@ async function renderPhone(
     .png()
     .toBuffer();
 
-  const visibleScreen = await clip(screen, layout.screenX, layout.screenY, layout);
+  const visibleScreen = await clip(screen, phoneLayout.screenX, phoneLayout.screenY, phoneLayout);
   const phoneLayers = [
-    { input: Buffer.from(buildDeviceBodySvg(layout, appearance)), left: 0, top: 0 },
+    { input: Buffer.from(buildDeviceBodySvg(phoneLayout, appearance)), left: 0, top: 0 },
     ...(visibleScreen ? [visibleScreen] : []),
-    { input: Buffer.from(buildDeviceOverlaySvg(layout, cutout)), left: 0, top: 0 },
+    { input: Buffer.from(buildDeviceOverlaySvg(phoneLayout, cutout)), left: 0, top: 0 },
   ];
   const phone = await sharp({
-    create: { width: layout.width, height: layout.height, channels: 4, background: "#00000000" },
+    create: {
+      width: phoneLayout.width,
+      height: phoneLayout.height,
+      channels: 4,
+      background: "#00000000",
+    },
   })
     .composite(phoneLayers)
     .png()
@@ -586,7 +603,7 @@ async function renderGiftCard(options: {
   const { cardWidth, angle, scale, price, badge } = options;
   const pad = Math.round(16 * scale);
   const photoSize = cardWidth - pad * 2;
-  const footerHeight = Math.round((badge ? 84 : 58) * scale);
+  const footerHeight = Math.round((badge ? 112 : 70) * scale);
   const cardHeight = pad + photoSize + footerHeight;
   const radius = Math.round(30 * scale);
   const photoRadius = Math.round(20 * scale);
@@ -608,10 +625,15 @@ async function renderGiftCard(options: {
   const pillWidth = Math.round(Math.max(96, price.length * 22 + 34) * scale);
   const pillHeight = Math.round(42 * scale);
   const pillX = pad;
-  const pillY = pad + photoSize + Math.round(10 * scale);
+  const pillY = pad + photoSize + Math.round(12 * scale);
+  const badgeHeight = Math.round(34 * scale);
+  const badgeY = pillY + pillHeight + Math.round(10 * scale);
+  const badgeWidth = Math.round(
+    Math.min(photoSize, Math.max(126, (badge?.length ?? 0) * 14 + 42) * scale),
+  );
   const badgeSvg = badge
-    ? `<rect x="${pillX}" y="${pillY + pillHeight + Math.round(8 * scale)}" width="${Math.round(Math.max(118, badge.length * 14 + 34) * scale)}" height="${Math.round(30 * scale)}" rx="${Math.round(15 * scale)}" fill="#E7F8EE" />
-    <text x="${pillX + Math.round(14 * scale)}" y="${pillY + pillHeight + Math.round(28 * scale)}" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="${Math.round(18 * scale)}" font-weight="700" fill="#157347">${escapeXml(badge)}</text>`
+    ? `<rect x="${pillX}" y="${badgeY}" width="${badgeWidth}" height="${badgeHeight}" rx="${Math.round(badgeHeight / 2)}" fill="#E3F7EC" />
+    <text x="${pillX + Math.round(16 * scale)}" y="${badgeY + Math.round(badgeHeight * 0.69)}" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="${Math.round(19 * scale)}" font-weight="700" fill="#157347">${escapeXml(badge)}</text>`
     : "";
 
   const cardBg =
@@ -707,9 +729,9 @@ function buildDiagonalHeroBackgroundSvg(
     <path transform="translate(${width * 1.86} ${height * 0.34}) scale(${scale * 1.0})" d="M0 -22q4 18 22 22-18 4-22 22-4-18-22-22 18-4 22-22z"/>
     <path transform="translate(${width * 1.12} ${height * 0.06}) scale(${scale * 0.75})" d="M0 -22q4 18 22 22-18 4-22 22-4-18-22-22 18-4 22-22z"/>
   </g>
-  <g fill="none" stroke="${emphasis}" stroke-width="${4 * scale}" stroke-linecap="round" stroke-dasharray="${8 * scale} ${10 * scale}" opacity=".8">
-    <path d="M${width * 0.38} ${height * 0.43} Q${width * 0.49} ${height * 0.38} ${width * 0.56} ${height * 0.45}" />
-    <path d="M${width * 1.66} ${height * 0.48} Q${width * 1.61} ${height * 0.38} ${width * 1.52} ${height * 0.39}" />
+  <g fill="none" stroke="${emphasis}" stroke-width="${4 * scale}" stroke-linecap="round" stroke-linejoin="round" opacity=".82">
+    <path d="M${width * 0.37} ${height * 0.43} Q${width * 0.48} ${height * 0.38} ${width * 0.56} ${height * 0.44}" stroke-dasharray="${9 * scale} ${10 * scale}" />
+    <path d="M${width * 0.535} ${height * 0.422} L${width * 0.565} ${height * 0.444} L${width * 0.53} ${height * 0.456}" />
   </g>
   <rect x="${leftPad}" y="${badgeY}" width="${Math.round(186 * scale)}" height="${badgeH}" rx="${Math.round(badgeH / 2)}" fill="#FFFFFF" fill-opacity=".18" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="${Math.max(2, Math.round(2 * scale))}" />
   <text x="${leftPad + Math.round(93 * scale)}" y="${badgeY + Math.round(badgeH * 0.67)}" text-anchor="middle" font-family="${escapeXml(frames.headlineFontFamily)}" font-size="${Math.round(28 * scale)}" font-weight="800" fill="#FFFFFF">Wishlane</text>
@@ -789,12 +811,12 @@ export async function renderDiagonalHeroPair(options: {
       scale,
     }),
     sharp(
-      fileURLToPath(new URL("../../packages/mascot/source/gift-in-hands.webp", import.meta.url)),
+      fileURLToPath(new URL("../../packages/mascot/source/lightbulb-idea.webp", import.meta.url)),
     )
       .trim()
       .resize({
-        width: Math.round((isTall ? 310 : 250) * scale),
-        height: Math.round((isTall ? 310 : 250) * scale),
+        width: Math.round((isTall ? 320 : 260) * scale),
+        height: Math.round((isTall ? 320 : 260) * scale),
         fit: "inside",
       })
       .rotate(-5, { background: "#00000000" })
