@@ -143,11 +143,12 @@ shows up as pending changes and never rides along in an EAS build archive.
 
 Framed images keep the exact store dimensions. The gallery pairs Wishlane's pink and
 plum with gift-wrap curves, a color field behind the display, and one two-line headline
-per scene. The gift-link and sharing scenes tilt the whole phone and sit over a
-ticket-shaped card. The list, discovery and Secret Santa screens stay upright so
-their denser content is easy to scan. The add and system share sheets keep the complete
-phone visible so their bottom actions remain in frame. Hardware cutouts follow the
-selected slot.
+per scene. The opening pair uses one diagonal save-from-link phone. Its lower
+left edge enters the wishlists slide, and the rest of the phone appears on the
+save-from-link slide. Each slide keeps its own headline. The remaining phones
+are upright to make denser screens easier to scan. Render `wishlists` and
+`item-link` together to create the pair. Rendering just one of these scenes
+produces a standalone slide.
 
 Edit the copy and line breaks in [showcase-copy.ts](../scripts/showcase/showcase-copy.ts).
 The gallery currently includes English, French, German and Spanish. The capture request

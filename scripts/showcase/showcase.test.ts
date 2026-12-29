@@ -38,7 +38,12 @@ import {
   renderFeatureGraphic,
   validateFeatureGraphic,
 } from "./showcase-feature-graphic.ts";
-import { buildDeviceOverlaySvg, computeFrameLayout, fitFontSize } from "./showcase-frames.ts";
+import {
+  buildDeviceOverlaySvg,
+  computeFrameLayout,
+  fitFontSize,
+  renderFramedScreenshot,
+} from "./showcase-frames.ts";
 import {
   normalizeStorePng,
   pngFromScreencap,
@@ -261,6 +266,50 @@ describe("store asset validation", () => {
 });
 
 describe("frame layout", () => {
+  it("continues the same capture across the opening slide edges", async () => {
+    const linked = new PNG({ width: 120, height: 240 });
+    for (let i = 0; i < linked.data.length; i += 4) {
+      linked.data.set([0, 255, 0, 255], i);
+    }
+    const openingLink = PNG.sync.write(linked);
+    const spec = { ...PLAY_SPEC, width: 360, height: 640 };
+    const options = {
+      openingLink,
+      spec,
+      appearance: "light",
+      cutout: "punch-hole",
+      frames: showcaseConfig.frames,
+    } as const;
+    const left = PNG.sync.read(
+      await renderFramedScreenshot({
+        ...options,
+        scene: "wishlists",
+        screenshot: rgbaPng(120, 240),
+      }),
+    );
+    const right = PNG.sync.read(
+      await renderFramedScreenshot({
+        ...options,
+        scene: "item-link",
+        screenshot: openingLink,
+      }),
+    );
+    let adjacentRows = 0;
+    for (let y = 0; y < spec.height; y++) {
+      const edge = (y * spec.width + spec.width - 1) * 4;
+      const next = y * spec.width * 4;
+      if (
+        left.data[edge] === 0 &&
+        left.data[edge + 1] === 255 &&
+        right.data[next] === 0 &&
+        right.data[next + 1] === 255
+      ) {
+        adjacentRows++;
+      }
+    }
+    expect(adjacentRows).toBeGreaterThan(spec.height / 10);
+  });
+
   it("fits the complete phone below the caption", () => {
     const layout = computeFrameLayout(APPLE_SPEC, 2);
     expect(layout.deviceX).toBeGreaterThan(0);

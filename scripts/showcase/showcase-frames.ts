@@ -75,8 +75,6 @@ const TREATMENTS = {
 
 const PHONE_ANGLES: Partial<Record<ShowcaseScene, number>> = {
   "item-link": -7,
-  wishlist: 6,
-  share: 7,
 };
 
 const STICKERS = {
@@ -306,6 +304,8 @@ function buildFrameBackgroundSvg(
   appearance: ShowcaseAppearance,
   frames: ShowcaseFrameConfig,
   scene: ShowcaseScene,
+  phoneAngle: number,
+  pairedLink: boolean,
 ): string {
   const treatment = TREATMENTS[scene];
   const dark = appearance === "dark";
@@ -320,12 +320,18 @@ function buildFrameBackgroundSvg(
   const lineHeight = Math.round(size * 1.11);
   const tilt = scene === "item-link" || scene === "wishlist" ? 3 : -3;
   const stageTop = Math.round(layout.deviceY + width * 0.19);
-  const phoneAngle = PHONE_ANGLES[scene] ?? 0;
   const backing = phoneAngle
     ? `<g transform="rotate(${-phoneAngle * 1.9} ${x} ${layout.deviceY + layout.deviceHeight / 2})">
       <rect x="${layout.deviceX - 14 * scale}" y="${layout.deviceY + 114 * scale}" width="${layout.deviceWidth + 28 * scale}" height="${layout.deviceHeight - 170 * scale}" rx="${layout.cornerRadius}" fill="${ribbon}" opacity=".57" />
       <rect x="${layout.deviceX + 6 * scale}" y="${layout.deviceY + 134 * scale}" width="${layout.deviceWidth - 12 * scale}" height="${layout.deviceHeight - 210 * scale}" rx="${layout.cornerRadius}" fill="none" stroke="${emphasis}" stroke-opacity=".38" stroke-width="${2 * scale}" />
       <path d="M${layout.deviceX + 16 * scale} ${layout.deviceY + layout.deviceHeight - 108 * scale} h${layout.deviceWidth - 32 * scale}" stroke="${emphasis}" stroke-opacity=".52" stroke-width="${2 * scale}" stroke-dasharray="${5 * scale} ${8 * scale}" />
+    </g>`
+    : "";
+  const linkDetails = pairedLink
+    ? `<g transform="translate(${width * 0.82} ${height * 0.68}) scale(${scale}) rotate(-13)" fill="none" stroke="${emphasis}" opacity=".28" stroke-width="2.5">
+      <path d="M-51 -34 H10 L43 0 10 34 H-51 Q-58 34-58 27 V-27 Q-58-34-51-34Z" />
+      <circle cx="23" cy="0" r="5" />
+      <path d="M28 0 C84 3 89-58 46-54" stroke-dasharray="4 7" stroke-linecap="round" />
     </g>`
     : "";
   const text = headline
@@ -358,6 +364,7 @@ function buildFrameBackgroundSvg(
     <circle cx="1041" cy="109" r="4" opacity=".75"/>
   </g>
   ${backing}
+  ${linkDetails}
   ${text}
 </svg>`;
 }
@@ -444,9 +451,10 @@ function roundedMaskSvg(width: number, height: number, radius: number): string {
 async function sceneSticker(
   layout: FrameLayout,
   scene: ShowcaseScene,
+  paired: boolean,
 ): Promise<sharp.OverlayOptions | null> {
   const scale = layout.scale;
-  const right = scene !== "item-link" && scene !== "discover";
+  const right = scene === "item-link" ? paired : scene !== "discover";
   const path = STICKERS[scene];
   const size = Math.round(128 * scale);
   const top = Math.round(layout.deviceY + scale * (path ? 190 : -37));
@@ -481,30 +489,17 @@ async function sceneSticker(
   return clip(item, left, top, layout);
 }
 
-export async function renderFramedScreenshot(options: {
-  readonly screenshot: Uint8Array;
-  readonly spec: ShowcaseStoreAssetSpec;
-  readonly appearance: ShowcaseAppearance;
-  readonly scene: ShowcaseScene;
-  readonly locale?: ShowcaseLocale;
-  readonly cutout: ShowcaseCameraCutout;
-  readonly frames: ShowcaseFrameConfig;
-}): Promise<Buffer> {
-  const headline = SHOWCASE_COPY[options.locale ?? "en"].headlines[options.scene];
-  const source = readPngMetadata(options.screenshot);
-  const phoneAngle = PHONE_ANGLES[options.scene] ?? 0;
-  const layout = computeFrameLayout(
-    options.spec,
-    headline.length,
-    TREATMENTS[options.scene].width,
-    source.height / source.width,
-    phoneAngle,
-  );
-
-  const screen = await sharp(Buffer.from(options.screenshot))
+async function renderPhone(
+  screenshot: Uint8Array,
+  appearance: ShowcaseAppearance,
+  cutout: ShowcaseCameraCutout,
+  layout: FrameLayout,
+  phoneAngle: number,
+) {
+  const screen = await sharp(Buffer.from(screenshot))
     .resize(layout.screenWidth, layout.screenHeight, {
       fit: "contain",
-      background: options.appearance === "dark" ? "#000000" : "#FFFFFF",
+      background: appearance === "dark" ? "#000000" : "#FFFFFF",
     })
     .composite([
       {
@@ -519,9 +514,9 @@ export async function renderFramedScreenshot(options: {
 
   const visibleScreen = await clip(screen, layout.screenX, layout.screenY, layout);
   const phoneLayers = [
-    { input: Buffer.from(buildDeviceBodySvg(layout, options.appearance)), left: 0, top: 0 },
+    { input: Buffer.from(buildDeviceBodySvg(layout, appearance)), left: 0, top: 0 },
     ...(visibleScreen ? [visibleScreen] : []),
-    { input: Buffer.from(buildDeviceOverlaySvg(layout, options.cutout)), left: 0, top: 0 },
+    { input: Buffer.from(buildDeviceOverlaySvg(layout, cutout)), left: 0, top: 0 },
   ];
   const phone = await sharp({
     create: { width: layout.width, height: layout.height, channels: 4, background: "#00000000" },
@@ -547,23 +542,90 @@ export async function renderFramedScreenshot(options: {
     top = Math.round(-(original.trimOffsetTop ?? 0) + (original.height - info.height) / 2);
   }
 
-  const layers: sharp.OverlayOptions[] = [];
-  const phoneShadow = await shadowFor(phoneImage, left, top, layout, {
-    blur: 32 * layout.scale,
-    opacity: 0.28,
-    dy: Math.round(24 * layout.scale),
-    color: options.appearance === "dark" ? "#000000" : "#3B0B22",
-  });
-  const visiblePhone = await clip(phoneImage, left, top, layout);
-  if (phoneShadow) layers.push(phoneShadow);
-  if (visiblePhone) layers.push(visiblePhone);
+  return { image: phoneImage, left, top };
+}
 
-  const sticker = await sceneSticker(layout, options.scene);
+export async function renderFramedScreenshot(options: {
+  readonly openingLink?: Uint8Array;
+  readonly screenshot: Uint8Array;
+  readonly spec: ShowcaseStoreAssetSpec;
+  readonly appearance: ShowcaseAppearance;
+  readonly scene: ShowcaseScene;
+  readonly locale?: ShowcaseLocale;
+  readonly cutout: ShowcaseCameraCutout;
+  readonly frames: ShowcaseFrameConfig;
+}): Promise<Buffer> {
+  const headline = SHOWCASE_COPY[options.locale ?? "en"].headlines[options.scene];
+  const source = readPngMetadata(options.screenshot);
+  const isOpeningLead = options.scene === "wishlists";
+  const openingLink =
+    isOpeningLead || options.scene === "item-link" ? options.openingLink : undefined;
+  const phoneAngle = PHONE_ANGLES[options.scene] ?? 0;
+  const layout = computeFrameLayout(
+    options.spec,
+    headline.length,
+    openingLink && isOpeningLead ? 0.73 : TREATMENTS[options.scene].width,
+    source.height / source.width,
+    phoneAngle,
+  );
+
+  const phones = [];
+  if (!openingLink || isOpeningLead) {
+    const phone = await renderPhone(
+      options.screenshot,
+      options.appearance,
+      options.cutout,
+      layout,
+      phoneAngle,
+    );
+    phones.push({
+      ...phone,
+      left: phone.left - (openingLink ? Math.round(layout.width * 0.071) : 0),
+    });
+  }
+  if (openingLink) {
+    const link = readPngMetadata(openingLink);
+    const sharedLayout = computeFrameLayout(options.spec, 2, null, link.height / link.width, 22);
+    const shared = await renderPhone(
+      openingLink,
+      options.appearance,
+      options.cutout,
+      sharedLayout,
+      22,
+    );
+    phones.push({
+      ...shared,
+      left: shared.left + Math.round(layout.width * (isOpeningLead ? 0.79 : -0.21)),
+    });
+  }
+
+  const layers: sharp.OverlayOptions[] = [];
+  for (const phone of phones) {
+    const shadow = await shadowFor(phone.image, phone.left, phone.top, layout, {
+      blur: 32 * layout.scale,
+      opacity: 0.28,
+      dy: Math.round(24 * layout.scale),
+      color: options.appearance === "dark" ? "#000000" : "#3B0B22",
+    });
+    const visible = await clip(phone.image, phone.left, phone.top, layout);
+    if (shadow) layers.push(shadow);
+    if (visible) layers.push(visible);
+  }
+
+  const sticker = await sceneSticker(layout, options.scene, Boolean(openingLink));
   if (sticker) layers.push(sticker);
 
   const framed = await sharp(
     Buffer.from(
-      buildFrameBackgroundSvg(layout, headline, options.appearance, options.frames, options.scene),
+      buildFrameBackgroundSvg(
+        layout,
+        headline,
+        options.appearance,
+        options.frames,
+        options.scene,
+        openingLink ? 0 : phoneAngle,
+        Boolean(openingLink && !isOpeningLead),
+      ),
     ),
   )
     .composite(layers)

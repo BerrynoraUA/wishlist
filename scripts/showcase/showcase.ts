@@ -612,11 +612,17 @@ async function renderCaptureFrames(
   );
   await NodeFSP.mkdir(destinationDirectory, { recursive: true });
 
+  const readScene = (scene: ShowcaseScene) =>
+    NodeFSP.readFile(NodePath.join(source, `${showcaseSceneFileStem(scene, capture.gallery)}.png`));
+  const openingLink =
+    capture.scenes.includes("wishlists") && capture.scenes.includes("item-link")
+      ? await readScene("item-link")
+      : undefined;
+
   for (const scene of capture.scenes) {
     const framed = await renderFramedScreenshot({
-      screenshot: await NodeFSP.readFile(
-        NodePath.join(source, `${showcaseSceneFileStem(scene, capture.gallery)}.png`),
-      ),
+      screenshot: scene === "item-link" && openingLink ? openingLink : await readScene(scene),
+      openingLink,
       spec: capture.device.storeAsset,
       appearance: capture.appearance,
       scene,
