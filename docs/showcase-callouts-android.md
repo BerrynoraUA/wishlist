@@ -38,9 +38,9 @@ copy has to move with them.
 | `wishlists`          |  1  | Taken items show up — / no double gifts                  | the **3 Reserved** stat card            | left  | 0.300, 0.352  | +0.140  |   366, 848    |    324, 676    |
 | `wishlists`          |  2  | You choose who / gets to see it                          | **Friends only** on the Birthday card   | right | 0.675, 0.702  | −0.086  |   692, 1389   |   729, 1348    |
 | `item-link`          |  1  | Drop a link — / that's it                                | the pasted **URL field**                | right | 0.720, 0.338  | −0.160  |   731, 827    |    778, 649    |
-| `item-link`          |  2  | Photo and price, / pulled in for you                     | the auto-filled **279.00** price        | left  | 0.300, 0.866  | −0.125  |   366, 1643   |   324, 1663    |
+| `item-link`          |  2  | Photo and price, / pulled in for you                     | the auto-filled **79.99** price         | left  | 0.300, 0.866  | −0.125  |   366, 1643   |   324, 1663    |
 | `discover`           |  1  | Never miss a date — / we remind you in time              | **Jamie Chen's Birthday in 9 days**     | left  | 0.720, 0.2405 | −0.094  |   731, 676    |    778, 462    |
-| `discover`           |  2  | Mark the gift you're giving — / no one else will take it | the greyed **RESERVED** Kindle          | right | 0.880, 0.660  | +0.152  |   871, 1324   |   950, 1267    |
+| `discover`           |  2  | Mark the gift you're giving — / no one else will take it | the greyed **RESERVED** speaker         | right | 0.880, 0.660  | +0.152  |   871, 1324   |   950, 1267    |
 | `secret-santa`       |  1  | Date, budget, people — / it runs itself                  | the **GBP 50** budget                   | left  | 0.235, 0.431  | +0.100  |   309, 970    |    254, 828    |
 | `secret-santa`       |  2  | Same budget / for everyone                               | **6 participants** on Studio gift swap  | right | 0.632, 0.738  | −0.152  |   655, 1445   |   683, 1417    |
 | `secret-santa-event` |  1  | Your match. / Just for your eyes                         | the drawn match, **Jamie Chen**         | right | 0.620, 0.323  | −0.115  |   644, 803    |    670, 620    |

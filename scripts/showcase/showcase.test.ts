@@ -537,14 +537,21 @@ describe("host environment resolution", () => {
 
 describe("showcase content assets", () => {
   it("points every fixture image at a file the control server can serve", () => {
-    const urls = [
+    const ownUrls = [
       ...SHOWCASE_WISHLISTS.map((wishlist) => wishlist.image_url),
       ...SHOWCASE_ITEMS.map((item) => item.image_url),
       ...SHOWCASE_SECRET_SANTA_LIST.items.map((event) => event.image_url),
-    ].filter((url): url is string => url !== null);
+    ].filter((url) => url !== null);
 
-    expect(urls).toHaveLength(16);
-    expect(new Set(urls).size).toBe(16);
+    expect(ownUrls).toHaveLength(15);
+    expect(new Set(ownUrls).size).toBe(15);
+
+    const urls = [
+      ...ownUrls,
+      ...SHOWCASE_DISCOVER_SECTIONS.flatMap((section) => section.items.map((item) => item.image)),
+      ...SHOWCASE_GIFT_SUGGESTIONS.items.map((item) => item.image_url),
+      SHOWCASE_SCRAPED_PRODUCT.image,
+    ].filter((url) => url !== null);
     expect(
       urls.every((url) =>
         NodeFS.existsSync(`scripts/showcase/assets/${url.slice(showcaseAssetUrl("").length)}`),
