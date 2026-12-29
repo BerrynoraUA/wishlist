@@ -25,6 +25,7 @@ import {
   showcaseAssetUrl,
   showcaseAvatarUrl,
 } from "./constants";
+import { SHOWCASE_ITEM_SET } from "./item-sets";
 
 /**
  * One capture run is minutes long, so a single origin keeps every relative label
@@ -122,6 +123,14 @@ export const PRIORITY_NAMES: Readonly<Record<string, string>> = {
   [PRIORITY_IDS.HIGH]: "High",
 };
 
+const BIRTHDAY_PRIORITIES = [
+  PRIORITY_IDS.HIGH,
+  PRIORITY_IDS.MEDIUM,
+  PRIORITY_IDS.LOW,
+  PRIORITY_IDS.MEDIUM,
+  PRIORITY_IDS.HIGH,
+];
+
 const WISHLIST_SEEDS: readonly ShowcaseWishlistSeed[] = [
   {
     id: SHOWCASE_WISHLIST_ID,
@@ -132,48 +141,14 @@ const WISHLIST_SEEDS: readonly ShowcaseWishlistSeed[] = [
     pinned: true,
     eventInDays: 24,
     coverAsset: "birthday-wishes.jpg",
-    items: [
-      {
-        name: "Owala FreeSip Water Bottle (32 oz)",
-        description: "My new emotional support water bottle",
-        price: "34.99",
-        priorityId: PRIORITY_IDS.HIGH,
-        url: "https://owalalife.com/products/freesip",
-        imageAsset: "items/owala-freesip.jpg",
-      },
-      {
-        name: "LEGO Botanicals Bonsai Tree",
-        description: "A plant I actually can't kill",
-        price: "49.99",
-        priorityId: PRIORITY_IDS.MEDIUM,
-        url: "https://www.lego.com/en-us/product/bonsai-tree-10281",
-        imageAsset: "items/lego-bonsai-tree.jpg",
-      },
-      {
-        name: 'Dunder Mifflin "World\'s Best Boss" Mug',
-        description: "Definitely did not buy this for myself",
-        price: "16.99",
-        priorityId: PRIORITY_IDS.LOW,
-        url: "https://www.nbcstore.com/products/the-office-worlds-best-boss-mug",
-        imageAsset: "items/worlds-best-boss-mug.jpg",
-      },
-      {
-        name: "Oversized Wearable Hoodie Blanket",
-        description: "Winter uniform, do not perceive me",
-        price: "49.00",
-        priorityId: PRIORITY_IDS.MEDIUM,
-        url: "https://theoodie.com/products/oodie-original",
-        imageAsset: "items/wearable-hoodie-blanket.jpg",
-      },
-      {
-        name: "AirPods Pro 3",
-        description: "For pretending I can't hear anyone",
-        price: "249.00",
-        priorityId: PRIORITY_IDS.HIGH,
-        url: "https://www.apple.com/shop/buy-airpods/airpods-pro-3",
-        imageAsset: "items/airpods-pro-3.jpg",
-      },
-    ],
+    items: SHOWCASE_ITEM_SET.birthday.map((gift, index) => ({
+      name: gift.title,
+      description: gift.description,
+      price: gift.price,
+      priorityId: BIRTHDAY_PRIORITIES[index],
+      url: gift.url,
+      imageAsset: gift.imageAsset,
+    })),
   },
   {
     id: wishlistId(2),
@@ -384,8 +359,7 @@ interface ShowcaseDiscoverSeed {
 }
 
 /** Shared with the Secret Santa suggestions, which are drawn from this same list. */
-const JAMIE_BURRITO_BLANKET_URL = "https://www.amazon.com/dp/B07QX3S51F";
-const JAMIE_DUCK_LIGHT_URL = "https://www.amazon.com/dp/B0B4W9L3M2";
+const [JAMIE_FIRST_GIFT, JAMIE_SECOND_GIFT] = SHOWCASE_ITEM_SET.jamie;
 
 const DISCOVER_SEEDS: readonly ShowcaseDiscoverSeed[] = [
   {
@@ -395,15 +369,7 @@ const DISCOVER_SEEDS: readonly ShowcaseDiscoverSeed[] = [
     wishlist: "Birthday",
     eventInDays: 9,
     items: [
-      {
-        title: "Giant Tortilla Burrito Blanket",
-        description: "Yes, I want to become a human burrito",
-        price: "28.00",
-        store: "amazon.com",
-        imageAsset: "items/burrito-blanket.jpg",
-        url: JAMIE_BURRITO_BLANKET_URL,
-        priorityId: PRIORITY_IDS.HIGH,
-      },
+      { ...JAMIE_FIRST_GIFT, priorityId: PRIORITY_IDS.HIGH },
       {
         title: "Marshall Emberton II Speaker",
         price: "129.99",
@@ -412,15 +378,7 @@ const DISCOVER_SEEDS: readonly ShowcaseDiscoverSeed[] = [
         url: "https://www.marshall.com/us/en/product/emberton-ii",
         reserved: true,
       },
-      {
-        title: "Squishy Lying Duck Night Light",
-        description: "He looks how I feel on Mondays",
-        price: "19.99",
-        store: "amazon.com",
-        imageAsset: "items/duck-night-light.jpg",
-        url: JAMIE_DUCK_LIGHT_URL,
-        priorityId: PRIORITY_IDS.MEDIUM,
-      },
+      { ...JAMIE_SECOND_GIFT, priorityId: PRIORITY_IDS.MEDIUM },
       {
         title: "Nintendo Switch Lite",
         price: "199.99",
@@ -607,18 +565,18 @@ export const SHOWCASE_GIFT_SUGGESTIONS: VisibleItemsResponse = {
       wishlist_image_url: null,
       // Both suggestions stay under the event's USD 50, because the card above them
       // promises exactly that.
-      name: "Giant Tortilla Burrito Blanket",
-      description: "Yes, I want to become a human burrito",
-      price: "28.00",
+      name: JAMIE_FIRST_GIFT.title,
+      description: JAMIE_FIRST_GIFT.description,
+      price: JAMIE_FIRST_GIFT.price,
       discount_price: null,
       has_discount: false,
-      effective_price: 28,
+      effective_price: Number(JAMIE_FIRST_GIFT.price),
       discount_end_date: null,
       currency: "USD",
       priority_id: PRIORITY_IDS.HIGH,
       priority_name: PRIORITY_NAMES[PRIORITY_IDS.HIGH] ?? null,
-      url: JAMIE_BURRITO_BLANKET_URL,
-      image_url: showcaseAssetUrl("content/items/burrito-blanket.jpg"),
+      url: JAMIE_FIRST_GIFT.url,
+      image_url: showcaseAssetUrl(`content/${JAMIE_FIRST_GIFT.imageAsset}`),
       status: 0,
       reserved_by: null,
       created_at: daysFromNow(-6),
@@ -629,18 +587,18 @@ export const SHOWCASE_GIFT_SUGGESTIONS: VisibleItemsResponse = {
       wishlist_id: "5b0f9c40-0000-4000-8000-000000000700",
       wishlist_title: "Birthday",
       wishlist_image_url: null,
-      name: "Squishy Lying Duck Night Light",
-      description: "He looks how I feel on Mondays",
-      price: "19.99",
+      name: JAMIE_SECOND_GIFT.title,
+      description: JAMIE_SECOND_GIFT.description,
+      price: JAMIE_SECOND_GIFT.price,
       discount_price: null,
       has_discount: false,
-      effective_price: 19.99,
+      effective_price: Number(JAMIE_SECOND_GIFT.price),
       discount_end_date: null,
       currency: "USD",
       priority_id: PRIORITY_IDS.MEDIUM,
       priority_name: PRIORITY_NAMES[PRIORITY_IDS.MEDIUM] ?? null,
-      url: JAMIE_DUCK_LIGHT_URL,
-      image_url: showcaseAssetUrl("content/items/duck-night-light.jpg"),
+      url: JAMIE_SECOND_GIFT.url,
+      image_url: showcaseAssetUrl(`content/${JAMIE_SECOND_GIFT.imageAsset}`),
       status: 0,
       reserved_by: null,
       created_at: daysFromNow(-11),

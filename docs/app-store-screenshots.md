@@ -251,6 +251,10 @@ or a Docker daemon, so a Mac with Xcode and the repo is the whole requirement.
 
 - People, wishlists, items, prices, friendships and the Secret Santa event:
   [data.ts](../packages/backend/supabase/showcase/data.ts)
+- The gifts on the Birthday lists, in the Secret Santa suggestions and behind the pasted
+  link: [item-sets.ts](../packages/backend/supabase/showcase/item-sets.ts). Build with
+  `EXPO_PUBLIC_SHOWCASE_ITEM_SET=kitchen`, `pets` or `office` for a themed set. The default
+  is `mixed`. Start the control server with the same value, so its shop page matches.
 - Which queries the stand-in answers:
   [client.ts](../packages/backend/supabase/showcase/client.ts)
 - Scenes, ids and the control/asset origin shared with the runner:

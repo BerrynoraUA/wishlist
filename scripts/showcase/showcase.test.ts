@@ -4,6 +4,7 @@ import * as NodePath from "node:path";
 import { PNG } from "pngjs";
 import { describe, expect, it } from "vitest";
 
+import { showcaseItemSet } from "../../packages/backend/supabase/showcase/item-sets.ts";
 import {
   isShowcaseAppScene,
   SHOWCASE_ITEM_LINK_URL,
@@ -644,5 +645,23 @@ describe("control server", () => {
     } finally {
       await control.close();
     }
+  });
+});
+
+describe("showcase item sets", () => {
+  it.each(["mixed", "kitchen", "pets", "office"])(
+    "%s has every photo and fits the budget",
+    (name) => {
+      const { birthday, jamie, link } = showcaseItemSet(name);
+      for (const gift of [...birthday, ...jamie, link]) {
+        const photo = NodePath.join(import.meta.dirname, "assets/content", gift.imageAsset);
+        expect(NodeFS.existsSync(photo), gift.imageAsset).toBe(true);
+      }
+      for (const gift of jamie) expect(Number(gift.price)).toBeLessThan(50);
+    },
+  );
+
+  it("refuses a misspelled set instead of recording the default gifts", () => {
+    expect(() => showcaseItemSet("ofice")).toThrow(/Use one of: mixed, kitchen, pets, office/u);
   });
 });
