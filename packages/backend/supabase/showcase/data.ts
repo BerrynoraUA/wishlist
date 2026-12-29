@@ -132,9 +132,6 @@ const WISHLIST_SEEDS: readonly ShowcaseWishlistSeed[] = [
     pinned: true,
     eventInDays: 24,
     coverAsset: "birthday-wishes.jpg",
-    // Mixed on purpose: a gallery of nothing but electronics reads as a gadget tracker
-    // rather than a wishlist. The camera is left to the create-from-link scene, which adds
-    // it to this list.
     items: [
       {
         name: "Owala FreeSip Water Bottle (32 oz)",
@@ -390,12 +387,6 @@ interface ShowcaseDiscoverSeed {
 const JAMIE_BURRITO_BLANKET_URL = "https://www.amazon.com/dp/B07QX3S51F";
 const JAMIE_DUCK_LIGHT_URL = "https://www.amazon.com/dp/B0B4W9L3M2";
 
-/**
- * Discover is the friends-facing half of the app, so these are other people's lists
- * rather than the owner's. One item is already reserved, which is what stops two people
- * buying the same present and is the whole point of the screen. Each list opens on
- * a small everyday gift, so the two cards on screen show the range people ask for.
- */
 const DISCOVER_SEEDS: readonly ShowcaseDiscoverSeed[] = [
   {
     friendIndex: 0,
