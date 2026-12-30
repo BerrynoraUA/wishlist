@@ -28,8 +28,8 @@ export const SHOWCASE_COPY = {
       share: ["Знайшли подарунок?", "Поділіться у Wishlane"],
       "secret-santa-event": ["Таємний Санта", "без клопотів"],
     },
-    heroRight: ["Кожне бажання", "готове до обміну"],
-    heroReserved: "Заброньовано",
+    heroRight: ["Кожним бажанням", "легко поділитися"],
+    heroReserved: "Зарезервовано",
   },
   de: {
     headlines: {
@@ -69,7 +69,7 @@ export const SHOWCASE_COPY = {
   },
   ja: {
     headlines: {
-      wishlists: ["ほしい物リストを", "ひとつにまとめて"],
+      wishlists: ["ほしい物リストを", "ひとまとめに"],
       "item-link": ["どのお店からも", "すぐ保存"],
       discover: ["かぶらない", "ギフト選び"],
       wishlist: ["大切な人と", "リストを共有"],
@@ -155,7 +155,7 @@ export const SHOWCASE_COPY = {
     headlines: {
       wishlists: ["Al je verlanglijstjes", "op één plek"],
       "item-link": ["Bewaar cadeaus", "uit elke winkel"],
-      discover: ["Kies het cadeau", "zonder dubbele"],
+      discover: ["Kies een cadeau", "zonder dubbelingen"],
       wishlist: ["Deel je lijstje", "met je dierbaren"],
       share: ["Cadeau gevonden?", "Deel met Wishlane"],
       "secret-santa-event": ["Lootjes trekken", "zo geregeld"],
@@ -189,12 +189,12 @@ export const SHOWCASE_COPY = {
   },
   vi: {
     headlines: {
-      wishlists: ["Mọi danh sách ước", "tại một nơi"],
+      wishlists: ["Mọi danh sách mong muốn", "tại một nơi"],
       "item-link": ["Lưu quà tặng", "từ mọi cửa hàng"],
       discover: ["Chọn đúng quà,", "không bị trùng"],
       wishlist: ["Chia sẻ danh sách", "với người thân"],
       share: ["Thấy món quà hay?", "Gửi vào Wishlane"],
-      "secret-santa-event": ["Ông già Noel bí mật", "thật gọn gàng"],
+      "secret-santa-event": ["Bốc thăm tặng quà", "thật dễ dàng"],
     },
     heroRight: ["Mọi mong ước", "sẵn sàng chia sẻ"],
     heroReserved: "Đã đặt",
@@ -479,7 +479,7 @@ export const SHOWCASE_COPY = {
     headlines: {
       wishlists: ["همه لیست‌های آرزو", "در یک مکان"],
       "item-link": ["ذخیره هدیه", "از هر فروشگاهی"],
-      discover: ["هدیه مناسب انتخاب کن", "بدون تکراری"],
+      discover: ["هدیه مناسب انتخاب کن", "بدون تکرار"],
       wishlist: ["لیستت را به اشتراک بگذار", "با عزیزانت"],
       share: ["هدیه‌ای پیدا کردی؟", "به Wishlane بفرست"],
       "secret-santa-event": ["تبادل هدیه", "ساده و منظم"],

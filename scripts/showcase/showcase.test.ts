@@ -34,6 +34,7 @@ import {
   startShowcaseControlServer,
 } from "./showcase-control-server.ts";
 import { SHOWCASE_COPY } from "./showcase-copy.ts";
+import { auditShowcaseTranslations } from "./showcase-review.ts";
 import {
   buildFeatureGraphicSvg,
   renderFeatureGraphic,
@@ -760,5 +761,11 @@ describe("showcase item sets", () => {
       items: [{ title: "Cámara Fujifilm Instax Mini 12" }],
     });
     expect(localizeShowcaseData(sample, "en")).toStrictEqual(sample);
+  });
+
+  it("audits all app locales for complete copy and showcase record translations", () => {
+    expect(auditShowcaseTranslations()).toStrictEqual([]);
+    const missing = auditShowcaseTranslations(["xx"]);
+    expect(missing.some((finding) => finding.locale === "xx")).toBe(true);
   });
 });

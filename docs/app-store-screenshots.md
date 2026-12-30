@@ -167,6 +167,31 @@ codes for both platforms are maintained in [store/listings.js](../apps/native/st
 The design research and public archive coverage are recorded in
 [the screenshot design notes](#design-references).
 
+## Post-generation review
+
+Every store screenshot generation run must be followed by a separate review pass before
+packaging or uploading:
+
+    pnpm screenshots:review
+
+The command audits every locale in [listings.js](../apps/native/store/listings.js) for
+untranslated headlines, badges, or showcase records, verifies every framed PNG against its
+store specification and diagonal hero seam continuity, and renders readable contact sheets
+in `apps/native/artifacts/review/sheets/` along with `review-manifest.json`.
+
+A separate review pass (or independent reviewer agent) must then inspect all contact sheets
+and locale copy for:
+
+- Translation quality and completeness (headlines, `Reserved` badge, in-app UI, and
+  localized fixture records with no English bleed-through).
+- Typography and script rendering (no clipped lines, overflowing pills, broken diacritics,
+  or missing glyphs in CJK, Thai, Indic, Arabic, Hebrew, Persian, or Urdu).
+- Visual polish (clean diagonal seam between slides 1 and 2, balanced margins, proper RTL
+  alignment, and no Expo developer overlays or system dialogs).
+
+Fix every issue found, re-render (`pnpm screenshots --frames-only`) or recapture affected
+locales, and re-run `pnpm screenshots:review` until zero issues remain.
+
 ## App Store header video
 
 On iOS 27+ the product page header can be a looping video: 3840×1646, 30 or 60 fps,

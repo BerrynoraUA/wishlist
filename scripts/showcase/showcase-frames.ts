@@ -315,6 +315,23 @@ async function shadowFor(
   return clip(layer, left - pad, top - pad + options.dy, layout);
 }
 
+const TALL_MARK_SCRIPT_RE = /[\u0600-\u06FF\u0900-\u09FF\u0E00-\u0E7F\u1EA0-\u1EF9]/u;
+
+function headlineLineHeightMultiplier(headline: readonly string[], base = 1.18): number {
+  return headline.some((line) => TALL_MARK_SCRIPT_RE.test(line)) ? 1.34 : base;
+}
+
+function formatHeroPrice(amount: number, locale: string): string {
+  const intlLocale = locale === "sr" ? "sr-Latn" : locale;
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  return new Intl.NumberFormat(intlLocale, {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(amount);
+}
+
 function buildFrameBackgroundSvg(
   layout: FrameLayout,
   headline: readonly string[],
@@ -332,7 +349,7 @@ function buildFrameBackgroundSvg(
   const ink = dark ? "#FFF5FA" : treatment.ink;
   const emphasis = dark ? "#FBA9D1" : treatment.emphasis;
   const size = fitFontSize(headline, width - 122 * scale, layout.headlineFontSize);
-  const lineHeight = Math.round(size * 1.11);
+  const lineHeight = Math.round(size * headlineLineHeightMultiplier(headline));
   const tilt = scene === "item-link" || scene === "wishlist" ? 3 : -3;
   const stageTop = Math.round(layout.deviceY + width * 0.19);
   const text = headline
@@ -595,25 +612,35 @@ async function renderGiftCard(options: {
     .png()
     .toBuffer();
 
-  const pillWidth = Math.round(Math.max(96, price.length * 22 + 34) * scale);
+  const priceFontSize = Math.round(
+    Math.min(24 * scale, ((photoSize - 24 * scale) / Math.max(1, measure(price, 1))) * 0.96),
+  );
+  const pillWidth = Math.round(
+    Math.min(photoSize, Math.max(96 * scale, measure(price, priceFontSize) + 34 * scale)),
+  );
   const pillHeight = Math.round(42 * scale);
   const pillX = pad;
   const pillY = pad + photoSize + Math.round(12 * scale);
   const badgeHeight = Math.round(34 * scale);
   const badgeY = pillY + pillHeight + Math.round(10 * scale);
+  const badgeFontSize = badge
+    ? Math.round(
+        Math.min(19 * scale, ((photoSize - 28 * scale) / Math.max(1, measure(badge, 1))) * 0.94),
+      )
+    : Math.round(19 * scale);
   const badgeWidth = Math.round(
-    Math.min(photoSize, Math.max(126, measure(badge ?? "", 22 * scale) + 40 * scale)),
+    Math.min(photoSize, Math.max(126 * scale, measure(badge ?? "", badgeFontSize) + 34 * scale)),
   );
   const badgeSvg = badge
     ? `<rect x="${pillX}" y="${badgeY}" width="${badgeWidth}" height="${badgeHeight}" rx="${Math.round(badgeHeight / 2)}" fill="#E3F7EC" />
-    <text x="${pillX + Math.round(16 * scale)}" y="${badgeY + Math.round(badgeHeight * 0.69)}" font-family="Segoe UI, Helvetica, Arial, ${MULTISCRIPT_SANS_FALLBACK}" font-size="${Math.round(19 * scale)}" font-weight="700" fill="#157347">${escapeXml(badge)}</text>`
+    <text x="${pillX + badgeWidth / 2}" y="${badgeY + Math.round(badgeHeight * 0.69)}" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, ${MULTISCRIPT_SANS_FALLBACK}" font-size="${badgeFontSize}" font-weight="700" fill="#157347">${escapeXml(badge)}</text>`
     : "";
 
   const cardBg =
     Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cardWidth}" height="${cardHeight}">
     <rect x="1" y="1" width="${cardWidth - 2}" height="${cardHeight - 2}" rx="${radius}" fill="#FFFFFF" stroke="#F6C8DE" stroke-width="${Math.max(2, Math.round(2 * scale))}" />
     <rect x="${pillX}" y="${pillY}" width="${pillWidth}" height="${pillHeight}" rx="${Math.round(pillHeight / 2)}" fill="#AF1E60" />
-    <text x="${pillX + pillWidth / 2}" y="${pillY + Math.round(pillHeight * 0.68)}" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="${Math.round(24 * scale)}" font-weight="800" fill="#FFFFFF">${escapeXml(price)}</text>
+    <text x="${pillX + pillWidth / 2}" y="${pillY + Math.round(pillHeight * 0.68)}" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, ${MULTISCRIPT_SANS_FALLBACK}" font-size="${priceFontSize}" font-weight="800" fill="#FFFFFF">${escapeXml(price)}</text>
     ${badgeSvg}
   </svg>`);
 
@@ -646,7 +673,7 @@ function buildDiagonalHeroBackgroundSvg(
   const leftPad = Math.round(58 * scale);
   const leftMaxWidth = Math.round(width * 0.88);
   const leftSize = fitFontSize(leftHeadline, leftMaxWidth, Math.round(width * 0.112));
-  const leftLineHeight = Math.round(leftSize * 1.1);
+  const leftLineHeight = Math.round(leftSize * headlineLineHeightMultiplier(leftHeadline, 1.18));
   const badgeY = Math.round(height * 0.04);
   const badgeH = Math.round(54 * scale);
   const leftStartY = badgeY + badgeH + Math.round(leftSize * 1.18);
@@ -654,7 +681,7 @@ function buildDiagonalHeroBackgroundSvg(
   const rightPad = Math.round(56 * scale);
   const rightMaxWidth = Math.round(width * 0.78);
   const rightSize = fitFontSize(rightHeadline, rightMaxWidth, Math.round(width * 0.082));
-  const rightLineHeight = Math.round(rightSize * 1.12);
+  const rightLineHeight = Math.round(rightSize * headlineLineHeightMultiplier(rightHeadline, 1.2));
   const rightX = totalWidth - rightPad;
   const rightStartY = Math.round(height * 0.095);
   const stageTop = Math.round(height * 0.34);
@@ -759,21 +786,21 @@ export async function renderDiagonalHeroPair(options: {
   const [card1, card2, card3, card4, card5] = await Promise.all([
     renderGiftCard({
       imageFile: "fujifilm-instax-mini-12.jpg",
-      price: "$79",
+      price: formatHeroPrice(79, locale),
       cardWidth: Math.round((isTall ? 318 : 272) * scale),
       angle: -8,
       scale,
     }),
     renderGiftCard({
       imageFile: "owala-freesip.jpg",
-      price: "$34.99",
+      price: formatHeroPrice(34.99, locale),
       cardWidth: Math.round((isTall ? 286 : 244) * scale),
       angle: 7,
       scale,
     }),
     renderGiftCard({
       imageFile: "burrito-blanket.jpg",
-      price: "$28",
+      price: formatHeroPrice(28, locale),
       badge: copy.heroReserved,
       cardWidth: Math.round((isTall ? 316 : 274) * scale),
       angle: 7,
@@ -781,14 +808,14 @@ export async function renderDiagonalHeroPair(options: {
     }),
     renderGiftCard({
       imageFile: "airpods-pro-3.jpg",
-      price: "$249",
+      price: formatHeroPrice(249, locale),
       cardWidth: Math.round((isTall ? 288 : 246) * scale),
       angle: -5,
       scale,
     }),
     renderGiftCard({
       imageFile: "lego-bonsai-tree.jpg",
-      price: "$49.99",
+      price: formatHeroPrice(49.99, locale),
       cardWidth: Math.round((isTall ? 292 : 250) * scale),
       angle: -6,
       scale,

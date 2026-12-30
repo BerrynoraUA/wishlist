@@ -69,7 +69,11 @@ export function DatePicker({ value, onChange, children }: DatePickerProps) {
   const displayValue = React.useMemo(
     () =>
       selectedDate
-        ? `${selectedDate.getDate()} ${getDateTimeFormat(locale ?? "en", { month: "long" }).format(selectedDate)} ${selectedDate.getFullYear()}`
+        ? getDateTimeFormat(locale ?? "en", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          }).format(selectedDate)
         : "",
     [locale, selectedDate],
   );

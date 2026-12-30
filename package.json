@@ -33,6 +33,7 @@
     "screenshots:android": "node scripts/showcase/showcase.ts --platform android",
     "screenshots:ios": "node scripts/showcase/showcase.ts --platform ios",
     "screenshots:validate": "node scripts/showcase/showcase.ts --validate-only",
+    "screenshots:review": "node scripts/showcase/showcase-review.ts",
     "screenshots:frames": "node scripts/showcase/showcase.ts --frames-only",
     "screenshots:pages": "node scripts/showcase/showcase-pages.ts",
     "screenshots:header": "node scripts/showcase/showcase-header-video.ts",

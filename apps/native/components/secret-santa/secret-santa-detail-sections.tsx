@@ -64,9 +64,14 @@ import type { LucideIcon } from "lucide-react-native";
 
 function HeroChip({ icon, label }: { icon: LucideIcon; label: string }) {
   return (
-    <View className="h-9 min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-full border border-white/25 bg-black/40 px-3">
-      <Icon as={icon} className="size-3.5 text-white" />
-      <Text className="text-xs font-bold text-white" numberOfLines={1}>
+    <View className="h-9 min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-full border border-white/25 bg-black/40 px-2.5">
+      <Icon as={icon} className="size-3.5 shrink-0 text-white" />
+      <Text
+        className="text-xs font-bold text-white"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.78}
+      >
         {label}
       </Text>
     </View>
