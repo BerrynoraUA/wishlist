@@ -197,6 +197,9 @@ function RtlDirectionGate() {
   const reloadedRef = useRef(false);
 
   useEffect(() => {
+    // In showcase builds the capture coordinator owns locale + RTL reloads once it
+    // knows the requested locale, preventing an RTL/LTR bounce on the initial "en" mount.
+    if (SHOWCASE_ENABLED) return;
     if (reloadedRef.current) return;
     if (!syncLayoutDirection(locale)) return;
     reloadedRef.current = true;

@@ -85,6 +85,11 @@ export function validateStoreAsset(
       throw new Error(`${label} must use Google Play's recommended portrait 9:16 aspect ratio.`);
     }
   }
+  try {
+    PNG.sync.read(Buffer.from(bytes));
+  } catch (error) {
+    throw new Error(`${label} is a damaged PNG and could not be decoded.`, { cause: error });
+  }
   return metadata;
 }
 

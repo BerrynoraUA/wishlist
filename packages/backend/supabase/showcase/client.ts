@@ -11,6 +11,7 @@
  */
 
 import type { WishlistSupabaseClient } from "../types";
+import { localizeShowcaseData } from "./localization";
 import {
   SHOWCASE_BLOCKED_USERS,
   SHOWCASE_DISCOVER_SECTIONS,
@@ -215,14 +216,14 @@ function createQueryBuilder(table: string) {
       written = [];
       return builder;
     },
-    single: () => ok(commit() ?? rows[0] ?? null),
-    maybeSingle: () => ok(commit() ?? rows[0] ?? null),
+    single: () => ok(localizeShowcaseData(commit() ?? rows[0] ?? null)),
+    maybeSingle: () => ok(localizeShowcaseData(commit() ?? rows[0] ?? null)),
     // Deliberately thenable: PostgREST builders are awaited without a terminal call.
     // oxlint-disable-next-line no-thenable
     then<TResult>(
       onFulfilled: (value: { data: unknown; error: null }) => TResult,
     ): Promise<TResult> {
-      return ok(commit() ?? rows).then(onFulfilled);
+      return ok(localizeShowcaseData(commit() ?? rows)).then(onFulfilled);
     },
   };
 
@@ -265,7 +266,7 @@ export function createShowcaseClient(): WishlistSupabaseClient {
       stopAutoRefresh: () => Promise.resolve(),
     },
     rpc(name: string, params: Params = {}) {
-      return ok(RPC_HANDLERS[name]?.(params) ?? []);
+      return ok(localizeShowcaseData(RPC_HANDLERS[name]?.(params) ?? []));
     },
     from: (table: string) => createQueryBuilder(table),
     storage: {

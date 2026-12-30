@@ -1,4 +1,5 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
+import { AndroidConfig, withAndroidManifest } from "expo/config-plugins";
 
 type RuntimeVersionPolicy = Extract<ExpoConfig["runtimeVersion"], { policy: unknown }>["policy"];
 
@@ -13,18 +14,8 @@ const VARIANTS = {
   production: null,
 } as const satisfies Record<AppVariant, { name: string; scheme: string; iosSuffix: string } | null>;
 
-/**
- * expo-dev-menu registers `showsAtLaunch: true` and `isOnboardingFinished: false` as
- * its iOS defaults, so a freshly installed dev client opens the dev menu over the app
- * the moment the first screen appears — which is the moment a capture starts. These
- * Info.plist keys are the values it registers instead (`DevMenuPreferences.setup`
- * reads each one with `Bundle.main.object(forInfoDictionaryKey:)`), and they are the
- * only lever that reaches it: the app reads its preferences from inside its own
- * sandboxed container, so `xcrun simctl spawn … defaults write` lands in the
- * simulator's own defaults and never arrives. The capture runner gets the same result
- * on Android by writing the dev-menu shared_prefs file through `run-as`.
- */
-const SHOWCASE_DEV_MENU_INFO_PLIST = {
+// Keep Expo's onboarding sheet and floating Tools button out of showcase builds.
+const SHOWCASE_DEV_MENU_DEFAULTS = {
   EXDevMenuShowsAtLaunch: false,
   EXDevMenuIsOnboardingFinished: true,
   EXDevMenuShowFloatingActionButton: false,
@@ -64,7 +55,7 @@ export function resolveAppConfig(
         // Production takes its display name from the localized store listing.
         ...(variant && { CFBundleDisplayName: variant.name }),
         // Only a showcase build gets these; every other build keeps the defaults.
-        ...(env.EXPO_PUBLIC_SHOWCASE === "1" && SHOWCASE_DEV_MENU_INFO_PLIST),
+        ...(env.EXPO_PUBLIC_SHOWCASE === "1" && SHOWCASE_DEV_MENU_DEFAULTS),
       },
     },
     runtimeVersion: {
@@ -88,7 +79,18 @@ export function resolveAppConfig(
 // only while `expo run:ios` evaluates this file, never for EAS builds or updates.
 const isLocalIosRun = process.argv[2] === "run:ios";
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
-  ...resolveAppConfig(config),
-  ...(isLocalIosRun && { buildCacheProvider: { plugin: "./build-cache.js" } }),
-});
+export default ({ config }: ConfigContext): ExpoConfig => {
+  const resolved = {
+    ...resolveAppConfig(config),
+    ...(isLocalIosRun && { buildCacheProvider: { plugin: "./build-cache.js" } }),
+  };
+  if (process.env.EXPO_PUBLIC_SHOWCASE !== "1") return resolved;
+
+  return withAndroidManifest(resolved, (mod) => {
+    const app = AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults);
+    for (const [name, value] of Object.entries(SHOWCASE_DEV_MENU_DEFAULTS)) {
+      AndroidConfig.Manifest.addMetaDataItemToMainApplication(app, name, String(value));
+    }
+    return mod;
+  });
+};

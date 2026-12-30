@@ -36,7 +36,7 @@ export interface ShowcaseControlServer {
    */
   beginDevice(): void;
   /** Ask the app to navigate to a scene and forget any previous readiness. */
-  requestScene(scene: ShowcasePage): void;
+  requestScene(scene: ShowcasePage, locale?: string): void;
   /** Resolves once the app reports that scene is rendered and idle. */
   waitForScene(scene: ShowcasePage, timeoutMs?: number): Promise<void>;
   close(): Promise<void>;
@@ -260,7 +260,13 @@ export async function startShowcaseControlServer(
           noteClient(client);
           const report = parseShowcaseRequest(payload);
           // Only the app this capture launched may answer, and only for the current request.
-          if (report && client !== null && client === activeClient && report.id === requested?.id) {
+          if (
+            report &&
+            client !== null &&
+            client === activeClient &&
+            report.id === requested?.id &&
+            report.locale === requested.locale
+          ) {
             readyId = report.id;
           }
         } catch {
@@ -321,8 +327,8 @@ export async function startShowcaseControlServer(
       activeClient = null;
       readyId = null;
     },
-    requestScene(scene) {
-      requested = { scene, id: nextRequestId++ };
+    requestScene(scene, locale) {
+      requested = { scene, id: nextRequestId++, locale };
       readyId = null;
     },
     async waitForScene(scene, timeoutMs = 180_000) {

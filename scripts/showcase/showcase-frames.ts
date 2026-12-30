@@ -1,6 +1,9 @@
+import { fileURLToPath } from "node:url";
+
 import sharp from "sharp";
 
-import { normalizeStorePng } from "./showcase-images.ts";
+import { SHOWCASE_COPY, type ShowcaseLocale } from "./showcase-copy.ts";
+import { normalizeStorePng, readPngMetadata } from "./showcase-images.ts";
 import type {
   ShowcaseAppearance,
   ShowcaseCameraCutout,
@@ -9,14 +12,67 @@ import type {
   ShowcaseStoreAssetSpec,
 } from "./showcase.config.ts";
 
-/**
- * Framed marketing assets keep the store's exact upload dimensions, so the same
- * folder can be dropped into App Store Connect or Play Console when the plain
- * captures are wanted with a caption instead of bare.
- *
- * The treatment: a heavy two-line headline with a highlighter swash under its last line,
- * and the whole phone below it sized to whatever room is left.
- */
+const TREATMENTS = {
+  wishlists: {
+    paper: "#AF1E60",
+    stage: "#F9B8D7",
+    ribbon: "#FFFFFF",
+    ink: "#FFFFFF",
+    emphasis: "#FFE0EE",
+    width: 0.87,
+  },
+  "item-link": {
+    paper: "#FFF4EB",
+    stage: "#EFCCAD",
+    ribbon: "#FFF4EB",
+    ink: "#311720",
+    emphasis: "#8C2250",
+    width: null,
+  },
+  discover: {
+    paper: "#F4EAFF",
+    stage: "#DCC8F0",
+    ribbon: "#FFFFFF",
+    ink: "#311720",
+    emphasis: "#713277",
+    width: 0.89,
+  },
+  wishlist: {
+    paper: "#FFF0F6",
+    stage: "#F5CADB",
+    ribbon: "#FFFFFF",
+    ink: "#311720",
+    emphasis: "#8C2250",
+    width: null,
+  },
+  share: {
+    paper: "#F7F1FF",
+    stage: "#D5C7ED",
+    ribbon: "#F7F1FF",
+    ink: "#311720",
+    emphasis: "#713277",
+    width: null,
+  },
+  "secret-santa-event": {
+    paper: "#631D42",
+    stage: "#B5527F",
+    ribbon: "#FFBBD6",
+    ink: "#FFFFFF",
+    emphasis: "#FFD4E5",
+    width: 0.84,
+  },
+} satisfies Record<
+  ShowcaseScene,
+  {
+    paper: string;
+    stage: string;
+    ribbon: string;
+    ink: string;
+    emphasis: string;
+    width: number | null;
+  }
+>;
+
 export interface FrameLayout {
   readonly width: number;
   readonly height: number;
@@ -70,6 +126,9 @@ const REFERENCE_WIDTH = 1080;
 export function computeFrameLayout(
   spec: Pick<ShowcaseStoreAssetSpec, "store" | "width" | "height">,
   headlineLines: number,
+  detailWidth: number | null = null,
+  screenAspect = spec.height / spec.width,
+  phoneAngle = 0,
 ): FrameLayout {
   const { width, height } = spec;
   const metrics = deviceFrameMetrics(spec.store);
@@ -77,25 +136,29 @@ export function computeFrameLayout(
   const margin = Math.round(width * 0.037);
   const bottomMargin = Math.round(height * 0.023);
   const bezel = Math.max(3, Math.round(width * 0.004));
-  const headlineFontSize = Math.round(width * 0.0722);
+  const headlineFontSize = Math.round(width * 0.1);
   const headlineLineHeight = Math.round(headlineFontSize * 1.06);
-  const headlineBaseline = Math.round(height * 0.0719);
+  const headlineBaseline = Math.round(width * 0.165);
   const deviceTop =
     headlineBaseline +
     headlineLineHeight * (headlineLines - 1) +
     Math.round(headlineFontSize * 0.28) +
-    Math.round(height * 0.018);
+    Math.round(width * 0.055);
   const maxDeviceWidth = width - margin * 2;
   const maxDeviceHeight = height - deviceTop - bottomMargin;
-  const screenAspect = height / width;
   const deviceAspect =
     (screenAspect * (1 - metrics.horizontalInset * 2)) /
     (1 - metrics.topInset - metrics.bottomInset);
-  const deviceWidth = Math.round(Math.min(maxDeviceWidth, maxDeviceHeight / deviceAspect));
+  const radians = (Math.abs(phoneAngle) * Math.PI) / 180;
+  const rotatedWidth = Math.cos(radians) + deviceAspect * Math.sin(radians);
+  const rotatedHeight = Math.sin(radians) + deviceAspect * Math.cos(radians);
+  const deviceWidth = Math.round(
+    detailWidth === null
+      ? Math.min(maxDeviceWidth / rotatedWidth, maxDeviceHeight / rotatedHeight)
+      : width * detailWidth,
+  );
   const deviceHeight = Math.round(deviceWidth * deviceAspect);
   const deviceX = Math.round((width - deviceWidth) / 2);
-  // Centred in the leftover room rather than pinned under the headline, so a slot whose
-  // aspect leaves slack does not hang the phone off the bottom edge.
   const deviceY = deviceTop + Math.max(0, Math.round((maxDeviceHeight - deviceHeight) / 2));
   const screenX = deviceX + Math.round(deviceWidth * metrics.horizontalInset);
   const screenY = deviceY + Math.round(deviceHeight * metrics.topInset);
@@ -135,9 +198,39 @@ function escapeXml(value: string): string {
   );
 }
 
-/** Rough advance width. Good enough to auto-fit a headline and size its swash. */
-function measure(text: string, size: number, factor = 0.575): number {
-  return text.length * size * factor;
+/** Rough advance width. Counts CJK ideographs wider so every script fits within the margins. */
+function measure(text: string, size: number, factor = 0.64): number {
+  let units = 0;
+  for (const ch of text) {
+    units += /[\u3000-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/u.test(ch) ? 1.05 : factor;
+  }
+  return units * size;
+}
+
+const MULTISCRIPT_SANS_FALLBACK =
+  "PingFang SC, PingFang TC, Hiragino Sans, Apple SD Gothic Neo, Geeza Pro, Thonburi, Kohinoor Devanagari, Kohinoor Bangla, sans-serif";
+
+const NON_LATIN_ITALIC_RE = /[\u0590-\u07FF\u0900-\u0FFF\u3000-\u9FFF\uAC00-\uD7AF]/u;
+
+function fontForHeadlineLine(
+  first: boolean,
+  line: string,
+  headlineFontFamily: string,
+): {
+  readonly family: string;
+  readonly style: "normal" | "italic";
+} {
+  const nonLatin = NON_LATIN_ITALIC_RE.test(line);
+  if (first || nonLatin) {
+    return {
+      family: `${headlineFontFamily}, ${MULTISCRIPT_SANS_FALLBACK}`,
+      style: "normal",
+    };
+  }
+  return {
+    family: `Georgia, DejaVu Serif, ${MULTISCRIPT_SANS_FALLBACK}, serif`,
+    style: "italic",
+  };
 }
 
 /** Shrinks a headline that would otherwise run past the margins — a translated one will. */
@@ -222,39 +315,50 @@ async function shadowFor(
   return clip(layer, left - pad, top - pad + options.dy, layout);
 }
 
-export function buildFrameBackgroundSvg(
+function buildFrameBackgroundSvg(
   layout: FrameLayout,
   headline: readonly string[],
   appearance: ShowcaseAppearance,
   frames: ShowcaseFrameConfig,
+  scene: ShowcaseScene,
 ): string {
-  const [from, to] = frames.background[appearance];
-  const size = fitFontSize(
-    headline,
-    layout.width - Math.round(128 * layout.scale),
-    layout.headlineFontSize,
-  );
-  const lineHeight = Math.round(size * 1.06);
-  const centre = layout.width / 2;
-
-  // The highlighter marks the last line: the config breaks the headline by hand precisely
-  // so that the phrase landing under the swash is the one worth emphasising.
-  const accent = headline[headline.length - 1] ?? "";
-  const accentBaseline = layout.headlineBaseline + (headline.length - 1) * lineHeight;
-  const accentWidth = measure(accent, size) + 40 * layout.scale;
-  const swash = `<g transform="rotate(-1.1 ${centre} ${accentBaseline - size * 0.3})"><rect x="${centre - accentWidth / 2}" y="${accentBaseline - size * 0.78}" width="${accentWidth}" height="${Math.round(size * 0.98)}" rx="${Math.round(size * 0.18)}" fill="${frames.accentColor[appearance]}" opacity="0.3" /></g>`;
-
+  const treatment = TREATMENTS[scene];
+  const dark = appearance === "dark";
+  const { width, height, scale } = layout;
+  const x = width / 2;
+  const paper = dark ? "#27121F" : treatment.paper;
+  const stage = dark ? "#4A223B" : treatment.stage;
+  const ribbon = dark ? "#F99ACB" : treatment.ribbon;
+  const ink = dark ? "#FFF5FA" : treatment.ink;
+  const emphasis = dark ? "#FBA9D1" : treatment.emphasis;
+  const size = fitFontSize(headline, width - 122 * scale, layout.headlineFontSize);
+  const lineHeight = Math.round(size * 1.11);
+  const tilt = scene === "item-link" || scene === "wishlist" ? 3 : -3;
+  const stageTop = Math.round(layout.deviceY + width * 0.19);
   const text = headline
-    .map(
-      (line, index) =>
-        `<text x="${centre}" y="${layout.headlineBaseline + index * lineHeight}" text-anchor="middle" font-family="${escapeXml(frames.headlineFontFamily)}" font-size="${size}" font-weight="900" letter-spacing="${-1.5 * layout.scale}" fill="${frames.captionColor[appearance]}">${escapeXml(line)}</text>`,
-    )
+    .map((line, index) => {
+      const first = index === 0;
+      const { family, style } = fontForHeadlineLine(first, line, frames.headlineFontFamily);
+      const y = layout.headlineBaseline + index * lineHeight;
+      const transform = first ? "" : ` transform="rotate(${tilt} ${x} ${y - size * 0.3})"`;
+      const letterSpacing = NON_LATIN_ITALIC_RE.test(line) ? 0 : -1.6 * scale;
+      return `<text${transform} x="${x}" y="${y}" text-anchor="middle" font-family="${escapeXml(family)}" font-size="${size}" font-weight="${first ? 800 : 700}" font-style="${style}" letter-spacing="${letterSpacing}" fill="${first ? ink : emphasis}">${escapeXml(line)}</text>`;
+    })
     .join("\n  ");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${layout.width}" height="${layout.height}">
-  <rect width="${layout.width}" height="${layout.height}" fill="${from}" />
-  <circle cx="${centre}" cy="${Math.round(layout.height * 0.99)}" r="${Math.round(layout.width * 0.815)}" fill="${to}" />
-  ${swash}
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
+  <defs>
+    <linearGradient id="stage" x2="0.9" y2="1">
+      <stop stop-color="${stage}" />
+      <stop offset="1" stop-color="${paper}" />
+    </linearGradient>
+  </defs>
+  <rect width="${width}" height="${height}" fill="${paper}" />
+  <path d="M0 ${stageTop + width * 0.14} Q${width * 0.72} ${stageTop - width * 0.24} ${width} ${stageTop} V${height} H0Z" fill="url(#stage)" />
+  <g transform="translate(0 ${stageTop}) scale(${scale})" fill="none" stroke="${ribbon}" stroke-linecap="round">
+    <path d="M-90 492 C210 520 254 52 114 54 C-33 56 113 405 408 485 S923 472 1172 642" stroke-width="57" opacity=".55" />
+    <path d="M-90 480 C205 508 240 72 114 67 C-16 62 114 393 412 472 S924 461 1172 628" stroke-width="2" opacity=".85" />
+  </g>
   ${text}
 </svg>`;
 }
@@ -338,26 +442,34 @@ function roundedMaskSvg(width: number, height: number, radius: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" rx="${radius}" fill="#fff"/></svg>`;
 }
 
-export async function renderFramedScreenshot(options: {
-  readonly screenshot: Uint8Array;
-  readonly spec: ShowcaseStoreAssetSpec;
-  readonly appearance: ShowcaseAppearance;
-  readonly scene: ShowcaseScene;
-  readonly cutout: ShowcaseCameraCutout;
-  readonly frames: ShowcaseFrameConfig;
-}): Promise<Buffer> {
-  const copy = options.frames.scenes[options.scene];
-  const layout = computeFrameLayout(options.spec, copy.headline.length);
-
-  const screen = await sharp(Buffer.from(options.screenshot))
-    .resize(layout.screenWidth, layout.screenHeight, {
+async function renderPhone(
+  screenshot: Uint8Array,
+  appearance: ShowcaseAppearance,
+  cutout: ShowcaseCameraCutout,
+  layout: FrameLayout,
+  phoneAngle: number,
+) {
+  // Ensure the offscreen phone canvas fits the full phone height before rotation so
+  // taller captures on 9:16 slots are never clipped flat at the bottom edge.
+  const phoneLayout: FrameLayout = phoneAngle
+    ? {
+        ...layout,
+        height: Math.max(layout.height, layout.deviceY + layout.deviceHeight + layout.bezel * 4),
+      }
+    : layout;
+  const screen = await sharp(Buffer.from(screenshot))
+    .resize(phoneLayout.screenWidth, phoneLayout.screenHeight, {
       fit: "contain",
-      background: options.appearance === "dark" ? "#000000" : "#FFFFFF",
+      background: appearance === "dark" ? "#000000" : "#FFFFFF",
     })
     .composite([
       {
         input: Buffer.from(
-          roundedMaskSvg(layout.screenWidth, layout.screenHeight, layout.screenCornerRadius),
+          roundedMaskSvg(
+            phoneLayout.screenWidth,
+            phoneLayout.screenHeight,
+            phoneLayout.screenCornerRadius,
+          ),
         ),
         blend: "dest-in",
       },
@@ -365,23 +477,85 @@ export async function renderFramedScreenshot(options: {
     .png()
     .toBuffer();
 
-  const body = Buffer.from(buildDeviceBodySvg(layout, options.appearance));
+  const visibleScreen = await clip(screen, phoneLayout.screenX, phoneLayout.screenY, phoneLayout);
+  const phoneLayers = [
+    { input: Buffer.from(buildDeviceBodySvg(phoneLayout, appearance)), left: 0, top: 0 },
+    ...(visibleScreen ? [visibleScreen] : []),
+    { input: Buffer.from(buildDeviceOverlaySvg(phoneLayout, cutout)), left: 0, top: 0 },
+  ];
+  const phone = await sharp({
+    create: {
+      width: phoneLayout.width,
+      height: phoneLayout.height,
+      channels: 4,
+      background: "#00000000",
+    },
+  })
+    .composite(phoneLayers)
+    .png()
+    .toBuffer();
+
+  let phoneImage = phone;
+  let left = 0;
+  let top = 0;
+  if (phoneAngle) {
+    const { data: trimmed, info: original } = await sharp(phone)
+      .trim()
+      .png()
+      .toBuffer({ resolveWithObject: true });
+    const { data, info } = await sharp(trimmed)
+      .rotate(phoneAngle, { background: "#00000000" })
+      .png()
+      .toBuffer({ resolveWithObject: true });
+    phoneImage = data;
+    left = Math.round(-(original.trimOffsetLeft ?? 0) + (original.width - info.width) / 2);
+    top = Math.round(-(original.trimOffsetTop ?? 0) + (original.height - info.height) / 2);
+  }
+
+  return { image: phoneImage, left, top };
+}
+
+export async function renderFramedScreenshot(options: {
+  readonly screenshot: Uint8Array;
+  readonly spec: ShowcaseStoreAssetSpec;
+  readonly appearance: ShowcaseAppearance;
+  readonly scene: ShowcaseScene;
+  readonly locale?: ShowcaseLocale;
+  readonly cutout: ShowcaseCameraCutout;
+  readonly frames: ShowcaseFrameConfig;
+}): Promise<Buffer> {
+  const headline = SHOWCASE_COPY[options.locale ?? "en"].headlines[options.scene];
+  const source = readPngMetadata(options.screenshot);
+  const layout = computeFrameLayout(
+    options.spec,
+    headline.length,
+    TREATMENTS[options.scene].width,
+    source.height / source.width,
+  );
+
+  const phone = await renderPhone(
+    options.screenshot,
+    options.appearance,
+    options.cutout,
+    layout,
+    0,
+  );
+
   const layers: sharp.OverlayOptions[] = [];
-  const bodyShadow = await shadowFor(body, 0, 0, layout, {
+  const shadow = await shadowFor(phone.image, phone.left, phone.top, layout, {
     blur: 32 * layout.scale,
     opacity: 0.28,
     dy: Math.round(24 * layout.scale),
     color: options.appearance === "dark" ? "#000000" : "#3B0B22",
   });
-  if (bodyShadow) layers.push(bodyShadow);
-  layers.push(
-    { input: body, left: 0, top: 0 },
-    { input: screen, left: layout.screenX, top: layout.screenY },
-    { input: Buffer.from(buildDeviceOverlaySvg(layout, options.cutout)), left: 0, top: 0 },
-  );
+  const visible = await clip(phone.image, phone.left, phone.top, layout);
+  if (shadow) layers.push(shadow);
+  if (visible) layers.push(visible);
 
   const framed = await sharp(
-    Buffer.from(buildFrameBackgroundSvg(layout, copy.headline, options.appearance, options.frames)),
+    Buffer.from(
+      buildFrameBackgroundSvg(layout, headline, options.appearance, options.frames, options.scene),
+    ),
   )
     .composite(layers)
     .flatten({ background: options.frames.background[options.appearance][0] })
@@ -389,4 +563,309 @@ export async function renderFramedScreenshot(options: {
     .toBuffer();
 
   return normalizeStorePng(framed);
+}
+
+async function renderGiftCard(options: {
+  readonly imageFile: string;
+  readonly price: string;
+  readonly badge?: string;
+  readonly cardWidth: number;
+  readonly angle: number;
+  readonly scale: number;
+}): Promise<Buffer> {
+  const { cardWidth, angle, scale, price, badge } = options;
+  const pad = Math.round(16 * scale);
+  const photoSize = cardWidth - pad * 2;
+  const footerHeight = Math.round((badge ? 112 : 70) * scale);
+  const cardHeight = pad + photoSize + footerHeight;
+  const radius = Math.round(30 * scale);
+  const photoRadius = Math.round(20 * scale);
+
+  const photoPath = fileURLToPath(
+    new URL(`./assets/content/items/${options.imageFile}`, import.meta.url),
+  );
+  const photo = await sharp(photoPath)
+    .resize(photoSize, photoSize, { fit: "cover" })
+    .composite([
+      {
+        input: Buffer.from(roundedMaskSvg(photoSize, photoSize, photoRadius)),
+        blend: "dest-in",
+      },
+    ])
+    .png()
+    .toBuffer();
+
+  const pillWidth = Math.round(Math.max(96, price.length * 22 + 34) * scale);
+  const pillHeight = Math.round(42 * scale);
+  const pillX = pad;
+  const pillY = pad + photoSize + Math.round(12 * scale);
+  const badgeHeight = Math.round(34 * scale);
+  const badgeY = pillY + pillHeight + Math.round(10 * scale);
+  const badgeWidth = Math.round(
+    Math.min(photoSize, Math.max(126, measure(badge ?? "", 22 * scale) + 40 * scale)),
+  );
+  const badgeSvg = badge
+    ? `<rect x="${pillX}" y="${badgeY}" width="${badgeWidth}" height="${badgeHeight}" rx="${Math.round(badgeHeight / 2)}" fill="#E3F7EC" />
+    <text x="${pillX + Math.round(16 * scale)}" y="${badgeY + Math.round(badgeHeight * 0.69)}" font-family="Segoe UI, Helvetica, Arial, ${MULTISCRIPT_SANS_FALLBACK}" font-size="${Math.round(19 * scale)}" font-weight="700" fill="#157347">${escapeXml(badge)}</text>`
+    : "";
+
+  const cardBg =
+    Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${cardWidth}" height="${cardHeight}">
+    <rect x="1" y="1" width="${cardWidth - 2}" height="${cardHeight - 2}" rx="${radius}" fill="#FFFFFF" stroke="#F6C8DE" stroke-width="${Math.max(2, Math.round(2 * scale))}" />
+    <rect x="${pillX}" y="${pillY}" width="${pillWidth}" height="${pillHeight}" rx="${Math.round(pillHeight / 2)}" fill="#AF1E60" />
+    <text x="${pillX + pillWidth / 2}" y="${pillY + Math.round(pillHeight * 0.68)}" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="${Math.round(24 * scale)}" font-weight="800" fill="#FFFFFF">${escapeXml(price)}</text>
+    ${badgeSvg}
+  </svg>`);
+
+  const card = await sharp(cardBg)
+    .composite([{ input: photo, left: pad, top: pad }])
+    .png()
+    .toBuffer();
+
+  return sharp(card).rotate(angle, { background: "#00000000" }).png().toBuffer();
+}
+
+function buildDiagonalHeroBackgroundSvg(
+  width: number,
+  height: number,
+  scale: number,
+  leftHeadline: readonly [string, string],
+  rightHeadline: readonly [string, string],
+  appearance: ShowcaseAppearance,
+  frames: ShowcaseFrameConfig,
+): string {
+  const totalWidth = width * 2;
+  const dark = appearance === "dark";
+  const paper = dark ? "#27121F" : "#AF1E60";
+  const paperDeep = dark ? "#1A0A14" : "#871449";
+  const stage = dark ? "#4A223B" : "#F8B6D6";
+  const ribbon = dark ? "#F99ACB" : "#FFFFFF";
+  const ink = "#FFFFFF";
+  const emphasis = dark ? "#FBA9D1" : "#FFE0EE";
+
+  const leftPad = Math.round(58 * scale);
+  const leftMaxWidth = Math.round(width * 0.88);
+  const leftSize = fitFontSize(leftHeadline, leftMaxWidth, Math.round(width * 0.112));
+  const leftLineHeight = Math.round(leftSize * 1.1);
+  const badgeY = Math.round(height * 0.04);
+  const badgeH = Math.round(54 * scale);
+  const leftStartY = badgeY + badgeH + Math.round(leftSize * 1.18);
+
+  const rightPad = Math.round(56 * scale);
+  const rightMaxWidth = Math.round(width * 0.78);
+  const rightSize = fitFontSize(rightHeadline, rightMaxWidth, Math.round(width * 0.082));
+  const rightLineHeight = Math.round(rightSize * 1.12);
+  const rightX = totalWidth - rightPad;
+  const rightStartY = Math.round(height * 0.095);
+  const stageTop = Math.round(height * 0.34);
+
+  const leftText = leftHeadline
+    .map((line, index) => {
+      const first = index === 0;
+      const { family, style } = fontForHeadlineLine(first, line, frames.headlineFontFamily);
+      const y = leftStartY + index * leftLineHeight;
+      const transform = first ? "" : ` transform="rotate(-2.2 ${leftPad + 220 * scale} ${y})"`;
+      const letterSpacing = NON_LATIN_ITALIC_RE.test(line) ? 0 : -1.5 * scale;
+      return `<text${transform} x="${leftPad}" y="${y}" font-family="${escapeXml(family)}" font-size="${leftSize}" font-weight="${first ? 800 : 700}" font-style="${style}" letter-spacing="${letterSpacing}" fill="${first ? ink : emphasis}">${escapeXml(line)}</text>`;
+    })
+    .join("\n  ");
+
+  const rightText = rightHeadline
+    .map((line, index) => {
+      const first = index === 0;
+      const { family, style } = fontForHeadlineLine(first, line, frames.headlineFontFamily);
+      const y = rightStartY + index * rightLineHeight;
+      const transform = first ? "" : ` transform="rotate(2 ${rightX - 180 * scale} ${y})"`;
+      const letterSpacing = NON_LATIN_ITALIC_RE.test(line) ? 0 : -1.2 * scale;
+      return `<text${transform} x="${rightX}" y="${y}" text-anchor="end" font-family="${escapeXml(family)}" font-size="${rightSize}" font-weight="${first ? 800 : 700}" font-style="${style}" letter-spacing="${letterSpacing}" fill="${first ? ink : emphasis}">${escapeXml(line)}</text>`;
+    })
+    .join("\n  ");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${totalWidth}" height="${height}">
+  <defs>
+    <linearGradient id="heroPaper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${paper}" />
+      <stop offset="100%" stop-color="${paperDeep}" />
+    </linearGradient>
+    <linearGradient id="heroStage" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="${stage}" stop-opacity=".95" />
+      <stop offset="100%" stop-color="${paper}" stop-opacity=".42" />
+    </linearGradient>
+  </defs>
+  <rect width="${totalWidth}" height="${height}" fill="url(#heroPaper)" />
+  <path d="M0 ${stageTop + height * 0.12} Q${totalWidth * 0.34} ${stageTop - height * 0.08} ${totalWidth * 0.58} ${stageTop + height * 0.04} T${totalWidth} ${stageTop - height * 0.02} V${height} H0Z" fill="url(#heroStage)" />
+  <g fill="none" stroke="${ribbon}" stroke-linecap="round">
+    <path d="M${-90 * scale} ${height * 0.64} C${width * 0.36} ${height * 0.44}, ${width * 0.72} ${height * 0.84}, ${width * 1.18} ${height * 0.52} S${width * 1.82} ${height * 0.72}, ${totalWidth + 90 * scale} ${height * 0.46}" stroke-width="${54 * scale}" opacity=".34" />
+    <path d="M${-90 * scale} ${height * 0.63} C${width * 0.36} ${height * 0.43}, ${width * 0.72} ${height * 0.83}, ${width * 1.18} ${height * 0.51} S${width * 1.82} ${height * 0.71}, ${totalWidth + 90 * scale} ${height * 0.45}" stroke-width="${3 * scale}" opacity=".68" />
+  </g>
+  <g fill="none" stroke="${emphasis}" stroke-width="${4 * scale}" stroke-linecap="round" stroke-linejoin="round" opacity=".82">
+    <path d="M${width * 0.37} ${height * 0.43} Q${width * 0.48} ${height * 0.38} ${width * 0.56} ${height * 0.44}" stroke-dasharray="${9 * scale} ${10 * scale}" />
+    <path d="M${width * 0.535} ${height * 0.422} L${width * 0.565} ${height * 0.444} L${width * 0.53} ${height * 0.456}" />
+  </g>
+  <rect x="${leftPad}" y="${badgeY}" width="${Math.round(186 * scale)}" height="${badgeH}" rx="${Math.round(badgeH / 2)}" fill="#FFFFFF" fill-opacity=".18" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="${Math.max(2, Math.round(2 * scale))}" />
+  <text x="${leftPad + Math.round(93 * scale)}" y="${badgeY + Math.round(badgeH * 0.67)}" text-anchor="middle" font-family="${escapeXml(frames.headlineFontFamily)}" font-size="${Math.round(28 * scale)}" font-weight="800" fill="#FFFFFF">Wishlane</text>
+  ${leftText}
+  ${rightText}
+</svg>`;
+}
+
+/**
+ * Renders a seamless two-slide panoramic diagonal opener where the primary Wishlists phone
+ * leans across the seam from slide 1 into slide 2, with floating real gift cards and the
+ * Wishlane mascot filling the surrounding negative space.
+ */
+export async function renderDiagonalHeroPair(options: {
+  readonly screenshot: Uint8Array;
+  readonly spec: ShowcaseStoreAssetSpec;
+  readonly appearance: ShowcaseAppearance;
+  readonly locale?: ShowcaseLocale;
+  readonly cutout: ShowcaseCameraCutout;
+  readonly frames: ShowcaseFrameConfig;
+}): Promise<{ readonly left: Buffer; readonly right: Buffer }> {
+  const locale = options.locale ?? "en";
+  const copy = SHOWCASE_COPY[locale];
+  const { width, height } = options.spec;
+  const totalWidth = width * 2;
+  const scale = width / REFERENCE_WIDTH;
+  const source = readPngMetadata(options.screenshot);
+  const phoneAngle = 11;
+
+  const phoneLayout = computeFrameLayout(
+    options.spec,
+    2,
+    options.spec.store === "apple" ? 0.88 : 0.84,
+    source.height / source.width,
+    0,
+  );
+  const phone = await renderPhone(
+    options.screenshot,
+    options.appearance,
+    options.cutout,
+    phoneLayout,
+    phoneAngle,
+  );
+  const phoneMeta = await sharp(phone.image).metadata();
+  const phoneW = phoneMeta.width ?? width;
+  const phoneLeft = Math.round(width * 1.12 - phoneW / 2);
+  const phoneTop = Math.round(height * (options.spec.store === "apple" ? 0.17 : 0.14));
+
+  const panoBounds: FrameLayout = {
+    ...phoneLayout,
+    width: totalWidth,
+    height,
+  };
+
+  const isTall = height / width > 2;
+  const [card1, card2, card3, card4, card5] = await Promise.all([
+    renderGiftCard({
+      imageFile: "fujifilm-instax-mini-12.jpg",
+      price: "$79",
+      cardWidth: Math.round((isTall ? 318 : 272) * scale),
+      angle: -8,
+      scale,
+    }),
+    renderGiftCard({
+      imageFile: "owala-freesip.jpg",
+      price: "$34.99",
+      cardWidth: Math.round((isTall ? 286 : 244) * scale),
+      angle: 7,
+      scale,
+    }),
+    renderGiftCard({
+      imageFile: "burrito-blanket.jpg",
+      price: "$28",
+      badge: copy.heroReserved,
+      cardWidth: Math.round((isTall ? 316 : 274) * scale),
+      angle: 7,
+      scale,
+    }),
+    renderGiftCard({
+      imageFile: "airpods-pro-3.jpg",
+      price: "$249",
+      cardWidth: Math.round((isTall ? 288 : 246) * scale),
+      angle: -5,
+      scale,
+    }),
+    renderGiftCard({
+      imageFile: "lego-bonsai-tree.jpg",
+      price: "$49.99",
+      cardWidth: Math.round((isTall ? 292 : 250) * scale),
+      angle: -6,
+      scale,
+    }),
+  ]);
+
+  const card1Left = Math.round(width * 0.04);
+  const card1Top = Math.round(height * (isTall ? 0.28 : 0.29));
+  const card2Left = Math.round(width * 0.16);
+  const card2Top = Math.round(height * (isTall ? 0.5 : 0.51));
+  const card4Left = Math.round(width * 0.035);
+  const card4Top = Math.round(height * (isTall ? 0.72 : 0.73));
+
+  const card3Left = Math.round(width * (isTall ? 1.62 : 1.64));
+  const card3Top = Math.round(height * (isTall ? 0.39 : 0.4));
+  const card5Left = Math.round(width * (isTall ? 1.61 : 1.63));
+  const card5Top = Math.round(height * (isTall ? 0.69 : 0.7));
+
+  const itemsToComposite: Array<{
+    readonly image: Buffer;
+    readonly left: number;
+    readonly top: number;
+    readonly shadowBlur: number;
+    readonly shadowOpacity: number;
+  }> = [
+    { image: card1, left: card1Left, top: card1Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
+    { image: card2, left: card2Left, top: card2Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
+    { image: card4, left: card4Left, top: card4Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
+    {
+      image: phone.image,
+      left: phoneLeft,
+      top: phoneTop,
+      shadowBlur: 36 * scale,
+      shadowOpacity: 0.32,
+    },
+    { image: card3, left: card3Left, top: card3Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
+    { image: card5, left: card5Left, top: card5Top, shadowBlur: 22 * scale, shadowOpacity: 0.24 },
+  ];
+
+  const layers: sharp.OverlayOptions[] = [];
+  for (const item of itemsToComposite) {
+    const shadow = await shadowFor(item.image, item.left, item.top, panoBounds, {
+      blur: item.shadowBlur,
+      opacity: item.shadowOpacity,
+      dy: Math.round(18 * scale),
+      color: options.appearance === "dark" ? "#000000" : "#3B0B22",
+    });
+    const visible = await clip(item.image, item.left, item.top, panoBounds);
+    if (shadow) layers.push(shadow);
+    if (visible) layers.push(visible);
+  }
+
+  const panoramic = await sharp(
+    Buffer.from(
+      buildDiagonalHeroBackgroundSvg(
+        width,
+        height,
+        scale,
+        copy.headlines.wishlists,
+        copy.heroRight,
+        options.appearance,
+        options.frames,
+      ),
+    ),
+  )
+    .composite(layers)
+    .flatten({ background: options.frames.background[options.appearance][0] })
+    .png()
+    .toBuffer();
+
+  const [leftRaw, rightRaw] = await Promise.all([
+    sharp(panoramic).extract({ left: 0, top: 0, width, height }).png().toBuffer(),
+    sharp(panoramic).extract({ left: width, top: 0, width, height }).png().toBuffer(),
+  ]);
+
+  return {
+    left: normalizeStorePng(leftRaw),
+    right: normalizeStorePng(rightRaw),
+  };
 }

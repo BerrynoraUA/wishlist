@@ -53,15 +53,13 @@ full gallery: each one has a single job.
 Files are named `NN-scene.png`, where `NN` is the scene's position in that device's
 gallery:
 
-    Google Play  01-item-link  02-share  03-discover  04-wishlists  05-wishlist
-                 06-secret-santa-event
-    iPhone       01-item-link  02-discover  03-wishlists  04-wishlist
+    Google Play  01-wishlists  02-item-link  03-discover  04-wishlist
+                 05-share  06-secret-santa-event
+    iPhone       01-wishlists  02-item-link  03-discover  04-wishlist
                  05-secret-santa-event
 
-App Store Connect and Play Console both take screenshots in file order, and a listing is
-skimmed before it is read — Apple shows roughly the first two or three, Google three or
-four, so the opening slots carry the pitch: a wishlist you fill from any shop link, that
-works from any app through the share sheet, and that stops friends buying the same gift.
+The first three slides introduce the app with a populated wishlist feed,
+show how a shop link becomes a gift idea, and show friends' wishes and reservations.
 Secret Santa is a secondary feature and gets one image, last. The order comes from
 `SHOWCASE_SCENES` in [constants.ts](../packages/backend/supabase/showcase/constants.ts),
 so reordering that array is the only edit needed — the prefixes follow, a device that
@@ -130,9 +128,9 @@ The generated tree is aligned with the store upload fields:
 
     apps/native/artifacts/
     ├── screenshots/            # bare captures, upload these
-    │   ├── apple/iphone-{6.9,6.5}/{light,dark}/{01-item-link,02-discover,…}.png
+    │   ├── apple/iphone-{6.9,6.5}/{light,dark}/{01-wishlists,02-item-link,…}.png
     │   └── google-play/{phone,tablet-7,tablet-10}/{light,dark}/…
-    ├── framed/                 # same names, gradient background + caption
+    ├── framed/                 # same names, branded framing + caption
     │   ├── apple/…
     │   └── google-play/…
     └── ios-derived-data/       # simulator build the iOS captures run against
@@ -143,28 +141,31 @@ shows up as pending changes and never rides along in an EAS build archive.
 
 ## The framed treatment
 
-Framed images keep the exact store dimensions, so they can be uploaded directly when a
-captioned listing is wanted instead of bare screenshots. Each frame is a heavy two-line
-headline with a highlighter swash under its last line and the whole phone below it,
-sized to whatever room the headline leaves. The frame draws each device's own camera
-cutout — the Dynamic Island on the 6.9-inch slot, the notch on the 6.5-inch iPhone 14
-Plus, a punch-hole on Android — because simulator captures do not include the hardware.
+Framed images keep the exact store dimensions. The gallery pairs Wishlane's pink and
+plum with gift-wrap curves, a color field behind the display, and one two-line headline
+per scene. Slides 1 and 2 are sliced from one continuous panoramic canvas where the
+`wishlists` phone tilts across the seam, with floating real gift cards filling the
+surrounding space, followed by the four remaining upright screens.
 
-Headlines are declared per scene under `frames.scenes` in
-[showcase.config.ts](../scripts/showcase/showcase.config.ts), alongside the background,
-accent and font settings. Three rules are worth keeping when editing them:
+Edit the copy and line breaks in [showcase-copy.ts](../scripts/showcase/showcase-copy.ts).
+The gallery covers all 41 Wishlane locales. The capture request sets the actual app
+language through General Translation, switches the showcase fixture records in
+[localization.ts](../packages/backend/supabase/showcase/localization.ts) to that
+language, waits for the localized route to settle, then photographs it.
 
-- **Headlines are broken by hand**, because the swash marks the last line — where the
-  break falls decides what gets emphasised. They name the outcome, not the feature.
-- **One message per image.** Two images that make the same promise waste a slot.
-- **Nothing but the headline.** Galleries are browsed at thumbnail size, where a 30 px
-  annotation on a 1080 px canvas shrinks to about 5 px; only the headline survives, so
-  anything worth saying goes there and the real screen is the proof.
+    pnpm screenshots --device iphone-6.9 --locale all
+    pnpm screenshots --device iphone-6.9 --locale en --locale fr
+    pnpm screenshots --device iphone-6.9 --locale fr --frames-only
+    pnpm screenshots --device iphone-6.9 --locale fr --validate-only
 
-Reframing needs nothing but the PNGs already on disk, so iterate on the styling without
-booting anything:
+English keeps the existing output path. Other locales add their code before appearance,
+for example `apple/iphone-6.9/fr/light/`, under both `screenshots` and `framed`. The
+English Android capture can include a separate system share sheet. The gallery has six
+framed slides from five in-app scenes, plus the share sheet when captured. The store locale
+codes for both platforms are maintained in [store/listings.js](../apps/native/store/listings.js).
 
-    pnpm screenshots --platform android --frames-only
+The design research and public archive coverage are recorded in
+[the screenshot design notes](#design-references).
 
 ## App Store header video
 
@@ -277,11 +278,10 @@ app-side details keep captures clean: the fixture profiles have
 `userGuideStep = 15`, which is `USER_GUIDE_COMPLETE_STEP`, so the onboarding coach
 marks never appear; `NotificationPushBootstrap` skips permission registration and
 the permission sheet entirely while `EXPO_PUBLIC_SHOWCASE=1`, so no OS dialog lands on
-a screenshot; and the dev menu is silenced on both platforms — on Android through the
-shared-preferences file the runner writes with `run-as`, on iOS through the three
-`EXDevMenu*` keys [app.config.ts](../apps/native/app.config.ts) adds to the showcase
-build's Info.plist. Without those a newly installed dev client opens its menu over the
-app as soon as the first screen appears, which is exactly when a capture begins. Themes are driven purely by the device appearance — the fixture settings
+a screenshot. The `EXDevMenu*` defaults in [app.config.ts](../apps/native/app.config.ts)
+keep Expo's onboarding sheet and floating Tools button out of fresh showcase builds.
+The Android runner also resets those preferences when reusing a build.
+Themes are driven purely by the device appearance — the fixture settings
 use `theme = 'system'`.
 
 ## Local prerequisites
@@ -294,3 +294,30 @@ use `theme = 'system'`.
 
 Unit tests for the pure parts of the harness — CLI parsing, capture planning, store
 validation, frame layout and scene routing — run with `pnpm test:scripts`.
+
+## Design references
+
+The [December showcase reel](https://x.com/screenshotfirst/status/2131328142904057880)
+was accessible through a public mirror as post text and a cover frame. The cover
+shows an opener that explains the product immediately, followed by slides that keep
+the core interaction prominent. The direct [X profile](https://x.com/screenshotfirst)
+did not load in public web access. Coverage came from the
+[recent profile mirror](https://www.sotwe.com/screenshotfirst?lang=en), an
+[older profile snapshot](https://mobile.twstalker.com/screenshotfirst), a
+[recent and top-post index](https://offmedian.com/kol/screenshotfirst), and the agency's
+[Dribbble portfolio](https://dribbble.com/thescreenshotfirstcompany). The first public
+portfolio page provided 24 project thumbnails, from Alpha through Posture IQ. Later
+portfolio pages were unavailable. These surfaces overlap and cover a fraction of the
+full X timeline.
+
+- Listful makes the wishlist category immediately apparent and uses gift imagery as
+  proof. Wishlane opens with its own populated lists and introduces its own gift-wrap
+  motif. [Listful](https://dribbble.com/shots/27964251-App-Store-Screenshots-Listful)
+- Family scales important product detail up, while Lightpage keeps the headline
+  away from busy artwork. Wishlane uses an enlarged app screen where the evidence is
+  near the top and keeps the heading in a separate color field.
+  [Family before/after](https://pbs.twimg.com/media/HaCf7TEWcAA69xH.jpg)
+  [Lightpage](https://dribbble.com/shots/27964279-App-Store-Screenshots-Lightpage)
+- Flooz establishes a recognizable visual rhythm with color and recurring graphic
+  elements. Wishlane uses its own pink and plum palette across independent slides.
+  [Flooz before/after](https://pbs.twimg.com/media/HaMuAHTWoAArKOl.jpg)

@@ -1,4 +1,5 @@
 import { useAppReady } from "@/components/splash/animated-splash";
+import { syncLayoutDirection } from "@/lib/rtl";
 import {
   markShowcaseRequestReady,
   readShowcaseRequest,
@@ -16,10 +17,16 @@ import {
   type ShowcasePage,
   type ShowcaseRequest,
 } from "@wishlist/backend/supabase/showcase/constants";
-import { useIsFetching } from "@tanstack/react-query";
+import {
+  getShowcaseLocale,
+  normalizeShowcaseLocale,
+  setShowcaseLocale,
+} from "@wishlist/backend/supabase/showcase/localization";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "expo-router";
+import { useLocale, useSetLocale } from "gt-react-native";
 import * as React from "react";
-import { Keyboard, View } from "react-native";
+import { DevSettings, Keyboard, View } from "react-native";
 
 const SCENE_POLL_INTERVAL_MS = 250;
 const SETTLE_DELAY_MS = 600;
@@ -40,12 +47,16 @@ export function ShowcaseCaptureCoordinator() {
 
 function ActiveShowcaseCaptureCoordinator() {
   const router = useRouter();
+  const locale = useLocale();
+  const setLocale = useSetLocale();
   const pathname = usePathname();
   const { session, signOut } = useAuth();
   const appReady = useAppReady();
+  const queryClient = useQueryClient();
   const fetchingCount = useIsFetching();
   const [request, setRequest] = React.useState<ShowcaseRequest | null>(null);
   const [readyScene, setReadyScene] = React.useState<ShowcasePage | null>(null);
+  const [dataLocale, setDataLocale] = React.useState(() => getShowcaseLocale());
 
   React.useEffect(() => {
     let cancelled = false;
@@ -64,6 +75,28 @@ function ActiveShowcaseCaptureCoordinator() {
       clearInterval(interval);
     };
   }, []);
+
+  const requestedLocale = request?.locale;
+  const targetDataLocale = requestedLocale ? normalizeShowcaseLocale(requestedLocale) : "en";
+  const localeMatches =
+    (requestedLocale === undefined || requestedLocale === locale) &&
+    dataLocale === targetDataLocale;
+
+  React.useEffect(() => {
+    if (!requestedLocale) return;
+    if (syncLayoutDirection(requestedLocale)) {
+      DevSettings.reload();
+      return;
+    }
+    if (requestedLocale !== locale) setLocale(requestedLocale);
+  }, [requestedLocale, locale, setLocale]);
+
+  React.useEffect(() => {
+    if (dataLocale === targetDataLocale) return;
+    setShowcaseLocale(targetDataLocale);
+    setDataLocale(targetDataLocale);
+    void queryClient.invalidateQueries();
+  }, [dataLocale, queryClient, targetDataLocale]);
 
   const requestedScene = request?.scene ?? null;
   const onRequestedRoute = requestedScene
@@ -94,7 +127,8 @@ function ActiveShowcaseCaptureCoordinator() {
     requestShowcaseOverlay(onRequestedRoute ? overlay : null);
   }, [onRequestedRoute, overlay]);
 
-  const settled = sessionMatches && appReady && onRequestedRoute && fetchingCount === 0;
+  const settled =
+    localeMatches && sessionMatches && appReady && onRequestedRoute && fetchingCount === 0;
 
   React.useEffect(() => {
     if (!request || !settled) {
