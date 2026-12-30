@@ -198,9 +198,39 @@ function escapeXml(value: string): string {
   );
 }
 
-/** Rough advance width. Good enough to auto-fit a bold headline without crowding side margins. */
+/** Rough advance width. Counts CJK ideographs wider so every script fits within the margins. */
 function measure(text: string, size: number, factor = 0.64): number {
-  return text.length * size * factor;
+  let units = 0;
+  for (const ch of text) {
+    units += /[\u3000-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/u.test(ch) ? 1.05 : factor;
+  }
+  return units * size;
+}
+
+const MULTISCRIPT_SANS_FALLBACK =
+  "PingFang SC, PingFang TC, Hiragino Sans, Apple SD Gothic Neo, Geeza Pro, Thonburi, Kohinoor Devanagari, Kohinoor Bangla, sans-serif";
+
+const NON_LATIN_ITALIC_RE = /[\u0590-\u07FF\u0900-\u0FFF\u3000-\u9FFF\uAC00-\uD7AF]/u;
+
+function fontForHeadlineLine(
+  first: boolean,
+  line: string,
+  headlineFontFamily: string,
+): {
+  readonly family: string;
+  readonly style: "normal" | "italic";
+} {
+  const nonLatin = NON_LATIN_ITALIC_RE.test(line);
+  if (first || nonLatin) {
+    return {
+      family: `${headlineFontFamily}, ${MULTISCRIPT_SANS_FALLBACK}`,
+      style: "normal",
+    };
+  }
+  return {
+    family: `Georgia, DejaVu Serif, ${MULTISCRIPT_SANS_FALLBACK}, serif`,
+    style: "italic",
+  };
 }
 
 /** Shrinks a headline that would otherwise run past the margins — a translated one will. */
@@ -308,10 +338,11 @@ function buildFrameBackgroundSvg(
   const text = headline
     .map((line, index) => {
       const first = index === 0;
-      const family = first ? frames.headlineFontFamily : "Georgia, DejaVu Serif, serif";
+      const { family, style } = fontForHeadlineLine(first, line, frames.headlineFontFamily);
       const y = layout.headlineBaseline + index * lineHeight;
       const transform = first ? "" : ` transform="rotate(${tilt} ${x} ${y - size * 0.3})"`;
-      return `<text${transform} x="${x}" y="${y}" text-anchor="middle" font-family="${escapeXml(family)}" font-size="${size}" font-weight="${first ? 800 : 700}" font-style="${first ? "normal" : "italic"}" letter-spacing="${-1.6 * scale}" fill="${first ? ink : emphasis}">${escapeXml(line)}</text>`;
+      const letterSpacing = NON_LATIN_ITALIC_RE.test(line) ? 0 : -1.6 * scale;
+      return `<text${transform} x="${x}" y="${y}" text-anchor="middle" font-family="${escapeXml(family)}" font-size="${size}" font-weight="${first ? 800 : 700}" font-style="${style}" letter-spacing="${letterSpacing}" fill="${first ? ink : emphasis}">${escapeXml(line)}</text>`;
     })
     .join("\n  ");
 
@@ -571,11 +602,11 @@ async function renderGiftCard(options: {
   const badgeHeight = Math.round(34 * scale);
   const badgeY = pillY + pillHeight + Math.round(10 * scale);
   const badgeWidth = Math.round(
-    Math.min(photoSize, Math.max(126, (badge?.length ?? 0) * 14 + 42) * scale),
+    Math.min(photoSize, Math.max(126, measure(badge ?? "", 22 * scale) + 40 * scale)),
   );
   const badgeSvg = badge
     ? `<rect x="${pillX}" y="${badgeY}" width="${badgeWidth}" height="${badgeHeight}" rx="${Math.round(badgeHeight / 2)}" fill="#E3F7EC" />
-    <text x="${pillX + Math.round(16 * scale)}" y="${badgeY + Math.round(badgeHeight * 0.69)}" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="${Math.round(19 * scale)}" font-weight="700" fill="#157347">${escapeXml(badge)}</text>`
+    <text x="${pillX + Math.round(16 * scale)}" y="${badgeY + Math.round(badgeHeight * 0.69)}" font-family="Segoe UI, Helvetica, Arial, ${MULTISCRIPT_SANS_FALLBACK}" font-size="${Math.round(19 * scale)}" font-weight="700" fill="#157347">${escapeXml(badge)}</text>`
     : "";
 
   const cardBg =
@@ -631,20 +662,22 @@ function buildDiagonalHeroBackgroundSvg(
   const leftText = leftHeadline
     .map((line, index) => {
       const first = index === 0;
-      const family = first ? frames.headlineFontFamily : "Georgia, DejaVu Serif, serif";
+      const { family, style } = fontForHeadlineLine(first, line, frames.headlineFontFamily);
       const y = leftStartY + index * leftLineHeight;
       const transform = first ? "" : ` transform="rotate(-2.2 ${leftPad + 220 * scale} ${y})"`;
-      return `<text${transform} x="${leftPad}" y="${y}" font-family="${escapeXml(family)}" font-size="${leftSize}" font-weight="${first ? 800 : 700}" font-style="${first ? "normal" : "italic"}" letter-spacing="${-1.5 * scale}" fill="${first ? ink : emphasis}">${escapeXml(line)}</text>`;
+      const letterSpacing = NON_LATIN_ITALIC_RE.test(line) ? 0 : -1.5 * scale;
+      return `<text${transform} x="${leftPad}" y="${y}" font-family="${escapeXml(family)}" font-size="${leftSize}" font-weight="${first ? 800 : 700}" font-style="${style}" letter-spacing="${letterSpacing}" fill="${first ? ink : emphasis}">${escapeXml(line)}</text>`;
     })
     .join("\n  ");
 
   const rightText = rightHeadline
     .map((line, index) => {
       const first = index === 0;
-      const family = first ? frames.headlineFontFamily : "Georgia, DejaVu Serif, serif";
+      const { family, style } = fontForHeadlineLine(first, line, frames.headlineFontFamily);
       const y = rightStartY + index * rightLineHeight;
       const transform = first ? "" : ` transform="rotate(2 ${rightX - 180 * scale} ${y})"`;
-      return `<text${transform} x="${rightX}" y="${y}" text-anchor="end" font-family="${escapeXml(family)}" font-size="${rightSize}" font-weight="${first ? 800 : 700}" font-style="${first ? "normal" : "italic"}" letter-spacing="${-1.2 * scale}" fill="${first ? ink : emphasis}">${escapeXml(line)}</text>`;
+      const letterSpacing = NON_LATIN_ITALIC_RE.test(line) ? 0 : -1.2 * scale;
+      return `<text${transform} x="${rightX}" y="${y}" text-anchor="end" font-family="${escapeXml(family)}" font-size="${rightSize}" font-weight="${first ? 800 : 700}" font-style="${style}" letter-spacing="${letterSpacing}" fill="${first ? ink : emphasis}">${escapeXml(line)}</text>`;
     })
     .join("\n  ");
 

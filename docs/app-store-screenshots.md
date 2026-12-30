@@ -143,27 +143,26 @@ shows up as pending changes and never rides along in an EAS build archive.
 
 Framed images keep the exact store dimensions. The gallery pairs Wishlane's pink and
 plum with gift-wrap curves, a color field behind the display, and one two-line headline
-per scene. `apps/native/artifacts/framed/` holds the upright five-slide version.
-`apps/native/artifacts/framed-diagonal/` holds the six-slide panoramic diagonal opener:
-slides 1 and 2 are sliced from one continuous canvas where the `wishlists` phone tilts
-across the seam, with floating real gift cards filling the surrounding space, followed
-by the four remaining upright screens.
+per scene. Slides 1 and 2 are sliced from one continuous panoramic canvas where the
+`wishlists` phone tilts across the seam, with floating real gift cards filling the
+surrounding space, followed by the four remaining upright screens.
 
 Edit the copy and line breaks in [showcase-copy.ts](../scripts/showcase/showcase-copy.ts).
-The gallery currently includes English, French, German and Spanish. The capture request
-sets the actual app language through General Translation, switches the showcase fixture
-records in [localization.ts](../packages/backend/supabase/showcase/localization.ts) to
-that language, waits for the localized route to settle, then photographs it.
+The gallery covers all 41 Wishlane locales. The capture request sets the actual app
+language through General Translation, switches the showcase fixture records in
+[localization.ts](../packages/backend/supabase/showcase/localization.ts) to that
+language, waits for the localized route to settle, then photographs it.
 
+    pnpm screenshots --device iphone-6.9 --locale all
     pnpm screenshots --device iphone-6.9 --locale en --locale fr
     pnpm screenshots --device iphone-6.9 --locale fr --frames-only
     pnpm screenshots --device iphone-6.9 --locale fr --validate-only
 
 English keeps the existing output path. Other locales add their code before appearance,
 for example `apple/iphone-6.9/fr/light/`, under both `screenshots` and `framed`. The
-English Android gallery includes the system share sheet. Localized Android galleries have
-five slides because that browser capture depends on the system running in English.
-Use the store's corresponding locale slot when selecting files from these folders.
+English Android capture can include a separate system share sheet. The gallery has six
+framed slides from five in-app scenes, plus the share sheet when captured. The store locale
+codes for both platforms are maintained in [store/listings.js](../apps/native/store/listings.js).
 
 The design research and public archive coverage are recorded in
 [the screenshot design notes](#design-references).

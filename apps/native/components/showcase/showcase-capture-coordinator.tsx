@@ -1,4 +1,5 @@
 import { useAppReady } from "@/components/splash/animated-splash";
+import { syncLayoutDirection } from "@/lib/rtl";
 import {
   markShowcaseRequestReady,
   readShowcaseRequest,
@@ -18,13 +19,14 @@ import {
 } from "@wishlist/backend/supabase/showcase/constants";
 import {
   getShowcaseLocale,
+  normalizeShowcaseLocale,
   setShowcaseLocale,
 } from "@wishlist/backend/supabase/showcase/localization";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "expo-router";
 import { useLocale, useSetLocale } from "gt-react-native";
 import * as React from "react";
-import { Keyboard, View } from "react-native";
+import { DevSettings, Keyboard, View } from "react-native";
 
 const SCENE_POLL_INTERVAL_MS = 250;
 const SETTLE_DELAY_MS = 600;
@@ -75,13 +77,18 @@ function ActiveShowcaseCaptureCoordinator() {
   }, []);
 
   const requestedLocale = request?.locale;
-  const targetDataLocale = requestedLocale?.split("-")[0]?.toLowerCase() || "en";
+  const targetDataLocale = requestedLocale ? normalizeShowcaseLocale(requestedLocale) : "en";
   const localeMatches =
     (requestedLocale === undefined || requestedLocale === locale) &&
     dataLocale === targetDataLocale;
 
   React.useEffect(() => {
-    if (requestedLocale && requestedLocale !== locale) setLocale(requestedLocale);
+    if (!requestedLocale) return;
+    if (syncLayoutDirection(requestedLocale)) {
+      DevSettings.reload();
+      return;
+    }
+    if (requestedLocale !== locale) setLocale(requestedLocale);
   }, [requestedLocale, locale, setLocale]);
 
   React.useEffect(() => {
