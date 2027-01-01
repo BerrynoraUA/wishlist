@@ -38,7 +38,8 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const TONES = {
   brand: {
     thumb: "bg-brand",
-    track: "border border-brand-button-border bg-brand-button",
+    track: "bg-brand-button",
+    border: "border-brand-button-border",
     fill: "bg-brand/20",
     text: "text-brand-button-foreground",
     color: "--color-brand",
@@ -46,7 +47,8 @@ const TONES = {
   },
   buy: {
     thumb: "bg-buy",
-    track: "border border-buy-button-border bg-buy-fill",
+    track: "bg-buy-fill",
+    border: "border-buy-button-border",
     fill: "bg-buy/20",
     text: "text-buy-button-foreground",
     color: "--color-buy",
@@ -55,6 +57,7 @@ const TONES = {
   default: {
     thumb: "bg-text",
     track: "bg-bg-muted",
+    border: "border-transparent",
     fill: "bg-text/15",
     text: "text-text",
     color: "--color-text",
@@ -62,7 +65,8 @@ const TONES = {
   },
   destructive: {
     thumb: "bg-destructive",
-    track: "border border-border-light bg-bg-subtle",
+    track: "bg-bg-subtle",
+    border: "border-border-light",
     fill: "bg-destructive/15",
     text: "text-destructive",
     color: "--color-destructive",
@@ -231,6 +235,10 @@ export function SlideToConfirm({
         <Animated.View
           className={cn("absolute inset-0 rounded-full", colors.fill)}
           style={fillStyle}
+        />
+        <View
+          pointerEvents="none"
+          className={cn("absolute inset-0 rounded-full border", colors.border)}
         />
         <Animated.View style={[{ paddingHorizontal: LABEL_INSET }, labelStyle]}>
           <Label text={label} className={colors.text} />
