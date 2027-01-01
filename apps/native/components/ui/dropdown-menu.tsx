@@ -172,7 +172,21 @@ function DropdownMenuCaret({ side }: { side: "top" | "bottom" }) {
   );
 }
 
-function DropdownMenuContent({
+type DropdownMenuContentProps = React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
+  backdrop?: "none" | "blur";
+  overlayStyle?: StyleProp<ViewStyle>;
+  overlayClassName?: string;
+  portalHost?: string;
+  preview?: DropdownMenuPreview | null;
+};
+
+function DropdownMenuContent(props: DropdownMenuContentProps) {
+  const { open, triggerPosition } = DropdownMenuPrimitive.useRootContext();
+  if (!triggerPosition || (!props.forceMount && !open)) return null;
+  return <DropdownMenuContentInner {...props} />;
+}
+
+function DropdownMenuContentInner({
   children,
   className,
   backdrop = "none",
@@ -184,13 +198,7 @@ function DropdownMenuContent({
   sideOffset,
   style,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
-  backdrop?: "none" | "blur";
-  overlayStyle?: StyleProp<ViewStyle>;
-  overlayClassName?: string;
-  portalHost?: string;
-  preview?: DropdownMenuPreview | null;
-}) {
+}: DropdownMenuContentProps) {
   const blurTarget = useAppBlurTarget();
   const { height: windowHeight } = useWindowDimensions();
   const { triggerPosition, contentLayout, setTriggerPosition, onOpenChange } =

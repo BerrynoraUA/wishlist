@@ -67,7 +67,9 @@ export default function SecretSantaDetailScreen() {
   const paddingBottom = useFloatingBackButtonContentPadding();
   // Until the hero is measured the scrim stays away, so it can't cut across it.
   const [heroHeight, setHeroHeight] = React.useState(Number.POSITIVE_INFINITY);
-  const { backButtonHidden, onScroll, scrimVisible } = useScrollChrome(heroHeight - insets.top);
+  const { backButtonHidden, heroVisible, onScroll, scrimVisible } = useScrollChrome(
+    heroHeight - insets.top,
+  );
   const { data: currentUserId = "" } = useCurrentUserId();
   const detailsQuery = useSecretSantaDetails(eventId);
   const removeParticipant = useRemoveSecretSantaParticipant();
@@ -191,7 +193,7 @@ export default function SecretSantaDetailScreen() {
           className="flex-1"
           contentContainerStyle={{ paddingBottom }}
           onScroll={onScroll}
-          scrollEventThrottle={16}
+          scrollEventThrottle={8}
         >
           <View className="gap-5 bg-bg">
             {detailsQuery.isLoading ? (
@@ -297,7 +299,7 @@ export default function SecretSantaDetailScreen() {
           </View>
         </ScrollView>
 
-        {data ? <HeroStatusBar active={!scrimVisible} /> : null}
+        {data ? <HeroStatusBar active={heroVisible} /> : null}
         <StatusBarScrim visible={scrimVisible} />
         <FloatingBackButton scrolledAway={backButtonHidden} />
       </View>

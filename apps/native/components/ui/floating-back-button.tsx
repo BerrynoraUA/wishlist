@@ -10,8 +10,15 @@ import { useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import { ArrowLeft, ChevronLeft } from "lucide-react-native";
 import * as React from "react";
-import { Pressable } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { Pressable, type ViewProps } from "react-native";
+import Animated, {
+  type SharedValue,
+  useAnimatedProps,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
 type FloatingBackButtonProps = {
   /** Defaults to `router.back()`. */
@@ -20,7 +27,7 @@ type FloatingBackButtonProps = {
   className?: string;
   withTabBar?: boolean;
   /** Slides the button off screen so it does not sit on the content being read. */
-  scrolledAway?: boolean;
+  scrolledAway?: boolean | SharedValue<boolean>;
 };
 
 /** Far enough past the screen edge to clear the button's own width and inset. */
@@ -50,17 +57,46 @@ export function FloatingBackButton({
   const [materialized, setMaterialized] = React.useState(!HAS_LIQUID_GLASS);
   const iconOpacity = useSharedValue(HAS_LIQUID_GLASS ? 0 : 1);
   const iconStyle = useAnimatedStyle(() => ({ opacity: iconOpacity.get() }));
-  const awayProgress = useSharedValue(scrolledAway ? 1 : 0);
+  const localScrolledAway = useSharedValue(
+    typeof scrolledAway === "boolean" ? scrolledAway : false,
+  );
+  const scrolledAwayValue = typeof scrolledAway === "boolean" ? localScrolledAway : scrolledAway;
+  const awayProgress = useSharedValue(typeof scrolledAway === "boolean" && scrolledAway ? 1 : 0);
+
+  React.useEffect(() => {
+    if (typeof scrolledAway === "boolean") {
+      localScrolledAway.set(scrolledAway);
+    }
+  }, [localScrolledAway, scrolledAway]);
+
+  useAnimatedReaction(
+    () => scrolledAwayValue.get(),
+    (away, previous) => {
+      if (previous === null) {
+        awayProgress.set(away ? 1 : 0);
+        return;
+      }
+      if (away === previous) return;
+      awayProgress.set(
+        withTiming(away ? 1 : 0, { duration: reduceMotion ? 0 : motionDuration.normal }),
+      );
+    },
+    [awayProgress, reduceMotion, scrolledAwayValue],
+  );
+
   const containerStyle = useAnimatedStyle(() => ({
     opacity: 1 - awayProgress.get(),
     transform: [{ translateX: awayProgress.get() * SCROLLED_AWAY_OFFSET }],
   }));
 
-  React.useEffect(() => {
-    awayProgress.set(
-      withTiming(scrolledAway ? 1 : 0, { duration: reduceMotion ? 0 : motionDuration.normal }),
-    );
-  }, [awayProgress, reduceMotion, scrolledAway]);
+  const containerAnimatedProps = useAnimatedProps<ViewProps>(() => {
+    const away = scrolledAwayValue.get();
+    return {
+      accessibilityElementsHidden: away,
+      importantForAccessibility: away ? "no-hide-descendants" : "auto",
+      pointerEvents: away ? "none" : "box-none",
+    };
+  });
 
   // iOS 26: the glass materializes once the screen has come in, like a system bar button,
   // instead of arriving already drawn.
@@ -81,10 +117,8 @@ export function FloatingBackButton({
   // button keeps to the leading edge and clears whichever side has an inset.
   const position = { bottom, left: horizontal.left + 12 };
   const containerProps = {
-    accessibilityElementsHidden: scrolledAway,
+    animatedProps: containerAnimatedProps,
     className: cn("absolute z-50", className),
-    importantForAccessibility: scrolledAway ? ("no-hide-descendants" as const) : ("auto" as const),
-    pointerEvents: scrolledAway ? ("none" as const) : ("box-none" as const),
   };
 
   if (HAS_LIQUID_GLASS) {

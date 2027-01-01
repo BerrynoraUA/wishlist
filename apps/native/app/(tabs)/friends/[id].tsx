@@ -101,7 +101,7 @@ export default function FriendWishlistsScreen() {
           className="flex-1"
           contentContainerStyle={contentContainerStyle}
           onScroll={onScroll}
-          scrollEventThrottle={16}
+          scrollEventThrottle={8}
           ItemSeparatorComponent={RowSeparator}
           onEndReached={loadMoreWishlists}
           isLoadingMore={wishlistsQuery.isFetchingNextPage}
