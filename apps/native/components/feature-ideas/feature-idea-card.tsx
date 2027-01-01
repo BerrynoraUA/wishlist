@@ -40,7 +40,7 @@ export const FeatureIdeaCard = React.memo(function FeatureIdeaCard({
       accessibilityLabel={expanded ? t("Collapse idea") : t("Expand idea")}
       accessibilityState={{ expanded }}
       onPress={() => setExpanded((current) => !current)}
-      className="rounded-xl border border-border-subtle bg-card-bg shadow-sm"
+      className="rounded-xl border border-border-subtle bg-card-bg"
     >
       <AnimatedHeight className="gap-3 p-4">
         <View className="flex-row items-start gap-3">

@@ -10,12 +10,13 @@ import {
   getSalePercentOff,
   getTranslatedItemPriorityLabel,
 } from "@/lib/items";
+import { useTextHeight } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import { isStarPriorityId } from "@wishlist/backend/lib";
 import type { Item } from "@wishlist/backend/types/item";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { Dimensions, View } from "react-native";
+import { View } from "react-native";
 
 /** Two `leading-5` title lines plus one `text-xs` store line, before font scaling. */
 const CARD_TEXT_HEIGHT = 56;
@@ -23,38 +24,6 @@ const CARD_TEXT_HEIGHT = 56;
 const STORE_MARGIN = 2;
 const PURCHASED_BORDER_STYLE = { borderColor: "rgba(22, 163, 74, 0.18)" } as const;
 const CARD_PRESSED_SCALE = 0.98;
-
-let cachedFontScale = Dimensions.get("window").fontScale;
-const fontScaleListeners = new Set<() => void>();
-let fontScaleSubscription: ReturnType<typeof Dimensions.addEventListener> | null = null;
-
-function getFontScale() {
-  return cachedFontScale;
-}
-
-function subscribeFontScale(listener: () => void) {
-  fontScaleListeners.add(listener);
-  if (!fontScaleSubscription) {
-    cachedFontScale = Dimensions.get("window").fontScale;
-    fontScaleSubscription = Dimensions.addEventListener("change", ({ window }) => {
-      if (cachedFontScale === window.fontScale) return;
-      cachedFontScale = window.fontScale;
-      fontScaleListeners.forEach((notify) => notify());
-    });
-  }
-
-  return () => {
-    fontScaleListeners.delete(listener);
-    if (fontScaleListeners.size === 0) {
-      fontScaleSubscription?.remove();
-      fontScaleSubscription = null;
-    }
-  };
-}
-
-function useFontScale() {
-  return React.useSyncExternalStore(subscribeFontScale, getFontScale, getFontScale);
-}
 
 export const DiscoverItemCard = React.memo(function DiscoverItemCard({
   item,
@@ -75,8 +44,7 @@ export const DiscoverItemCard = React.memo(function DiscoverItemCard({
   onPress: () => void;
 }) {
   const t = useGT();
-  const fontScale = useFontScale();
-  const textHeight = CARD_TEXT_HEIGHT * fontScale;
+  const textHeight = useTextHeight(CARD_TEXT_HEIGHT);
   const reservation = getItemReservationState({
     status: item.status,
     reservedBy: item.reserved_by,

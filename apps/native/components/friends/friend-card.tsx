@@ -8,9 +8,10 @@ import type { FriendWithDetails } from "@wishlist/backend/types/friends";
 import type { Href } from "expo-router";
 import { UserMinus } from "lucide-react-native";
 import { useGT } from "gt-react-native";
+import * as React from "react";
 import { View } from "react-native";
 
-export function FriendCard({
+export const FriendCard = React.memo(function FriendCard({
   friend,
   href,
   onRemove,
@@ -24,17 +25,21 @@ export function FriendCard({
   const openLabel = t("Open {name}", {
     name: friend.display_name || friend.nickname || t("Friend"),
   });
+  const avatarSource = React.useMemo(
+    () => (friend.avatar_url ? { uri: friend.avatar_url } : null),
+    [friend.avatar_url],
+  );
 
   return (
     <ZoomLink href={href} accessibilityLabel={openLabel}>
       <AnimatedPressable
         accessibilityRole="button"
         accessibilityLabel={openLabel}
-        className="flex-row items-center gap-3 overflow-hidden rounded-xl border border-border-subtle bg-card-bg p-4 shadow-sm"
+        className="flex-row items-center gap-3 overflow-hidden rounded-xl border border-border-subtle bg-card-bg p-4"
         pressedScale={0.99}
       >
         <Avatar className="size-12" alt={friend.display_name || friend.nickname || t("Friend")}>
-          {friend.avatar_url ? <AvatarImage source={{ uri: friend.avatar_url }} /> : null}
+          {avatarSource ? <AvatarImage source={avatarSource} /> : null}
           <AvatarFallback className="bg-brand-lighter" initialsClassName="text-base text-brand" />
         </Avatar>
 
@@ -75,4 +80,4 @@ export function FriendCard({
       </AnimatedPressable>
     </ZoomLink>
   );
-}
+});

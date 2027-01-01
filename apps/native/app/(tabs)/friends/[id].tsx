@@ -196,7 +196,7 @@ const FriendWishlistCard = React.memo(function FriendWishlistCard({
       <AnimatedPressable
         accessibilityRole="button"
         accessibilityLabel={t('Open "{title}"', { title: wishlist.title })}
-        className="overflow-hidden rounded-xl border border-border-subtle bg-card-bg shadow-sm"
+        className="overflow-hidden rounded-xl border border-border-subtle bg-card-bg"
         pressedScale={0.99}
       >
         <View className="h-30 items-center justify-center overflow-hidden">
@@ -205,6 +205,9 @@ const FriendWishlistCard = React.memo(function FriendWishlistCard({
             <StyledImage
               source={{ uri: wishlist.image_url }}
               contentFit="cover"
+              cachePolicy="memory-disk"
+              recyclingKey={wishlist.id}
+              transition={0}
               className="absolute inset-0 size-full"
             />
           ) : (

@@ -3,9 +3,10 @@ import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import type { BlockedUser } from "@wishlist/backend/types/friends";
 import { useGT } from "gt-react-native";
+import * as React from "react";
 import { View } from "react-native";
 
-export function BlockedUserCard({
+export const BlockedUserCard = React.memo(function BlockedUserCard({
   user,
   isPending,
   onUnblock,
@@ -16,12 +17,16 @@ export function BlockedUserCard({
 }) {
   const t = useGT();
   const name = user.display_name || user.nickname || t("Unknown user");
+  const avatarSource = React.useMemo(
+    () => (user.avatar_url ? { uri: user.avatar_url } : null),
+    [user.avatar_url],
+  );
 
   return (
-    <View className="gap-4 rounded-xl border border-border-subtle bg-card-bg p-4 shadow-sm">
+    <View className="gap-4 rounded-xl border border-border-subtle bg-card-bg p-4">
       <View className="flex-row items-center gap-3">
         <Avatar className="size-12 opacity-60" alt={name}>
-          {user.avatar_url ? <AvatarImage source={{ uri: user.avatar_url }} /> : null}
+          {avatarSource ? <AvatarImage source={avatarSource} /> : null}
           <AvatarFallback className="bg-bg-muted" initialsClassName="text-base text-text-muted" />
         </Avatar>
 
@@ -44,4 +49,4 @@ export function BlockedUserCard({
       </Button>
     </View>
   );
-}
+});

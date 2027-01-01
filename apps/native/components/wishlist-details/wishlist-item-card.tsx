@@ -156,7 +156,7 @@ export const WishlistItemCard = React.memo(function WishlistItemCard({
             onLongPress={showMenu ? openMenu : undefined}
             pressedScale={1}
             pressedOpacity={1}
-            className="rounded-xl border border-border-subtle bg-card-bg shadow-sm"
+            className="rounded-xl border border-border-subtle bg-card-bg"
             // The priority is what tints the card — no separate item colour.
             style={cardBorderStyle}
           >

@@ -5,9 +5,10 @@ import type { FriendRequestWithDetails } from "@wishlist/backend/types/friends";
 import { useGT } from "gt-react-native";
 import { Check } from "lucide-react-native";
 import { Icon } from "@/components/ui/icon";
+import * as React from "react";
 import { ActivityIndicator, View } from "react-native";
 
-export function RequestCard({
+export const RequestCard = React.memo(function RequestCard({
   request,
   accepting,
   rejecting,
@@ -24,12 +25,16 @@ export function RequestCard({
 }) {
   const t = useGT();
   const disabled = Boolean(accepting || rejecting);
+  const avatarSource = React.useMemo(
+    () => (request.avatar_url ? { uri: request.avatar_url } : null),
+    [request.avatar_url],
+  );
 
   return (
-    <View className="gap-4 rounded-xl border border-border-subtle bg-card-bg p-4 shadow-sm">
+    <View className="gap-4 rounded-xl border border-border-subtle bg-card-bg p-4">
       <View className="flex-row items-center gap-3">
         <Avatar className="size-12" alt={request.display_name || request.nickname || t("Friend")}>
-          {request.avatar_url ? <AvatarImage source={{ uri: request.avatar_url }} /> : null}
+          {avatarSource ? <AvatarImage source={avatarSource} /> : null}
           <AvatarFallback className="bg-brand-lighter" initialsClassName="text-base text-brand" />
         </Avatar>
 
@@ -75,4 +80,4 @@ export function RequestCard({
       )}
     </View>
   );
-}
+});
