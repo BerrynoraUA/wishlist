@@ -243,9 +243,11 @@ async function ad(...args: string[]): Promise<string> {
   return stdout;
 }
 
-async function tryPressLabel(label: string): Promise<boolean> {
+async function tryPressLabel(label: string, settle = false): Promise<boolean> {
   try {
-    await ad("press", `label="${label}"`, "--settle");
+    const args = ["press", `label="${label}"`];
+    if (settle) args.push("--settle");
+    await ad(...args);
     return true;
   } catch {
     return false;
@@ -284,7 +286,7 @@ async function runSuite(
   }
 
   // Ensure we start on Wishlists tab at top
-  await tryPressLabel("Wishlists");
+  await tryPressLabel("Wishlists", true);
   await sleep(300);
   await ad("scroll", "top", "--settle").catch(() => {});
   await sleep(200);
@@ -296,26 +298,30 @@ async function runSuite(
 
   // 1. Wishlists filter panel open & close (SlideOutFilterPanel + SlideOutSpacer)
   await scenario("wishlists-filter-toggle", async () => {
-    await ad("press", 'label="Show filters"', "--settle");
-    await sleep(350);
-    await ad("press", 'label="Show filters"', "--settle");
-    await sleep(350);
+    await ad("press", 'label="Show filters"');
+    await sleep(450);
+    await ad("press", 'label="Show filters"');
+    await sleep(450);
   });
 
   // 2. Wishlists stats collapse & expand (5 concurrent width/height animations)
   await scenario("wishlists-stats-toggle", async () => {
-    await ad("press", 'label="Toggle wishlist stats view"', "--settle");
-    await sleep(400);
-    await ad("press", 'label="Toggle wishlist stats view"', "--settle");
-    await sleep(400);
+    await ad("press", 'label="Toggle wishlist stats view"');
+    await sleep(450);
+    await ad("press", 'label="Toggle wishlist stats view"');
+    await sleep(450);
   });
 
   // 3. Wishlists FlashList scroll down & up (per-card GlassView, entering, hooks)
   await scenario("wishlists-scroll", async () => {
-    await ad("scroll", "down", "0.8", "--settle");
-    await ad("scroll", "down", "0.8", "--settle");
-    await ad("scroll", "up", "0.8", "--settle");
-    await ad("scroll", "up", "0.8", "--settle");
+    await ad("scroll", "down", "0.8", "--no-post-gesture-stabilization");
+    await sleep(450);
+    await ad("scroll", "down", "0.8", "--no-post-gesture-stabilization");
+    await sleep(450);
+    await ad("scroll", "up", "0.8", "--no-post-gesture-stabilization");
+    await sleep(450);
+    await ad("scroll", "up", "0.8", "--no-post-gesture-stabilization");
+    await sleep(450);
   });
   await ad("scroll", "top", "--settle").catch(() => {});
   await sleep(200);
@@ -328,28 +334,36 @@ async function runSuite(
   });
   await sleep(300);
   await scenario("wishlist-detail-filter", async () => {
-    await ad("press", 'label="Show item filters"', "--settle");
-    await sleep(350);
-    await ad("press", 'label="Show item filters"', "--settle");
-    await sleep(350);
+    await ad("press", 'label="Show item filters"');
+    await sleep(450);
+    await ad("press", 'label="Show item filters"');
+    await sleep(450);
   });
   await scenario("wishlist-detail-scroll", async () => {
-    await ad("scroll", "down", "0.7", "--settle");
-    await ad("scroll", "down", "0.7", "--settle");
-    await ad("scroll", "up", "0.5", "--settle");
-    await ad("scroll", "up", "0.5", "--settle");
+    await ad("scroll", "down", "0.7", "--no-post-gesture-stabilization");
+    await sleep(450);
+    await ad("scroll", "down", "0.7", "--no-post-gesture-stabilization");
+    await sleep(450);
+    await ad("scroll", "up", "0.5", "--no-post-gesture-stabilization");
+    await sleep(450);
+    await ad("scroll", "up", "0.5", "--no-post-gesture-stabilization");
+    await sleep(450);
   });
-  await tryPressLabel("Back");
+  await tryPressLabel("Back", true);
   await sleep(300);
 
   // 5. Discover screen vertical + horizontal carousel scroll
   await ad("press", 'label="Discover"', "--settle");
   await sleep(400);
   await scenario("discover-scroll", async () => {
-    await ad("scroll", "down", "0.8", "--settle");
-    await ad("scroll", "down", "0.8", "--settle");
-    await ad("scroll", "up", "0.8", "--settle");
-    await ad("scroll", "up", "0.8", "--settle");
+    await ad("scroll", "down", "0.8", "--no-post-gesture-stabilization");
+    await sleep(450);
+    await ad("scroll", "down", "0.8", "--no-post-gesture-stabilization");
+    await sleep(450);
+    await ad("scroll", "up", "0.8", "--no-post-gesture-stabilization");
+    await sleep(450);
+    await ad("scroll", "up", "0.8", "--no-post-gesture-stabilization");
+    await sleep(450);
   });
 
   // 6. Friends tab: ExpandingSearchHeader open/close + ScrollableTabs switching
@@ -358,28 +372,32 @@ async function runSuite(
   await scenario("friends-tabs-search", async () => {
     const opened = await tryPressLabel("Open search");
     if (opened) {
-      await sleep(350);
+      await sleep(400);
       await tryPressLabel("Close search");
-      await sleep(350);
+      await sleep(400);
     }
-    await ad("press", 'label="Groups"', "--settle");
-    await sleep(300);
-    await ad("press", 'label="Requests"', "--settle");
-    await sleep(300);
-    await ad("press", 'label="Sent"', "--settle");
-    await sleep(300);
-    await ad("press", 'label="Blocked"', "--settle");
-    await sleep(300);
+    await ad("press", 'label="Groups"');
+    await sleep(350);
+    await ad("press", 'label="Requests"');
+    await sleep(350);
+    await ad("press", 'label="Sent"');
+    await sleep(350);
+    await ad("press", 'label="Blocked"');
+    await sleep(350);
   });
 
   // 7. Profile tab: SettingsHero scroll + Accordion toggle
   await ad("press", 'label="Profile"', "--settle");
   await sleep(400);
   await scenario("profile-scroll-accordion", async () => {
-    await ad("scroll", "down", "0.7", "--settle");
-    await ad("scroll", "up", "0.7", "--settle");
-    await ad("scroll", "down", "0.7", "--settle");
-    await ad("scroll", "up", "0.7", "--settle");
+    await ad("scroll", "down", "0.7", "--no-post-gesture-stabilization");
+    await sleep(450);
+    await ad("scroll", "up", "0.7", "--no-post-gesture-stabilization");
+    await sleep(450);
+    await ad("scroll", "down", "0.7", "--no-post-gesture-stabilization");
+    await sleep(450);
+    await ad("scroll", "up", "0.7", "--no-post-gesture-stabilization");
+    await sleep(450);
   });
 
   return { results, errors };
