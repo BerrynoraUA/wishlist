@@ -430,7 +430,9 @@ def excited_cheer():
                  (537, 409), (513, 418), (489, 421), (479, 417))
     panel = box(482, 251, 539, 442) > 0.5
     back = p.part("back", panel, (480, 400), hole="erase")["rgba"]
-    back[260:423] = back[424]
+    back[241:260, 472:538] = p.art[241:260, 472:538]
+    back[260:423, 472:538] = p.art[424, 472:538]
+    back[423:452, 472:538] = p.art[423:452, 472:538]
     back[:, 538:, 3] = 0
     shackle(p, (222, 164), (432, 168))
     waving_arm(p, "armL", 131, 256, 324, 420, (134, 372))
@@ -659,8 +661,12 @@ def lightbulb_idea():
                (484, 426), (457, 433))
     panel = box(455, 338, 489, 435) > 0.5
     back = p.part("back", panel, (470, 392), hole="erase")["rgba"]
+    back[328:338, 445:479] = p.art[328:338, 445:479]
+    row = np.zeros_like(p.art[434])
+    row[440:489] = p.art[434, 440:489]
     for y in range(338, 434):
-        back[y] = np.roll(back[434], round((y - 434) * 0.1), axis=0)
+        back[y, 445:489] = np.roll(row, round((y - 434) * 0.1), axis=0)[445:489]
+    back[434:445, 445:489] = p.art[434:445, 445:489]
     pixels = p.part("arm", arm, (470, 392), hole="erase", swings=True)["rgba"]
     pixels[364:431, 437:458] = pixels[364:431, 458:459]
     pixels[426:, :, 3] = 0

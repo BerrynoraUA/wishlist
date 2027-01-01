@@ -52,7 +52,7 @@ export const MASCOT_LAYOUT: Record<string, MascotPoseLayout> = {
     fit: [1.0, -5.0, 1.0],
     layers: [
       { id: "halo", pivot: [320.0, 320.0], box: [118, 126, 431, 436], atlas: [8, 8] },
-      { id: "back", pivot: [480.0, 400.0], box: [482, 246, 58, 196], atlas: [862, 8] },
+      { id: "back", pivot: [480.0, 400.0], box: [472, 241, 68, 211], atlas: [862, 8] },
       { id: "shackleHalo", pivot: [327.0, 164.0], box: [210, 53, 234, 159], atlas: [452, 452] },
       { id: "shackle", pivot: [327.0, 164.0], box: [214, 65, 227, 135], atlas: [8, 643] },
       { id: "armLHalo", pivot: [134.0, 372.0], box: [27, 249, 140, 183], atlas: [8, 452] },
@@ -380,7 +380,7 @@ export const MASCOT_LAYOUT: Record<string, MascotPoseLayout> = {
     fit: [1.0637, 7.8, -39.3],
     layers: [
       { id: "halo", pivot: [320.0, 320.0], box: [82, 86, 418, 481], atlas: [8, 8] },
-      { id: "back", pivot: [470.0, 392.0], box: [445, 330, 45, 113], atlas: [195, 724] },
+      { id: "back", pivot: [470.0, 392.0], box: [445, 328, 45, 117], atlas: [195, 724] },
       { id: "armHalo", pivot: [470.0, 392.0], box: [425, 238, 141, 200], atlas: [235, 497] },
       { id: "arm", pivot: [470.0, 392.0], box: [437, 248, 119, 193], atlas: [384, 497] },
       { id: "base", pivot: [320.0, 320.0], box: [94, 98, 394, 457], atlas: [434, 8] },
