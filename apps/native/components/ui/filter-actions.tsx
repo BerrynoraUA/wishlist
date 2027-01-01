@@ -101,13 +101,13 @@ export function FilterActions({
           className="z-10"
         >
           <Button
-            variant={process.env.EXPO_OS === "android" ? "ghost" : "destructive"}
+            variant="destructive"
             size="icon-lg"
             accessibilityLabel={clearAccessibilityLabel}
             onPress={onReset}
-            className="rounded-full android:overflow-hidden android:bg-danger-bg"
+            className="rounded-full android:overflow-hidden"
           >
-            <Icon as={X} className="size-4 text-white android:size-5 android:text-destructive" />
+            <Icon as={X} className="size-4 text-white android:size-5" />
           </Button>
         </Animated.View>
       ) : null}
@@ -121,7 +121,7 @@ export function FilterActions({
           "z-10 shrink-0 rounded-full border-border-subtle bg-card-bg dark:bg-card-bg android:overflow-hidden android:shadow-none",
           process.env.EXPO_OS === "android" &&
             (open || active
-              ? "border-brand/20 bg-brand-lighter dark:bg-brand-lighter"
+              ? "border-brand-button-border bg-brand-button dark:bg-brand-button"
               : "border-transparent bg-bg-muted dark:bg-bg-muted"),
         )}
       >
@@ -129,7 +129,7 @@ export function FilterActions({
           as={SlidersHorizontal}
           className={cn(
             "size-4 text-text android:size-5",
-            process.env.EXPO_OS === "android" && (open || active) && "text-brand",
+            process.env.EXPO_OS === "android" && (open || active) && "text-brand-button-foreground",
           )}
         />
       </Button>

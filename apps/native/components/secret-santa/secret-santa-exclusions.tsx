@@ -81,7 +81,7 @@ export function SecretSantaExclusions({
               stateLayer={false}
               contentClassName={
                 isExcluded
-                  ? "flex-row items-center gap-2 rounded-full bg-danger-bg px-2 py-1.5"
+                  ? "flex-row items-center gap-2 rounded-full bg-danger-fill px-2 py-1.5"
                   : "flex-row items-center gap-2 rounded-full bg-bg-subtle px-2 py-1.5"
               }
               pressedClassName={isExcluded ? undefined : "bg-brand-lighter"}
@@ -89,12 +89,12 @@ export function SecretSantaExclusions({
               <SecretSantaPersonAvatar person={other} sizeClassName="size-6" />
               <Text
                 className={
-                  isExcluded ? "text-xs font-bold text-destructive" : "text-xs font-bold text-text"
+                  isExcluded ? "text-xs font-bold text-white" : "text-xs font-bold text-text"
                 }
               >
                 {getSecretSantaPersonName(other, t)}
               </Text>
-              {isExcluded ? <Icon as={Ban} className="size-3 text-destructive" /> : null}
+              {isExcluded ? <Icon as={Ban} className="size-3 text-white" /> : null}
             </TouchTarget>
           );
         })}

@@ -193,10 +193,10 @@ export function SaveItemToWishlistsSheet({
                     current.filter((option) => option.value !== wishlist.value),
                   )
                 }
-                className="rounded-full border border-brand bg-brand-lighter active:bg-brand-alpha-20"
+                className="rounded-full border border-brand-button-border bg-brand-button active:opacity-85"
               >
-                <Text className="font-semibold text-brand">{wishlist.label}</Text>
-                <Icon as={X} className="size-3.5 text-brand" />
+                <Text className="font-semibold text-brand-button-foreground">{wishlist.label}</Text>
+                <Icon as={X} className="size-3.5 text-brand-button-foreground" />
               </Button>
             ))}
           </View>

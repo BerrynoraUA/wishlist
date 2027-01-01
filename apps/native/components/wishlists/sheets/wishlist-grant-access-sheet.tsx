@@ -291,7 +291,7 @@ function AccessButton({
         >
           {title}
         </Text>
-        <Text className={active ? "text-xs text-primary-foreground/80" : "text-xs text-text-muted"}>
+        <Text className={active ? "text-xs text-primary-foreground" : "text-xs text-text-muted"}>
           {description}
         </Text>
       </View>

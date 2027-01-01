@@ -56,18 +56,20 @@ export const FeatureIdeaCard = React.memo(function FeatureIdeaCard({
             hitSlop={6}
             className={
               idea.has_voted
-                ? "h-9 shrink-0 flex-row items-center justify-center gap-1 rounded-full border border-brand/30 bg-brand-lighter px-3"
+                ? "h-9 shrink-0 flex-row items-center justify-center gap-1 rounded-full border border-brand-button-border bg-brand-button px-3"
                 : "h-9 shrink-0 flex-row items-center justify-center gap-1 rounded-full border border-border bg-bg-subtle px-3"
             }
           >
             <Icon
               as={ChevronUp}
-              className={idea.has_voted ? "size-4 text-brand" : "size-4 text-text-muted"}
+              className={
+                idea.has_voted ? "size-4 text-brand-button-foreground" : "size-4 text-text-muted"
+              }
             />
             <Text
               className={
                 idea.has_voted
-                  ? "text-xs font-extrabold text-brand"
+                  ? "text-xs font-extrabold text-brand-button-foreground"
                   : "text-xs font-extrabold text-text"
               }
               style={{ fontVariant: ["tabular-nums"] }}

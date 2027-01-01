@@ -63,7 +63,7 @@ export function DatePicker({ value, onChange, children }: DatePickerProps) {
   // A stored date that has already passed opens the calendar on today instead.
   const minimumDate = React.useMemo(() => startOfToday(), []);
   const pickerDate = date < minimumDate ? minimumDate : date;
-  const datePickerAccentColor = useCSSVariable("--color-primary") as string | undefined;
+  const datePickerAccentColor = useCSSVariable("--color-brand") as string | undefined;
   // Empty without a date: callers show their own placeholder then, and skipping the format
   // keeps the first `Intl.DateTimeFormat` of the session (tens of ms) off screen pushes.
   const displayValue = React.useMemo(

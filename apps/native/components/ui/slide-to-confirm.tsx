@@ -38,23 +38,26 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const TONES = {
   brand: {
     thumb: "bg-brand",
-    track: "bg-brand-lighter",
+    track: "bg-brand-button",
+    border: "border-brand-button-border",
     fill: "bg-brand/20",
-    text: "text-brand",
+    text: "text-brand-button-foreground",
     color: "--color-brand",
-    glint: { text: "text-text", opacity: 0.4 },
+    glint: { text: "text-brand", opacity: 0.35 },
   },
   buy: {
     thumb: "bg-buy",
-    track: "bg-buy-bg",
+    track: "bg-buy-fill",
+    border: "border-buy-button-border",
     fill: "bg-buy/20",
-    text: "text-buy",
+    text: "text-buy-button-foreground",
     color: "--color-buy",
-    glint: { text: "text-text", opacity: 0.4 },
+    glint: { text: "text-buy", opacity: 0.35 },
   },
   default: {
     thumb: "bg-text",
     track: "bg-bg-muted",
+    border: "border-transparent",
     fill: "bg-text/15",
     text: "text-text",
     color: "--color-text",
@@ -62,11 +65,12 @@ const TONES = {
   },
   destructive: {
     thumb: "bg-destructive",
-    track: "bg-danger-bg",
-    fill: "bg-destructive/20",
+    track: "bg-bg-subtle",
+    border: "border-border-light",
+    fill: "bg-destructive/15",
     text: "text-destructive",
     color: "--color-destructive",
-    glint: { text: "text-text", opacity: 0.4 },
+    glint: { text: "text-text", opacity: 0.2 },
   },
 } as const;
 
@@ -231,6 +235,10 @@ export function SlideToConfirm({
         <Animated.View
           className={cn("absolute inset-0 rounded-full", colors.fill)}
           style={fillStyle}
+        />
+        <View
+          pointerEvents="none"
+          className={cn("absolute inset-0 rounded-full border", colors.border)}
         />
         <Animated.View style={[{ paddingHorizontal: LABEL_INSET }, labelStyle]}>
           <Label text={label} className={colors.text} />

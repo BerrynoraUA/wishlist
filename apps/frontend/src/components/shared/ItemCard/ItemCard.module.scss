@@ -570,9 +570,9 @@
   transition: all 0.2s ease;
 
   &:hover:not(:disabled) {
-    background: var(--color-brand-lighter);
-    border-color: $brand;
-    color: $brand;
+    background: var(--color-brand-button);
+    border-color: var(--color-brand-button-border);
+    color: var(--color-brand-button-foreground);
   }
 
   &:disabled {
@@ -582,9 +582,9 @@
 }
 
 .reserveBtnDiscover {
-  border-color: var(--brand-alpha-25);
-  background: var(--color-brand-lighter);
-  color: var(--color-brand);
+  border-color: var(--color-brand-button-border);
+  background: var(--color-brand-button);
+  color: var(--color-brand-button-foreground);
   box-shadow:
     inset 0 0 0 1px var(--brand-alpha-10),
     0 4px 12px var(--brand-alpha-10);
@@ -597,10 +597,10 @@
   }
 
   &.reserved {
-    background: $brand-solid;
-    color: $on-brand;
-    border-color: $brand-solid;
-    box-shadow: 0 2px 8px var(--brand-alpha-25);
+    background: var(--color-bg-subtle);
+    color: var(--color-text);
+    border-color: var(--color-border-light);
+    box-shadow: none;
   }
 }
 
@@ -615,7 +615,7 @@
   flex-shrink: 0;
   cursor: pointer;
   border-radius: 12px;
-  /* Neutral at rest so the reserve button leads; green on hover says what it does. */
+  /* Neutral at rest so the reserve button leads; tinted green on hover says what it does. */
   border: 1px solid var(--color-border-subtle);
   background: var(--card-bg);
   color: var(--color-text-muted);
@@ -624,9 +624,9 @@
   transition: all 0.2s ease;
 
   &:hover:not(:disabled) {
-    border-color: #15803d;
-    color: #15803d;
-    background: rgba(22, 163, 74, 0.08);
+    border-color: var(--color-buy-button-border);
+    color: var(--color-buy-button-foreground);
+    background: var(--color-buy-button);
   }
 
   &:disabled {
@@ -635,24 +635,24 @@
   }
 }
 
-// Matches the native "Undo" state: the action now reverts the purchase.
+// Matches the native "Undo" state: calm neutral surface with destructive ink.
 .purchased {
-  border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
+  border-color: var(--color-border-light);
   color: var(--color-danger);
-  background: var(--color-danger-bg);
+  background: var(--color-bg-subtle);
   box-shadow: none;
 
   &:hover:not(:disabled) {
     border-color: var(--color-danger);
     color: var(--color-danger);
-    background: var(--color-danger-bg);
+    background: var(--color-bg-subtle);
   }
 }
 
 .reserved {
-  background: var(--color-brand-lighter);
-  border-color: $brand;
-  color: $brand;
+  background: var(--color-brand-button);
+  border-color: var(--color-brand-button-border);
+  color: var(--color-brand-button-foreground);
   box-shadow: 0 2px 8px var(--brand-alpha-15);
 }
 

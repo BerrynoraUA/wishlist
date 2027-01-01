@@ -134,7 +134,7 @@ export function DiscoverFiltersPanel({
                   HAS_LIQUID_GLASS
                     ? GLASS_PILL_CLASS
                     : priorityIds.length > 0
-                      ? "border-brand bg-brand-lighter"
+                      ? "border-brand-button-border bg-brand-button"
                       : "border-border-subtle bg-card-bg",
                 )}
               >
@@ -142,7 +142,8 @@ export function DiscoverFiltersPanel({
                 <Text
                   className={cn(
                     "shrink text-sm font-semibold text-text",
-                    priorityIds.length > 0 && "text-brand",
+                    priorityIds.length > 0 &&
+                      (HAS_LIQUID_GLASS ? "text-brand" : "text-brand-button-foreground"),
                   )}
                   numberOfLines={1}
                 >
@@ -152,7 +153,8 @@ export function DiscoverFiltersPanel({
                   as={ChevronsUpDown}
                   className={cn(
                     "size-3.5 shrink-0 text-text",
-                    priorityIds.length > 0 && "text-brand",
+                    priorityIds.length > 0 &&
+                      (HAS_LIQUID_GLASS ? "text-brand" : "text-brand-button-foreground"),
                   )}
                 />
               </AnimatedPressable>

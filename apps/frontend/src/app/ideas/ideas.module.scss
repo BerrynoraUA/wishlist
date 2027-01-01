@@ -207,9 +207,14 @@
 }
 
 .voteButtonActive {
-  border-color: $brand;
-  background: var(--color-brand-lighter);
-  color: $brand;
+  border-color: var(--color-brand-button-border);
+  background: var(--color-brand-button);
+  color: var(--color-brand-button-foreground);
+
+  &:hover {
+    border-color: $brand;
+    color: var(--color-brand-button-foreground);
+  }
 }
 
 .ideaContent {

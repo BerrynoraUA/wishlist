@@ -10,7 +10,13 @@ const LABEL_PAIRS = [
   ["success", "success-bg"],
   ["destructive", "danger-bg"],
   ["primary-foreground", "primary"],
+  ["brand-button-foreground", "brand-button"],
+  ["buy-button-foreground", "buy-fill"],
+  ["success-button-foreground", "success-fill"],
+  ["primary-foreground", "danger-fill"],
 ] as const;
+
+const SOLID_FILL_TOKENS = ["primary", "danger-fill"] as const;
 
 function readTokens(block: string) {
   return new Map(
@@ -56,5 +62,17 @@ describe.each(themes)("%s button contrast", (theme) => {
       .sort((x, y) => x - y);
 
     expect((lighter + 0.05) / (darker + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("uses a white label on solid buttons", () => {
+    expect(resolve("color-primary-foreground")).toBe("oklch(1 0 0)");
+  });
+
+  it.each(SOLID_FILL_TOKENS)("%s separates cleanly from card-bg", (fill) => {
+    const [darker, lighter] = [fill, "card-bg"]
+      .map((name) => luminance(resolve(`color-${name}`)))
+      .sort((x, y) => x - y);
+
+    expect((lighter + 0.05) / (darker + 0.05)).toBeGreaterThanOrEqual(3);
   });
 });

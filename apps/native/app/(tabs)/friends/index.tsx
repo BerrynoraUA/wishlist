@@ -705,12 +705,12 @@ function ConfirmActionSheet({
         <View className="flex-row gap-2">
           {hasEscalation ? (
             <Button
-              className="flex-1 rounded-lg border border-destructive/35 bg-danger-bg"
-              variant="ghost"
+              className="flex-1"
+              variant="destructiveSoft"
               disabled={isPending}
               onPress={onSecondary}
             >
-              <Text className="text-destructive">{secondaryLabel}</Text>
+              <Text>{secondaryLabel}</Text>
             </Button>
           ) : (
             cancelButton

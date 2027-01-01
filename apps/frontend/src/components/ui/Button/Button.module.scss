@@ -90,26 +90,27 @@
 }
 
 .accent {
-  background: var(--color-brand-lighter);
-  border: 1px solid var(--brand-alpha-15);
-  color: $brand;
+  background: var(--color-brand-button);
+  border: 1px solid var(--color-brand-button-border);
+  color: var(--color-brand-button-foreground);
   box-shadow: 0 6px 18px var(--brand-alpha-12);
 
   &:hover:not(:disabled) {
-    border-color: var(--brand-alpha-25);
+    border-color: $brand;
     box-shadow: 0 10px 24px var(--brand-alpha-20);
     transform: translateY(-2px);
   }
 }
 
 .success {
-  background: #15803d;
-  color: white;
-  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.25);
+  background: var(--color-buy-button);
+  border: 1px solid var(--color-buy-button-border);
+  color: var(--color-buy-button-foreground);
+  box-shadow: 0 4px 14px rgba(22, 163, 74, 0.14);
 
   &:hover:not(:disabled) {
-    background: #166534;
-    box-shadow: 0 6px 20px rgba(22, 163, 74, 0.35);
+    border-color: var(--color-success);
+    box-shadow: 0 6px 20px rgba(22, 163, 74, 0.22);
     transform: translateY(-2px);
   }
 }

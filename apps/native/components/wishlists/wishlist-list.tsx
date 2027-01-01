@@ -737,9 +737,9 @@ const WishlistCard = React.memo(function WishlistCard({
                 accessibilityLabel={t('Add item to "{title}"', { title: wishlist.title })}
                 onPress={handleAddItem}
                 hitSlop={4}
-                className="size-10 items-center justify-center rounded-full border border-glass-border bg-brand-lighter active:bg-brand-alpha-12 active:opacity-80"
+                className="size-10 items-center justify-center rounded-full border border-brand-button-border bg-brand-button active:opacity-85"
               >
-                <Icon as={Plus} className="size-5 text-brand" />
+                <Icon as={Plus} className="size-5 text-brand-button-foreground" />
               </Pressable>
             </View>
           ) : null}

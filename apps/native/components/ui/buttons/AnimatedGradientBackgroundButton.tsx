@@ -87,7 +87,7 @@ export const AnimatedGradientBackgroundButton = ({
           className={cn(
             "h-11 overflow-hidden shadow-sm shadow-black/5",
             variant === "brand"
-              ? "rounded-lg border border-brand/25 bg-brand-lighter"
+              ? "rounded-lg border border-brand-button-border bg-brand-button"
               : "rounded-md bg-primary",
             iconOnly && "w-11 rounded-full",
             isDisabled && animatedButtonDisabledClassName,
@@ -97,7 +97,7 @@ export const AnimatedGradientBackgroundButton = ({
             className={cn(
               "absolute bg-linear-135",
               variant === "brand"
-                ? "from-brand-lighter via-brand/25 to-brand-lighter"
+                ? "from-brand-button via-brand/30 to-brand-button"
                 : "from-primary via-accent-foreground to-primary dark:via-primary",
             )}
             style={[
@@ -113,12 +113,16 @@ export const AnimatedGradientBackgroundButton = ({
               "h-11 flex-row items-center justify-center gap-2 px-4 py-2",
               variant === "brand" ? "rounded-lg" : "rounded-md",
               iconOnly && "rounded-full px-0",
-              pressed && (variant === "brand" ? "bg-brand/10" : "bg-primary/20"),
+              pressed && (variant === "brand" ? "bg-brand/15" : "bg-primary/20"),
             )}
           >
             {isLoading ? (
               <ActivityIndicator
-                colorClassName={variant === "brand" ? "accent-brand" : "accent-primary-foreground"}
+                colorClassName={
+                  variant === "brand"
+                    ? "accent-brand-button-foreground"
+                    : "accent-primary-foreground"
+                }
                 size="small"
               />
             ) : (
@@ -127,7 +131,11 @@ export const AnimatedGradientBackgroundButton = ({
                 {iconOnly ? null : (
                   <Text
                     numberOfLines={1}
-                    className={variant === "brand" ? "text-brand" : animatedButtonTextClassName}
+                    className={
+                      variant === "brand"
+                        ? "shrink text-sm font-medium text-brand-button-foreground"
+                        : animatedButtonTextClassName
+                    }
                   >
                     {title}
                   </Text>

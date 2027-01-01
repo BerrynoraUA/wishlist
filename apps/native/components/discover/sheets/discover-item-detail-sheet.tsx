@@ -120,20 +120,23 @@ export function DiscoverItemDetailSheet({
         accessibilityLabel={reservedByMe ? t("Release reservation") : t("Reserve this gift")}
         className={
           reservedByMe
-            ? "min-w-0 flex-1 rounded-lg border border-primary bg-primary"
-            : "min-w-0 flex-1 rounded-lg border border-brand/25 bg-brand-lighter"
+            ? "min-w-0 flex-1 rounded-lg border border-border-light bg-bg-subtle"
+            : "min-w-0 flex-1 rounded-lg border border-brand-button-border bg-brand-button"
         }
       >
         {reservePending ? (
           <ActivityIndicator
-            colorClassName={reservedByMe ? "accent-primary-foreground" : "accent-brand"}
+            colorClassName={reservedByMe ? "accent-text" : "accent-brand-button-foreground"}
           />
         ) : null}
         <Icon
           as={LockKeyhole}
-          className={reservedByMe ? "size-4 text-primary-foreground" : "size-4 text-brand"}
+          className={reservedByMe ? "size-4 text-text" : "size-4 text-brand-button-foreground"}
         />
-        <Text numberOfLines={1} className={reservedByMe ? "text-primary-foreground" : "text-brand"}>
+        <Text
+          numberOfLines={1}
+          className={reservedByMe ? "text-text" : "text-brand-button-foreground"}
+        >
           {reservedByMe ? t("Release") : showAsReserved ? t("Reserved") : t("Reserve")}
         </Text>
       </Button>
@@ -144,20 +147,25 @@ export function DiscoverItemDetailSheet({
         onPress={confirmBought}
         className={
           canUndoPurchase
-            ? "min-w-0 flex-1 rounded-lg border border-destructive/35 bg-danger-bg"
-            : "min-w-0 flex-1 rounded-lg border border-buy/70 bg-buy-bg"
+            ? "min-w-0 flex-1 rounded-lg border border-border-light bg-bg-subtle"
+            : "min-w-0 flex-1 rounded-lg border border-buy-button-border bg-buy-fill"
         }
       >
         {boughtPending ? (
           <ActivityIndicator
-            colorClassName={canUndoPurchase ? "accent-destructive" : "accent-buy"}
+            colorClassName={canUndoPurchase ? "accent-destructive" : "accent-buy-button-foreground"}
           />
         ) : null}
         <Icon
           as={ShoppingCart}
-          className={canUndoPurchase ? "size-4 text-destructive" : "size-4 text-buy"}
+          className={
+            canUndoPurchase ? "size-4 text-destructive" : "size-4 text-buy-button-foreground"
+          }
         />
-        <Text numberOfLines={1} className={canUndoPurchase ? "text-destructive" : "text-buy"}>
+        <Text
+          numberOfLines={1}
+          className={canUndoPurchase ? "text-destructive" : "text-buy-button-foreground"}
+        >
           {canUndoPurchase ? t("Undo") : reservation.isPurchased ? t("Purchased") : t("Buy")}
         </Text>
       </Button>
