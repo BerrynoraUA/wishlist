@@ -16,6 +16,7 @@
         --color-border: #f3e8ee;
         --color-border-light: #e5e7eb;
         --color-border-subtle: rgba(243, 232, 238, 0.6);
+        --color-bg-subtle: #f9fafb;
         --color-brand: #c0267e;
         --color-brand-dark: #9b1f66;
         --color-brand-light: #fde7f3;
@@ -81,6 +82,7 @@
         --color-border: #27272d;
         --color-border-light: #303038;
         --color-border-subtle: rgba(50, 50, 58, 0.6);
+        --color-bg-subtle: #1a1a1e;
         --color-brand: #e052a0;
         --color-brand-dark: #c0267e;
         --color-brand-light: #3d1a2e;
@@ -551,9 +553,15 @@
       .icon-btn.buy:hover:not(:disabled) {
         border-color: var(--color-success);
         background: var(--color-buy-button);
+        color: var(--color-buy-button-foreground);
       }
       .icon-btn.buy.undo {
         border-color: var(--color-border-light);
+        background: var(--color-bg-subtle);
+        color: var(--color-danger);
+      }
+      .icon-btn.buy.undo:hover:not(:disabled) {
+        border-color: var(--color-danger);
         background: var(--color-bg-subtle);
         color: var(--color-danger);
       }

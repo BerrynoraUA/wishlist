@@ -145,7 +145,13 @@ function ActionBottomSheetConfirmContent({
           >
             {isPending ? (
               <ActivityIndicator
-                colorClassName={tone === "default" ? "accent-primary-foreground" : "accent-white"}
+                colorClassName={
+                  tone === "success"
+                    ? "accent-success-button-foreground"
+                    : tone === "destructive"
+                      ? "accent-white"
+                      : "accent-primary-foreground"
+                }
               />
             ) : null}
             <Text>{confirmLabel}</Text>
