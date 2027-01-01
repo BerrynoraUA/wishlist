@@ -79,21 +79,27 @@ const AnimatedCarouselCard = React.memo(function AnimatedCarouselCard({
   containerStyle: ViewStyle;
   children: React.ReactNode;
 }) {
-  const animatedStyle = useAnimatedStyle(() => {
+  // Dim peeking cards with a single flat leaf overlay instead of setting opacity < 1 on the
+  // card tree, which triggers CoreAnimation group-opacity offscreen passes on every frame.
+  const dimOverlayStyle = useAnimatedStyle(() => {
     const offset = index * snapInterval - scrollX.get();
     const progress = offset / snapInterval;
 
     return {
-      opacity: interpolate(progress, [-1, 0, 1.6], [0.6, 1, 0.85], Extrapolation.CLAMP),
+      opacity: interpolate(progress, [-1, 0, 1.6], [0.4, 0, 0.15], Extrapolation.CLAMP),
     };
   });
 
-  const style = React.useMemo(
-    () => [containerStyle, animatedStyle],
-    [animatedStyle, containerStyle],
+  return (
+    <View style={containerStyle}>
+      {children}
+      <Animated.View
+        pointerEvents="none"
+        className="absolute inset-0 rounded-xl bg-bg"
+        style={dimOverlayStyle}
+      />
+    </View>
   );
-
-  return <Animated.View style={style}>{children}</Animated.View>;
 });
 
 const DiscoverSectionCard = React.memo(function DiscoverSectionCard({

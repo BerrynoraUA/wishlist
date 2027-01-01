@@ -1,6 +1,5 @@
 import { StyledImage } from "@/components/ui/styled-image";
 import { Text } from "@/components/ui/text";
-import { motionDuration, useReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import * as AvatarPrimitive from "@rn-primitives/avatar";
 import * as React from "react";
@@ -36,8 +35,6 @@ function AvatarImage({
 }: Omit<React.ComponentProps<typeof AvatarPrimitive.Image>, "source"> & {
   source: ImageURISource;
 }) {
-  const reduceMotion = useReducedMotion();
-
   return (
     <AvatarPrimitive.Image asChild source={source} {...props}>
       <StyledImage
@@ -45,7 +42,7 @@ function AvatarImage({
         contentFit="cover"
         cachePolicy="memory-disk"
         recyclingKey={source.uri}
-        transition={reduceMotion ? 0 : motionDuration.fast}
+        transition={0}
       />
     </AvatarPrimitive.Image>
   );
