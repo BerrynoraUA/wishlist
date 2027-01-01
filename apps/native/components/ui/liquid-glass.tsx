@@ -75,9 +75,25 @@ function GlassIconButton({
  * Glass behind a filter-panel pill that draws its own shape (render it first inside the
  * pill). It materializes as the panel opens and dissolves as it closes, rather than only
  * fading with the panel: UIKit doesn't render glass correctly under partial alpha.
+ * Stays unmounted while closed so hidden filter panels allocate zero offscreen glass
+ * backdrop layers during list scrolling.
  */
 export function PanelPillGlass({ open }: { open: boolean }) {
   const reduceMotion = useReducedMotion();
+  const [mounted, setMounted] = React.useState(open);
+
+  React.useEffect(() => {
+    if (open) {
+      setMounted(true);
+      return;
+    }
+    if (!mounted) return;
+    const delay = reduceMotion ? 0 : 220;
+    const timer = setTimeout(() => setMounted(false), delay);
+    return () => clearTimeout(timer);
+  }, [mounted, open, reduceMotion]);
+
+  if (!mounted) return null;
 
   return (
     <GlassView

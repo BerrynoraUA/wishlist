@@ -103,7 +103,7 @@ export const DiscoverItemCard = React.memo(function DiscoverItemCard({
         accessibilityLabel={t('Open "{name}"', { name: item.name })}
         onPress={onPress}
         pressedScale={CARD_PRESSED_SCALE}
-        className="rounded-xl border border-border-subtle bg-card-bg shadow-sm"
+        className="rounded-xl border border-border-subtle bg-card-bg"
         style={purchasedMode ? PURCHASED_BORDER_STYLE : cardBorderStyle}
       >
         <ItemImage

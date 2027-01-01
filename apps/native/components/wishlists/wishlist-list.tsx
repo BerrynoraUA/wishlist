@@ -668,7 +668,7 @@ const WishlistCard = React.memo(function WishlistCard({
               })}
               onLongPress={showMenu ? openMenu : undefined}
               onPress={onOpen}
-              className="overflow-hidden rounded-xl border border-border-subtle bg-card-bg shadow-sm"
+              className="overflow-hidden rounded-xl border border-border-subtle bg-card-bg"
               pressedScale={0.98}
             >
               <View className="h-30 items-center justify-center overflow-hidden">
