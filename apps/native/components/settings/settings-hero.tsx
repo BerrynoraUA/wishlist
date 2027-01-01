@@ -183,7 +183,7 @@ export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
     pullGesture,
     scrollProps: {
       onScroll,
-      scrollEventThrottle: 16,
+      scrollEventThrottle: 1,
       snapToOffsets: [0, layout.dockDistance],
       snapToEnd: false,
     },

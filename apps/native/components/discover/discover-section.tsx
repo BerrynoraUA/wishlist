@@ -125,7 +125,7 @@ export function DiscoverSection({
           style={{ marginEnd: -edgeBleed }}
           contentContainerStyle={{ gap: gridGap, paddingEnd: gridGap + edgeBleed }}
           onScroll={scrollHandler}
-          scrollEventThrottle={16}
+          scrollEventThrottle={1}
           snapToInterval={snapInterval}
           snapToAlignment="start"
           disableIntervalMomentum
