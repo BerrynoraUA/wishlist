@@ -156,7 +156,7 @@ class ProbeController {
   }
 
   async listen(): Promise<void> {
-    await new Promise<void>((resolve) => this.server.listen(PORT, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) => this.server.listen(PORT, "0.0.0.0", resolve));
   }
 
   async close(): Promise<void> {

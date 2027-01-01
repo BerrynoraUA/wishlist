@@ -38,8 +38,8 @@ describe.each(variants)("%s", (variant) => {
   });
 
   it("never teleports", () => {
-    // Per 60 fps baked frame. The fastest honest moves are a blink and a hop.
-    const limits = { x: 6, y: 6, rotate: 4, sx: 0.3, sy: 0.3, opacity: 0.3 };
+    // Per 30 fps frame. The fastest honest moves are a blink and a hop.
+    const limits = { x: 12, y: 12, rotate: 7, sx: 0.5, sy: 0.5, opacity: 0.5 };
     for (const [id, channels] of Object.entries(baked.layers)) {
       for (const [channel, table] of Object.entries(channels)) {
         // A part that's fully faded out may reset unseen, like a z starting its next rise.
