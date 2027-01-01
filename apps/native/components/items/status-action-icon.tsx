@@ -81,7 +81,7 @@ export function PurchaseActionIcon({ purchased }: { purchased: boolean }) {
     <Animated.View style={style}>
       <View className="size-4">
         <Animated.View style={buyStyle}>
-          <Icon as={ShoppingCart} className="size-4 text-buy" />
+          <Icon as={ShoppingCart} className="size-4 text-buy-button-foreground" />
         </Animated.View>
         <Animated.View className="absolute inset-0" style={undoStyle}>
           <Icon as={ShoppingCart} className="size-4 text-destructive" />
@@ -101,7 +101,7 @@ const TINT_OVER_BORDER = { top: -1, right: -1, bottom: -1, left: -1 } as const;
  */
 export function PurchaseActionTint({
   purchased,
-  buyBorderClassName = "border-buy/35",
+  buyBorderClassName = "border-buy-button-border",
 }: {
   purchased: boolean;
   buyBorderClassName?: string;
@@ -119,12 +119,12 @@ export function PurchaseActionTint({
     <>
       <Animated.View
         pointerEvents="none"
-        className={`absolute rounded-lg border bg-buy-bg ${buyBorderClassName}`}
+        className={`absolute rounded-lg border bg-buy-fill ${buyBorderClassName}`}
         style={[TINT_OVER_BORDER, buyStyle]}
       />
       <Animated.View
         pointerEvents="none"
-        className="absolute rounded-lg border border-destructive/35 bg-danger-bg"
+        className="absolute rounded-lg border border-border-light bg-bg-subtle"
         style={[TINT_OVER_BORDER, undoStyle]}
       />
     </>
@@ -140,7 +140,7 @@ export function PurchaseActionLabel({
   children: React.ReactNode;
   className: string;
 }) {
-  const buyColor = useCSSVariable("--color-buy");
+  const buyForeground = useCSSVariable("--color-buy-button-foreground");
   const undoColor = useCSSVariable("--color-destructive");
   const tint = useSharedValue(purchased ? 1 : 0);
   React.useEffect(() => {
@@ -154,7 +154,7 @@ export function PurchaseActionLabel({
       tint.value,
       [0, 1],
       [
-        typeof buyColor === "string" ? buyColor : "#15803d",
+        typeof buyForeground === "string" ? buyForeground : "#f8fafc",
         typeof undoColor === "string" ? undoColor : "#ef4444",
       ],
     ),

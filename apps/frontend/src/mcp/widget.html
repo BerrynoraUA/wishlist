@@ -20,6 +20,9 @@
         --color-brand-dark: #9b1f66;
         --color-brand-light: #fde7f3;
         --color-brand-lighter: #fdf2f8;
+        --color-brand-button: #fce4f1;
+        --color-brand-button-border: rgba(192, 38, 126, 0.35);
+        --color-brand-button-foreground: #1d1920;
         --color-brand-solid: #c0267e;
         --card-bg: #ffffff;
         --card-border: rgba(241, 230, 234, 0.6);
@@ -35,6 +38,9 @@
         --color-danger-bg: #fef2f2;
         --color-success: #15803d;
         --color-success-bg: #f0fdf4;
+        --color-buy-button: #dcf5e5;
+        --color-buy-button-border: rgba(21, 128, 61, 0.4);
+        --color-buy-button-foreground: #17211c;
         --cover-pink: linear-gradient(
           135deg,
           oklch(82.3% 0.12 346.018),
@@ -79,6 +85,9 @@
         --color-brand-dark: #c0267e;
         --color-brand-light: #3d1a2e;
         --color-brand-lighter: #2a1220;
+        --color-brand-button: #421d33;
+        --color-brand-button-border: rgba(224, 82, 160, 0.45);
+        --color-brand-button-foreground: #f7f4f8;
         --color-brand-solid: #cc378a;
         --card-bg: #161619;
         --card-border: rgba(50, 50, 58, 0.6);
@@ -94,6 +103,9 @@
         --color-danger-bg: #2d1515;
         --color-success: #22c55e;
         --color-success-bg: #132b1a;
+        --color-buy-button: #173324;
+        --color-buy-button-border: rgba(34, 197, 94, 0.45);
+        --color-buy-button-foreground: #f2faf5;
       }
       *,
       *::before,
@@ -481,9 +493,9 @@
         gap: 8px;
         padding: 0 10px;
         border-radius: 12px;
-        border: 1px solid var(--brand-alpha-25);
-        background: var(--color-brand-lighter);
-        color: var(--color-brand);
+        border: 1px solid var(--color-brand-button-border);
+        background: var(--color-brand-button);
+        color: var(--color-brand-button-foreground);
         box-shadow:
           inset 0 0 0 1px var(--brand-alpha-10),
           0 4px 12px var(--brand-alpha-10);
@@ -500,10 +512,10 @@
         border-color: var(--color-brand);
       }
       .reserve-btn.reserved {
-        background: var(--color-brand-solid);
-        border-color: var(--color-brand-solid);
-        color: #fff;
-        box-shadow: 0 2px 8px var(--brand-alpha-25);
+        background: var(--color-bg-subtle);
+        border-color: var(--color-border-light);
+        color: var(--color-text);
+        box-shadow: none;
       }
       .reserve-btn:disabled {
         opacity: 0.7;
@@ -532,17 +544,17 @@
         cursor: not-allowed;
       }
       .icon-btn.buy {
-        border-color: rgba(22, 163, 74, 0.35);
-        background: rgba(22, 163, 74, 0.08);
-        color: #15803d;
+        border-color: var(--color-buy-button-border);
+        background: var(--color-buy-button);
+        color: var(--color-buy-button-foreground);
       }
       .icon-btn.buy:hover:not(:disabled) {
-        border-color: #15803d;
-        background: rgba(22, 163, 74, 0.16);
+        border-color: var(--color-success);
+        background: var(--color-buy-button);
       }
       .icon-btn.buy.undo {
-        border-color: color-mix(in srgb, var(--color-danger) 35%, transparent);
-        background: var(--color-danger-bg);
+        border-color: var(--color-border-light);
+        background: var(--color-bg-subtle);
         color: var(--color-danger);
       }
       .icon-btn:focus-within {

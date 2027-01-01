@@ -134,22 +134,24 @@ export function WishlistFilterBar({
       <GuideTarget id="wishlists-discover" borderRadius={999}>
         {process.env.EXPO_OS === "android" ? (
           <Button
-            variant="secondary"
+            variant="tinted"
             size="pill"
             accessibilityLabel={t("Discover")}
-            className="gap-2 overflow-hidden rounded-full bg-brand-lighter px-4"
+            className="gap-2 overflow-hidden rounded-full border border-brand-button-border bg-brand-button px-4"
             onPress={() => {
               onOpenDiscover();
               router.push("/wishlists/discover");
             }}
           >
-            <Icon as={Compass} className="size-5 text-brand" />
-            <Text className="text-base font-semibold text-brand">{t("Discover")}</Text>
+            <Icon as={Compass} className="size-5 text-brand-button-foreground" />
+            <Text className="text-base font-semibold text-brand-button-foreground">
+              {t("Discover")}
+            </Text>
           </Button>
         ) : (
           <AnimatedGradientBackgroundButton
             accessibilityLabel={t("Discover")}
-            Icon={<Icon as={Compass} className="size-4 text-brand" />}
+            Icon={<Icon as={Compass} className="size-4 text-brand-button-foreground" />}
             onPress={() => {
               onOpenDiscover();
               router.push("/wishlists/discover");
@@ -248,7 +250,7 @@ export function WishlistFilterPanel({
                   HAS_LIQUID_GLASS
                     ? GLASS_PILL_CLASS
                     : visibility.length > 0
-                      ? "border-brand bg-brand-lighter dark:bg-brand-lighter"
+                      ? "border-brand-button-border bg-brand-button dark:bg-brand-button"
                       : "border-border-subtle bg-card-bg dark:bg-card-bg",
                 )}
               >
@@ -256,7 +258,8 @@ export function WishlistFilterPanel({
                 <Text
                   className={cn(
                     "shrink text-sm font-semibold text-text",
-                    visibility.length > 0 && "text-brand",
+                    visibility.length > 0 &&
+                      (HAS_LIQUID_GLASS ? "text-brand" : "text-brand-button-foreground"),
                   )}
                   numberOfLines={1}
                 >
@@ -266,7 +269,8 @@ export function WishlistFilterPanel({
                   as={ChevronsUpDown}
                   className={cn(
                     "size-3.5 shrink-0 text-text",
-                    visibility.length > 0 && "text-brand",
+                    visibility.length > 0 &&
+                      (HAS_LIQUID_GLASS ? "text-brand" : "text-brand-button-foreground"),
                   )}
                 />
               </Button>

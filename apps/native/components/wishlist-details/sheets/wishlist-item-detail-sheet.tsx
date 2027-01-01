@@ -347,22 +347,24 @@ export function WishlistItemDetailSheet({
               accessibilityLabel={reservedByMe ? t("Release reservation") : t("Reserve this gift")}
               className={
                 reservedByMe
-                  ? "min-w-0 flex-1 rounded-lg border border-primary bg-primary"
-                  : "min-w-0 flex-1 rounded-lg border border-brand/25 bg-brand-lighter"
+                  ? "min-w-0 flex-1 rounded-lg border border-border-light bg-bg-subtle"
+                  : "min-w-0 flex-1 rounded-lg border border-brand-button-border bg-brand-button"
               }
             >
               {reservePending ? (
                 <ActivityIndicator
-                  colorClassName={reservedByMe ? "accent-primary-foreground" : "accent-brand"}
+                  colorClassName={reservedByMe ? "accent-text" : "accent-brand-button-foreground"}
                 />
               ) : null}
               <ReservationActionIcon
                 reserved={reservation.isReserved}
-                className={reservedByMe ? "size-4 text-primary-foreground" : "size-4 text-brand"}
+                className={
+                  reservedByMe ? "size-4 text-text" : "size-4 text-brand-button-foreground"
+                }
               />
               <Text
                 numberOfLines={1}
-                className={reservedByMe ? "text-primary-foreground" : "text-brand"}
+                className={reservedByMe ? "text-text" : "text-brand-button-foreground"}
               >
                 {reservedByMe ? t("Release") : showAsReserved ? t("Reserved") : t("Reserve")}
               </Text>
@@ -376,13 +378,12 @@ export function WishlistItemDetailSheet({
               onPress={confirmBought}
               className="min-w-0 flex-1 rounded-lg border border-transparent"
             >
-              <PurchaseActionTint
-                purchased={reservation.isPurchased}
-                buyBorderClassName="border-buy/70"
-              />
+              <PurchaseActionTint purchased={reservation.isPurchased} />
               {boughtPending ? (
                 <ActivityIndicator
-                  colorClassName={reservation.isPurchased ? "accent-destructive" : "accent-buy"}
+                  colorClassName={
+                    reservation.isPurchased ? "accent-destructive" : "accent-buy-button-foreground"
+                  }
                 />
               ) : null}
               <PurchaseActionIcon purchased={reservation.isPurchased} />

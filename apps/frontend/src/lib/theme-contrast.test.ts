@@ -5,6 +5,7 @@ const LABEL_PAIRS = [
   ["--color-on-brand", "--color-brand-solid"],
   ["--color-on-brand", "--color-brand-dark"],
   ["--color-brand", "--color-brand-lighter"],
+  ["--color-brand-button-foreground", "--color-brand-button"],
 ] as const;
 
 const combinations = [0, 1, 2, 3, 4].flatMap((accent) =>

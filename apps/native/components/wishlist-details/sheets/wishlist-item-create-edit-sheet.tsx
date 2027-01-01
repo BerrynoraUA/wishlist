@@ -820,12 +820,12 @@ export function WishlistItemCreateEditSheet({
 function ProFeatureButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Button
-      variant="outline"
+      variant="tinted"
       onPress={onPress}
-      className="justify-start border-brand/30 bg-brand-lighter"
+      className="justify-start border border-brand-button-border bg-brand-button"
     >
-      <Icon as={Lock} className="size-4 text-brand" />
-      <Text className="font-bold text-brand">{label}</Text>
+      <Icon as={Lock} className="size-4 text-brand-button-foreground" />
+      <Text className="font-bold text-brand-button-foreground">{label}</Text>
     </Button>
   );
 }

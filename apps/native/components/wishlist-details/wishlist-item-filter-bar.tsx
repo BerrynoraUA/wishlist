@@ -276,10 +276,10 @@ export function WishlistItemFilterBar({
               accessibilityRole="button"
               accessibilityLabel={t('Remove "{label}" filter', { label: chip.label })}
               onPress={chip.onRemove}
-              className="flex-row items-center gap-1 rounded-full bg-brand-lighter px-3 py-1.5 android:min-h-12 android:overflow-hidden"
+              className="flex-row items-center gap-1 rounded-full border border-brand-button-border bg-brand-button px-3 py-1.5 android:min-h-12 android:overflow-hidden"
             >
-              <Text className="text-xs font-bold text-brand">{chip.label}</Text>
-              <Icon as={X} className="size-3 text-brand" />
+              <Text className="text-xs font-bold text-brand-button-foreground">{chip.label}</Text>
+              <Icon as={X} className="size-3 text-brand-button-foreground" />
             </AnimatedPressable>
           ))}
         </View>
@@ -305,13 +305,15 @@ function MultiSelectMenu({
         <AnimatedPressable
           className={cn(
             "h-11 w-full flex-row items-center justify-between gap-2 rounded-full border px-3 android:h-12 android:overflow-hidden",
-            values.length > 0 ? "border-brand bg-brand-lighter" : "border-border-subtle bg-card-bg",
+            values.length > 0
+              ? "border-brand-button-border bg-brand-button"
+              : "border-border-subtle bg-card-bg",
           )}
         >
           <Text
             className={cn(
               "shrink text-sm font-semibold text-text",
-              values.length > 0 && "text-brand",
+              values.length > 0 && "text-brand-button-foreground",
             )}
             numberOfLines={1}
           >
@@ -319,7 +321,10 @@ function MultiSelectMenu({
           </Text>
           <Icon
             as={ChevronsUpDown}
-            className={cn("size-3.5 shrink-0 text-text", values.length > 0 && "text-brand")}
+            className={cn(
+              "size-3.5 shrink-0 text-text",
+              values.length > 0 && "text-brand-button-foreground",
+            )}
           />
         </AnimatedPressable>
       </DropdownMenuTrigger>

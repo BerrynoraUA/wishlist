@@ -2,7 +2,6 @@ import { BottomSheet, BottomSheetHeader, type BottomSheetRef } from "@/component
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { hapticImpact } from "@/lib/haptics";
-import { cn } from "@/lib/utils";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { ActivityIndicator, ScrollView, useWindowDimensions, View } from "react-native";
@@ -138,27 +137,18 @@ function ActionBottomSheetConfirmContent({
           </Button>
           <Button
             variant={
-              tone === "destructive" ? "destructive" : tone === "default" ? "default" : "tinted"
+              tone === "destructive" ? "destructive" : tone === "success" ? "success" : "default"
             }
             disabled={isPending || confirmDisabled}
             onPress={handleConfirm}
-            className={cn(
-              "flex-1",
-              tone === "success" ? "rounded-lg border border-success/35 bg-success-bg" : undefined,
-            )}
+            className="flex-1"
           >
             {isPending ? (
               <ActivityIndicator
-                colorClassName={
-                  tone === "success"
-                    ? "accent-success"
-                    : tone === "destructive"
-                      ? "accent-white"
-                      : "accent-primary-foreground"
-                }
+                colorClassName={tone === "default" ? "accent-primary-foreground" : "accent-white"}
               />
             ) : null}
-            <Text className={tone === "success" ? "text-success" : undefined}>{confirmLabel}</Text>
+            <Text>{confirmLabel}</Text>
           </Button>
         </View>
       </View>

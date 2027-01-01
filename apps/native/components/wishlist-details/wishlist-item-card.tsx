@@ -213,18 +213,23 @@ export const WishlistItemCard = React.memo(function WishlistItemCard({
                       }}
                       slop={{ x: 4, y: 10 }}
                       contentClassName={cn(
-                        "flex-row items-center gap-1 rounded-full px-2 py-1",
-                        hasVoted ? "bg-brand-lighter" : "bg-bg-subtle",
+                        "flex-row items-center gap-1 rounded-full border px-2 py-1",
+                        hasVoted
+                          ? "border-brand-button-border bg-brand-button"
+                          : "border-transparent bg-bg-subtle",
                       )}
                     >
                       <Icon
                         as={Heart}
-                        className={cn("size-3.5", hasVoted ? "text-brand" : "text-text-muted")}
+                        className={cn(
+                          "size-3.5",
+                          hasVoted ? "text-brand-button-foreground" : "text-text-muted",
+                        )}
                       />
                       <Text
                         className={cn(
                           "text-xs font-bold",
-                          hasVoted ? "text-brand" : "text-text-muted",
+                          hasVoted ? "text-brand-button-foreground" : "text-text-muted",
                         )}
                       >
                         {voteCount}
@@ -257,22 +262,22 @@ export const WishlistItemCard = React.memo(function WishlistItemCard({
                       className={cn(
                         "min-w-0 flex-1 flex-row items-center justify-center gap-2 rounded-lg border px-3 py-3",
                         reservation.isReserved
-                          ? "border-primary bg-primary"
-                          : "border-brand/25 bg-brand-lighter",
+                          ? "border-border-light bg-bg-subtle"
+                          : "border-brand-button-border bg-brand-button",
                       )}
                     >
                       <ReservationActionIcon
                         reserved={reservation.isReserved}
                         className={cn(
                           "size-4",
-                          reservation.isReserved ? "text-primary-foreground" : "text-brand",
+                          reservation.isReserved ? "text-text" : "text-brand-button-foreground",
                         )}
                       />
                       <Text
                         numberOfLines={1}
                         className={cn(
                           "text-sm font-extrabold",
-                          reservation.isReserved ? "text-primary-foreground" : "text-brand",
+                          reservation.isReserved ? "text-text" : "text-brand-button-foreground",
                         )}
                       >
                         {reservation.isReserved ? t("Release") : t("Reserve")}
