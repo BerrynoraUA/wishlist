@@ -59,7 +59,7 @@ const buttonTextVariants = cva("text-text text-sm font-medium", {
       secondary: "text-secondary-foreground",
       ghost: "group-active:text-accent-foreground",
       glass: "text-white",
-      link: "text-primary group-active:underline",
+      link: "text-brand group-active:underline",
       tinted: "",
     },
     size: {

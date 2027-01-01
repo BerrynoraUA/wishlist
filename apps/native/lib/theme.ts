@@ -241,7 +241,7 @@ export function useNavigationTheme(theme: string | null | undefined): Theme {
   const text = useCSSVariable("--color-text");
   const card = useCSSVariable("--color-card");
   const border = useCSSVariable("--color-border");
-  const primary = useCSSVariable("--color-primary");
+  const primary = useCSSVariable("--color-brand");
   const destructive = useCSSVariable("--color-destructive");
 
   return useMemo(
