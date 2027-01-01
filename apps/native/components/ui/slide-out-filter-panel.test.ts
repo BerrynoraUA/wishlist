@@ -128,6 +128,25 @@ describe("slide-out filter panel sizing", () => {
     expect(views.animated[0].style?.height).toBe(132);
   });
 
+  it("skips rewriting shared height when layout reports the same height", () => {
+    const height = shared(116);
+    const setSpy = vi.spyOn(height, "set");
+    renderToStaticMarkup(
+      createElement(SlideOutFilterPanel, {
+        open: true,
+        progress: shared(1),
+        height,
+        children: "filters",
+      }),
+    );
+
+    measure(132);
+    measure(132);
+
+    expect(height.value).toBe(132);
+    expect(setSpy).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps item-detail panels measuring their own content without a shared height", () => {
     renderToStaticMarkup(
       createElement(SlideOutFilterPanel, { open: true, progress: shared(1), children: "filters" }),

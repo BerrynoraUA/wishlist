@@ -6,7 +6,7 @@ import { ActivityIndicator, RefreshControl, View } from "react-native";
 import { useCSSVariable, withUniwind } from "uniwind";
 
 const UniwindFlashList = withUniwind(FlashList);
-const DEFAULT_DRAW_DISTANCE = 1600;
+const DEFAULT_DRAW_DISTANCE = 700;
 
 type StyledFlashListProps<T> = Omit<React.ComponentProps<typeof FlashList<T>>, "onRefresh"> & {
   onRefresh?: () => Promise<unknown>;
@@ -49,6 +49,35 @@ function StyledFlashList<T>({
       setRefreshing(false);
     }
   }, [onRefresh]);
+  const triggerRefresh = React.useCallback(() => {
+    void handleRefresh().catch(() => {});
+  }, [handleRefresh]);
+  const refreshControl = React.useMemo(
+    () =>
+      onRefresh ? (
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={triggerRefresh}
+          progressViewOffset={progressViewOffset}
+          tintColor={typeof brand === "string" ? brand : undefined}
+          colors={typeof brand === "string" ? [brand] : undefined}
+          progressBackgroundColor={typeof surface === "string" ? surface : undefined}
+          accessibilityLabel={t("Pull to refresh")}
+        />
+      ) : (
+        props.refreshControl
+      ),
+    [
+      brand,
+      onRefresh,
+      progressViewOffset,
+      props.refreshControl,
+      refreshing,
+      surface,
+      t,
+      triggerRefresh,
+    ],
+  );
   const FooterComponent = React.useMemo(
     () =>
       isLoadingMore
@@ -72,21 +101,7 @@ function StyledFlashList<T>({
       alwaysBounceVertical={onRefresh ? true : props.alwaysBounceVertical}
       progressViewOffset={progressViewOffset}
       onScroll={onScroll}
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void handleRefresh().catch(() => {})}
-            progressViewOffset={progressViewOffset}
-            tintColor={typeof brand === "string" ? brand : undefined}
-            colors={typeof brand === "string" ? [brand] : undefined}
-            progressBackgroundColor={typeof surface === "string" ? surface : undefined}
-            accessibilityLabel={t("Pull to refresh")}
-          />
-        ) : (
-          props.refreshControl
-        )
-      }
+      refreshControl={refreshControl}
     />
   );
 }
