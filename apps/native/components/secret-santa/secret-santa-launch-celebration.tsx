@@ -18,7 +18,6 @@ import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
   type SharedValue,
-  useAnimatedProps,
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
@@ -31,7 +30,6 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
 
-const AnimatedBlurView = Animated.createAnimatedComponent(BlurView);
 const BLUR_INTENSITY = 70;
 
 /** Timeline, in ms from mount. */
@@ -407,7 +405,6 @@ export function SecretSantaLaunchCelebration({
   }
 
   const rootStyle = useAnimatedStyle(() => ({ opacity: root.value }));
-  const blurProps = useAnimatedProps(() => ({ intensity: root.value * BLUR_INTENSITY }));
   const ringStyle = useAnimatedStyle(() => ({
     opacity: lift.value === 1 ? 0 : Math.min(ring.value * 1.5, 1),
     transform: [{ scale: 0.4 + ring.value * 0.6 }],
@@ -443,15 +440,16 @@ export function SecretSantaLaunchCelebration({
 
   return (
     <WindowOverlay onRequestClose={handleClose}>
-      {/* Outside the fading root: iOS drops the blur while a parent is translucent. */}
-      <AnimatedBlurView
-        blurTarget={blurTarget ?? undefined}
-        blurMethod="dimezisBlurView"
-        blurReductionFactor={1.8}
-        tint="dark"
-        animatedProps={blurProps}
-        style={StyleSheet.absoluteFill}
-      />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, rootStyle]}>
+        <BlurView
+          blurTarget={blurTarget ?? undefined}
+          blurMethod="dimezisBlurView"
+          blurReductionFactor={1.8}
+          intensity={BLUR_INTENSITY}
+          tint="dark"
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
       <Animated.View style={[StyleSheet.absoluteFill, rootStyle]}>
         <View className="absolute inset-0 bg-black/35" />
 

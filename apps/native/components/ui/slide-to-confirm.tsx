@@ -111,6 +111,7 @@ export function SlideToConfirm({
   const colors = TONES[tone];
   const direction = slideDirection(reversed);
   const width = useSharedValue(0);
+  const [measuredWidth, setMeasuredWidth] = React.useState(0);
   const start = useSharedValue(0);
   const gain = useSharedValue(1);
   const touched = useSharedValue(0);
@@ -220,7 +221,9 @@ export function SlideToConfirm({
         onAccessibilityAction={() => commit(0)}
         onAccessibilityTap={() => commit(0)}
         onLayout={(event) => {
-          width.value = event.nativeEvent.layout.width;
+          const nextWidth = event.nativeEvent.layout.width;
+          width.value = nextWidth;
+          setMeasuredWidth(nextWidth);
         }}
         className={cn("justify-center overflow-hidden rounded-full", colors.track)}
         style={{ height: SLIDER_HEIGHT }}
@@ -232,14 +235,14 @@ export function SlideToConfirm({
         <Animated.View style={[{ paddingHorizontal: LABEL_INSET }, labelStyle]}>
           <Label text={label} className={colors.text} />
         </Animated.View>
-        {shimmer
+        {shimmer && measuredWidth > 0
           ? GLINT_WIDTHS.map((size) => (
               <Glint
                 key={size}
                 size={size}
                 sweep={sweep}
                 progress={progress}
-                trackWidth={width}
+                trackWidth={measuredWidth}
                 reversed={reversed}
               >
                 <Label text={label} className={colors.glint.text} opacity={colors.glint.opacity} />
@@ -303,25 +306,27 @@ function Glint({
   size: number;
   sweep: SharedValue<number>;
   progress: SharedValue<number>;
-  trackWidth: SharedValue<number>;
+  trackWidth: number;
   reversed: boolean;
   children: React.ReactNode;
 }) {
   const direction = slideDirection(reversed);
   const edge = reversed ? "end-0" : "start-0";
-  const offset = useDerivedValue(() => {
-    // Behind the thumb, clear of the label, because the glint rests there between sweeps.
-    const from = SLIDER_THUMB - (GLINT_WIDTHS[0] + size) / 2;
-    return (
-      direction * interpolate(sweep.value, [0.15, 0.75], [from, from + trackWidth.value], "clamp")
-    );
-  });
+  // Behind the thumb, clear of the label, because the glint rests there between sweeps.
+  const from = SLIDER_THUMB - (GLINT_WIDTHS[0] + size) / 2;
+  const to = from + trackWidth;
+  const offset = useDerivedValue(
+    () =>
+      progress.value > 0.02
+        ? direction * from
+        : direction * interpolate(sweep.value, [0.15, 0.75], [from, to], "clamp"),
+    [direction, from, to],
+  );
   const windowStyle = useAnimatedStyle(() => ({
     opacity: progress.value > 0.02 ? 0 : 1,
     transform: [{ translateX: offset.value }],
   }));
   const labelStyle = useAnimatedStyle(() => ({
-    width: trackWidth.value,
     transform: [{ translateX: -offset.value }],
   }));
   return (
@@ -332,7 +337,7 @@ function Glint({
     >
       <Animated.View
         className={cn("absolute inset-y-0 justify-center", edge)}
-        style={[{ paddingHorizontal: LABEL_INSET }, labelStyle]}
+        style={[{ width: trackWidth, paddingHorizontal: LABEL_INSET }, labelStyle]}
       >
         {children}
       </Animated.View>
@@ -341,6 +346,7 @@ function Glint({
 }
 
 const DUST_GRAINS = 140;
+const DUST_STEP_MS = 1000 / 60;
 const DUST_BUCKETS = [
   { size: 1.6, opacity: 0.9 },
   { size: 2, opacity: 0.7 },
@@ -369,7 +375,17 @@ export function SliderDust({
   inset: number;
 }) {
   const color = useCSSVariable(TONES[tone].color);
-  const track = { left: inset, top: height - SLIDER_HEIGHT, width: width - inset * 2 };
+  const track = React.useMemo(
+    () => ({ left: inset, top: height - SLIDER_HEIGHT, width: width - inset * 2 }),
+    [inset, height, width],
+  );
+  // Clamps to 0 at rest and after the dust finishes, and caps SVG path rebuilds at 60 Hz
+  // so 120 Hz frames are not spent re-parsing 700 dust subpaths.
+  const dustClock = useDerivedValue(() => {
+    const t = clock.value;
+    if (t <= 0 || t >= DUST_MS) return 0;
+    return Math.min(DUST_MS, Math.ceil(t / DUST_STEP_MS) * DUST_STEP_MS);
+  });
   if (typeof color !== "string") return null;
   return (
     <View pointerEvents="none" className="absolute inset-0">
@@ -377,7 +393,7 @@ export function SliderDust({
         {DUST_BUCKETS.map((bucket) => (
           <DustBucket
             key={bucket.size}
-            clock={clock}
+            clock={dustClock}
             color={color}
             track={track}
             reversed={reversed}
@@ -406,10 +422,14 @@ function DustBucket({
 }) {
   const direction = slideDirection(reversed);
   const [grains] = React.useState(() => makeGrains(DUST_GRAINS, track.width));
-  const animatedProps = useAnimatedProps(() => ({
-    d: dustPath(grains, clock.value, track, direction < 0),
-    opacity: opacity * interpolate(clock.value, [DUST_MS * 0.5, DUST_MS], [1, 0], "clamp"),
-  }));
+  const animatedProps = useAnimatedProps(() => {
+    const elapsed = clock.value;
+    if (elapsed <= 0) return { d: "M0 0", opacity: 0 };
+    return {
+      d: dustPath(grains, elapsed, track, direction < 0),
+      opacity: opacity * interpolate(elapsed, [DUST_MS * 0.5, DUST_MS], [1, 0], "clamp"),
+    };
+  });
   return (
     <AnimatedPath
       animatedProps={animatedProps}

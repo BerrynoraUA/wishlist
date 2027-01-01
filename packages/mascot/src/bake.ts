@@ -15,7 +15,8 @@ export const MASCOT_CANVAS = 640;
 /** Where the whole mascot stands: "root" tracks turn and squash around this point. */
 export const MASCOT_FEET = [320, 550] as const;
 
-export const BAKE_STEP = 1000 / 30;
+/** Sample spacing of baked tracks. Anything faster than this is linear between samples. */
+export const BAKE_STEP = 1000 / 60;
 
 const ENTRANCE_BAKE_STEP = 1000 / 60;
 
