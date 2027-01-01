@@ -36,7 +36,12 @@ import type { Item } from "@wishlist/backend/types/item";
 import { Stack } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { type TextInput, View } from "react-native";
+import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  type TextInput,
+  View,
+} from "react-native";
 import { resetFilters } from "@/lib/reset-filters";
 import { CardGridSkeleton } from "@/components/ui/list-skeletons";
 
@@ -80,6 +85,13 @@ export default function DiscoverScreen() {
   const { paddingTop, onHeaderLayout } = usePinnedListHeaderPadding();
   const paddingBottom = useFloatingBackButtonContentPadding();
   const { backButtonHidden, onScroll: onChromeScroll } = useScrollChrome();
+  const handleScroll = React.useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      onChromeScroll(event);
+      if (activeTargetId && !activeTargetId.startsWith("nav-")) requestMeasure();
+    },
+    [activeTargetId, onChromeScroll, requestMeasure],
+  );
 
   // Reserved / purchased items scroll down in a grid: one card per row on phones.
   const { contentWidth, contentStyle, gridGap, columns, cardWidth } = useContentLayout({
@@ -318,11 +330,8 @@ export default function DiscoverScreen() {
         keyExtractor={getRowKey}
         className="flex-1"
         contentContainerStyle={contentContainerStyle}
-        onScroll={(event) => {
-          onChromeScroll(event);
-          if (activeTargetId && !activeTargetId.startsWith("nav-")) requestMeasure();
-        }}
-        scrollEventThrottle={16}
+        onScroll={handleScroll}
+        scrollEventThrottle={8}
         ItemSeparatorComponent={RowSeparator}
         onEndReached={feed.loadMore}
         isLoadingMore={feed.activeQuery.isFetchingNextPage}

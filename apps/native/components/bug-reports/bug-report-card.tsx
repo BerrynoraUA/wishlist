@@ -33,7 +33,7 @@ export const BugReportCard = React.memo(function BugReportCard({ report }: { rep
       accessibilityLabel={expanded ? t("Collapse bug report") : t("Expand bug report")}
       accessibilityState={{ expanded }}
       onPress={() => setExpanded((current) => !current)}
-      className="rounded-xl border border-border-subtle bg-card-bg shadow-sm"
+      className="rounded-xl border border-border-subtle bg-card-bg"
     >
       <AnimatedHeight className="gap-3 p-4">
         <View className="flex-row items-start gap-3">

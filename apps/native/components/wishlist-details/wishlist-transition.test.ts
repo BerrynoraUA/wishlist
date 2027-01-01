@@ -20,7 +20,19 @@ vi.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "wishlist" }),
 }));
 vi.mock("react-native", () => ({ View: "div", useWindowDimensions: () => ({ width: 400 }) }));
-vi.mock("react-native-reanimated", () => ({ default: { View: "div" } }));
+vi.mock("react-native-reanimated", () => ({
+  default: { View: "div" },
+  useSharedValue: <T>(initial: T) => {
+    const shared = {
+      value: initial,
+      get: () => shared.value,
+      set: (next: T) => {
+        shared.value = next;
+      },
+    };
+    return shared;
+  },
+}));
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
 vi.mock("gt-react-native", () => ({ useGT: () => (text: string) => text }));
 vi.mock("@/lib/layout", () => ({

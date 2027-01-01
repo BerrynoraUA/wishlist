@@ -49,18 +49,7 @@ export function ActionBottomSheetMessage({
   );
 }
 
-export function ActionBottomSheetConfirm({
-  open,
-  title,
-  message,
-  confirmLabel,
-  isPending,
-  tone = "default",
-  children,
-  confirmDisabled,
-  onClose,
-  onConfirm,
-}: {
+type ActionBottomSheetConfirmProps = {
   open: boolean;
   title: string;
   message?: string;
@@ -71,32 +60,59 @@ export function ActionBottomSheetConfirm({
   confirmDisabled?: boolean;
   onClose: () => void;
   onConfirm: () => void;
-}) {
+};
+
+export function ActionBottomSheetConfirm(props: ActionBottomSheetConfirmProps) {
+  // Callers close by flipping `open` (often right in `onConfirm`). Unmounting a presented
+  // TrueSheet leaves its snapshot on screen on iOS, so stay mounted and dismiss it first.
+  const [mounted, setMounted] = React.useState(props.open);
+  if (props.open && !mounted) setMounted(true);
+
+  const handleUnmounted = React.useCallback(() => setMounted(false), []);
+
+  if (!mounted) return null;
+
+  return <ActionBottomSheetConfirmContent {...props} onUnmounted={handleUnmounted} />;
+}
+
+function ActionBottomSheetConfirmContent({
+  open,
+  title,
+  message,
+  confirmLabel,
+  isPending,
+  tone = "default",
+  children,
+  confirmDisabled,
+  onClose,
+  onConfirm,
+  onUnmounted,
+}: ActionBottomSheetConfirmProps & { onUnmounted: () => void }) {
   const t = useGT();
   const sheetRef = React.useRef<BottomSheetRef>(null);
   const { height: windowHeight } = useWindowDimensions();
-  // Callers close by flipping `open` (often right in `onConfirm`). Unmounting a presented
-  // TrueSheet leaves its snapshot on screen on iOS, so stay mounted and dismiss it first.
-  const [mounted, setMounted] = React.useState(open);
-  if (open && !mounted) setMounted(true);
 
   React.useEffect(() => {
-    if (open || !mounted) return;
+    if (open) return;
+    let cancelled = false;
     const sheet = sheetRef.current;
     if (!sheet) {
-      setMounted(false);
+      onUnmounted();
       return;
     }
-    void sheet.dismiss().finally(() => setMounted(false));
-  }, [open, mounted]);
-
-  if (!mounted) return null;
+    void sheet.dismiss().finally(() => {
+      if (!cancelled) onUnmounted();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, onUnmounted]);
 
   function handleClose() {
     void sheetRef.current?.dismiss();
   }
   function handleDidDismiss() {
-    setMounted(false);
+    onUnmounted();
     if (open) onClose();
   }
   function handleConfirm() {

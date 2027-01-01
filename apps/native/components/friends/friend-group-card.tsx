@@ -15,9 +15,10 @@ import { cn } from "@/lib/utils";
 import type { FriendGroup } from "@wishlist/backend/types/friends";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react-native";
 import { useGT } from "gt-react-native";
-import { View } from "react-native";
+import * as React from "react";
+import { Pressable, View } from "react-native";
 
-export function FriendGroupCard({
+export const FriendGroupCard = React.memo(function FriendGroupCard({
   group,
   onOpen,
   onEdit,
@@ -52,7 +53,7 @@ export function FriendGroupCard({
           onPress={() => onOpen(group)}
           onLongPress={openMenu}
           pressedScale={0.98}
-          className="rounded-xl border border-border-subtle bg-card-bg p-4 shadow-sm"
+          className="rounded-xl border border-border-subtle bg-card-bg p-4"
         >
           <View className="flex-row items-start gap-3">
             <View
@@ -97,7 +98,7 @@ export function FriendGroupCard({
         </AnimatedPressable>
       </View>
       <DropdownMenuTrigger asChild>
-        <AnimatedPressable
+        <Pressable
           ref={menuTriggerRef}
           pointerEvents="none"
           className="absolute inset-0 opacity-0"
@@ -115,4 +116,4 @@ export function FriendGroupCard({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-}
+});

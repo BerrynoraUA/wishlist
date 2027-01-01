@@ -29,6 +29,7 @@ import Animated, {
 const IS_ANDROID = process.env.EXPO_OS === "android";
 const SEARCH_COLLAPSED_WIDTH = IS_ANDROID ? 48 : 44;
 const SEARCH_TABS_GAP = 12;
+const SEARCH_SLOT_OFFSET = SEARCH_COLLAPSED_WIDTH + SEARCH_TABS_GAP;
 /** Space between the open field and its close button (liquid glass only). */
 const CLOSE_BUTTON_GAP = 8;
 /** Nearly critically damped: the field stretches out with a little give, but doesn't wobble. */
@@ -113,7 +114,7 @@ export function ExpandingSearchHeader({
 
   // Logical `start`/`end` (Yoga mirrors them under RTL), matching the search side.
   const tabsStyle = useAnimatedStyle(() => {
-    const offset = (SEARCH_COLLAPSED_WIDTH + SEARCH_TABS_GAP) * clamp01(enabledProgress.get());
+    const offset = SEARCH_SLOT_OFFSET * clamp01(enabledProgress.get());
     return {
       opacity: tabsOpacity.get(),
       ...(searchSide === "left" ? { start: offset, end: 0 } : { start: 0, end: offset }),

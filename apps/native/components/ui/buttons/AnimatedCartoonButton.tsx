@@ -42,7 +42,7 @@ export const AnimatedCartoonButton = ({
   const isActive = useSharedValue(false);
 
   const animatedStyle = useAnimatedStyle(() => ({
-    top: interpolate(transition.get(), [0, 1], [0, SHADOW_HEIGHT]),
+    transform: [{ translateY: interpolate(transition.get(), [0, 1], [0, SHADOW_HEIGHT]) }],
   }));
 
   return (
@@ -82,7 +82,7 @@ export const AnimatedCartoonButton = ({
           <Animated.View
             className={cn(
               animatedButtonClassName,
-              "absolute w-full overflow-hidden",
+              "absolute top-0 w-full overflow-hidden",
               isDisabled && animatedButtonDisabledClassName,
             )}
             style={animatedStyle}

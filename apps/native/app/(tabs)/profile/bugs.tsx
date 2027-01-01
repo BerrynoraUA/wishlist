@@ -130,7 +130,7 @@ export default function BugsScreen() {
             paddingRight: insetRight + 16,
           }}
           onScroll={onScroll}
-          scrollEventThrottle={16}
+          scrollEventThrottle={8}
           ItemSeparatorComponent={() => <View className="h-3" />}
           ListHeaderComponent={listHeader}
           ListEmptyComponent={

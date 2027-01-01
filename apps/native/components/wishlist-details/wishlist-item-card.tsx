@@ -41,7 +41,7 @@ import { useGT } from "gt-react-native";
 import * as React from "react";
 import { View } from "react-native";
 
-export function WishlistItemCard({
+export const WishlistItemCard = React.memo(function WishlistItemCard({
   item,
   width,
   currentUserId,
@@ -73,12 +73,12 @@ export function WishlistItemCard({
   reservedByName?: string | null;
   voteCount: number;
   hasVoted: boolean;
-  onPress: () => void;
-  onEdit?: () => void;
-  onDelete?: () => void;
-  onToggleVote?: () => void;
+  onPress: (item: Item) => void;
+  onEdit?: (item: Item) => void;
+  onDelete?: (item: Item) => void;
+  onToggleVote?: (itemId: string) => void;
   /** Asks the screen to confirm. The sheet can't live here: a filter may drop the card. */
-  onGiftAction: (action: GiftAction) => void;
+  onGiftAction: (item: Item, action: GiftAction) => void;
   reservePending?: boolean;
   boughtPending?: boolean;
 }) {
@@ -126,8 +126,17 @@ export function WishlistItemCard({
     onOpenChange: onMenuOpenChange,
     preview: menuPreview,
   } = useDropdownMenuPreview();
+  const [menuOpen, setMenuOpen] = React.useState(false);
+  const [reportSheetMounted, setReportSheetMounted] = React.useState(false);
   const [reportConfirmationOpen, setReportConfirmationOpen] = React.useState(false);
-  const reportItem = useReportItem();
+
+  const handleMenuOpenChange = React.useCallback(
+    (open: boolean) => {
+      setMenuOpen(open);
+      onMenuOpenChange(open);
+    },
+    [onMenuOpenChange],
+  );
 
   async function handleCopyLink() {
     if (!itemUrl) return;
@@ -138,16 +147,16 @@ export function WishlistItemCard({
   return (
     // The medallion hangs below the card, so the row has to leave it room.
     <View style={{ width }} className={cn(medallionPriority && "pb-3.5")}>
-      <DropdownMenu className="relative" onOpenChange={onMenuOpenChange}>
+      <DropdownMenu className="relative" onOpenChange={handleMenuOpenChange}>
         <View ref={menuCardRef} collapsable={false}>
           <AnimatedPressable
             accessibilityRole="button"
             accessibilityLabel={t('Open "{name}"', { name: item.name })}
-            onPress={onPress}
+            onPress={() => onPress(item)}
             onLongPress={showMenu ? openMenu : undefined}
             pressedScale={1}
             pressedOpacity={1}
-            className="rounded-xl border border-border-subtle bg-card-bg shadow-sm"
+            className="rounded-xl border border-border-subtle bg-card-bg"
             // The priority is what tints the card — no separate item colour.
             style={cardBorderStyle}
           >
@@ -200,7 +209,7 @@ export function WishlistItemCard({
                       onPress={(event) => {
                         event.stopPropagation();
                         hapticToggle(!hasVoted);
-                        onToggleVote();
+                        onToggleVote(item.id);
                       }}
                       slop={{ x: 4, y: 10 }}
                       contentClassName={cn(
@@ -243,7 +252,7 @@ export function WishlistItemCard({
                       disabled={reservePending}
                       onPress={(event) => {
                         event.stopPropagation();
-                        onGiftAction(reservation.isReserved ? "release" : "reserve");
+                        onGiftAction(item, reservation.isReserved ? "release" : "reserve");
                       }}
                       className={cn(
                         "min-w-0 flex-1 flex-row items-center justify-center gap-2 rounded-lg border px-3 py-3",
@@ -282,7 +291,7 @@ export function WishlistItemCard({
                       disabled={boughtPending}
                       onPress={(event) => {
                         event.stopPropagation();
-                        onGiftAction(reservation.isPurchased ? "undo" : "buy");
+                        onGiftAction(item, reservation.isPurchased ? "undo" : "buy");
                       }}
                       className="min-w-0 flex-1 flex-row items-center justify-center gap-2 rounded-lg border border-transparent px-3 py-3"
                     >
@@ -320,49 +329,81 @@ export function WishlistItemCard({
             />
           </DropdownMenuTrigger>
         ) : null}
-        <DropdownMenuContent backdrop="blur" preview={menuPreview} sideOffset={10}>
-          {showCopyLink ? (
-            <DropdownMenuItem layout="action" onPress={handleCopyLink}>
-              <Text className="flex-1">{t("Copy link")}</Text>
-              <Icon as={Copy} className="ms-auto size-4 text-text-muted" />
-            </DropdownMenuItem>
-          ) : null}
-          {onEdit ? (
-            <DropdownMenuItem layout="action" onPress={onEdit}>
-              <Text className="flex-1">{t("Edit")}</Text>
-              <Icon as={Pencil} className="ms-auto size-4 text-text-muted" />
-            </DropdownMenuItem>
-          ) : null}
-          {onDelete ? (
-            <DropdownMenuItem layout="action" variant="destructive" onPress={onDelete}>
-              <Text className="flex-1">{t("Delete")}</Text>
-              <Icon as={Trash2} className="ms-auto size-4 text-destructive" />
-            </DropdownMenuItem>
-          ) : null}
-          {canReport ? (
-            <DropdownMenuItem
-              layout="action"
-              variant="destructive"
-              onPress={() => setReportConfirmationOpen(true)}
-            >
-              <Text className="flex-1">{t("Report")}</Text>
-              <Icon as={Flag} className="ms-auto size-4 text-destructive" />
-            </DropdownMenuItem>
-          ) : null}
-        </DropdownMenuContent>
+        {showMenu && menuOpen ? (
+          <DropdownMenuContent backdrop="blur" preview={menuPreview} sideOffset={10}>
+            {showCopyLink ? (
+              <DropdownMenuItem layout="action" onPress={handleCopyLink}>
+                <Text className="flex-1">{t("Copy link")}</Text>
+                <Icon as={Copy} className="ms-auto size-4 text-text-muted" />
+              </DropdownMenuItem>
+            ) : null}
+            {onEdit ? (
+              <DropdownMenuItem layout="action" onPress={() => onEdit(item)}>
+                <Text className="flex-1">{t("Edit")}</Text>
+                <Icon as={Pencil} className="ms-auto size-4 text-text-muted" />
+              </DropdownMenuItem>
+            ) : null}
+            {onDelete ? (
+              <DropdownMenuItem
+                layout="action"
+                variant="destructive"
+                onPress={() => onDelete(item)}
+              >
+                <Text className="flex-1">{t("Delete")}</Text>
+                <Icon as={Trash2} className="ms-auto size-4 text-destructive" />
+              </DropdownMenuItem>
+            ) : null}
+            {canReport ? (
+              <DropdownMenuItem
+                layout="action"
+                variant="destructive"
+                onPress={() => {
+                  setReportSheetMounted(true);
+                  setReportConfirmationOpen(true);
+                }}
+              >
+                <Text className="flex-1">{t("Report")}</Text>
+                <Icon as={Flag} className="ms-auto size-4 text-destructive" />
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuContent>
+        ) : null}
       </DropdownMenu>
-      <ActionBottomSheetConfirm
-        open={reportConfirmationOpen}
-        title={t("Report this item?")}
-        message={t("Our team will take a look. You can only report an item once.")}
-        confirmLabel={t("Report")}
-        isPending={reportItem.isPending}
-        tone="destructive"
-        onClose={() => setReportConfirmationOpen(false)}
-        onConfirm={() => {
-          reportItem.mutate(item.id, { onSettled: () => setReportConfirmationOpen(false) });
-        }}
-      />
+      {reportSheetMounted ? (
+        <WishlistItemReportConfirmSheet
+          itemId={item.id}
+          open={reportConfirmationOpen}
+          onClose={() => setReportConfirmationOpen(false)}
+        />
+      ) : null}
     </View>
+  );
+});
+
+function WishlistItemReportConfirmSheet({
+  itemId,
+  open,
+  onClose,
+}: {
+  itemId: string;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const t = useGT();
+  const reportItem = useReportItem();
+
+  return (
+    <ActionBottomSheetConfirm
+      open={open}
+      title={t("Report this item?")}
+      message={t("Our team will take a look. You can only report an item once.")}
+      confirmLabel={t("Report")}
+      isPending={reportItem.isPending}
+      tone="destructive"
+      onClose={onClose}
+      onConfirm={() => {
+        reportItem.mutate(itemId, { onSettled: onClose });
+      }}
+    />
   );
 }

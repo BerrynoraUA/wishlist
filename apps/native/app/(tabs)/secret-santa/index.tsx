@@ -118,6 +118,12 @@ export default function SecretSantaScreen() {
     ],
     [inviteNotifications.length, t],
   );
+  const handleEditEvent = React.useCallback((event: SecretSantaListItem) => {
+    setSheet({ type: "edit", event });
+  }, []);
+  const handleDeleteEvent = React.useCallback((event: SecretSantaListItem) => {
+    setSheet({ type: "delete", event });
+  }, []);
   const renderRow = React.useCallback(
     ({ item }: { item: SecretSantaRow }) => (
       <View className="flex-row" style={[contentStyle, { gap: gridGap }]}>
@@ -126,14 +132,14 @@ export default function SecretSantaScreen() {
             key={event.id}
             event={event}
             width={cardWidth}
-            onEdit={event.is_owner ? () => setSheet({ type: "edit", event }) : undefined}
-            onDelete={event.is_owner ? () => setSheet({ type: "delete", event }) : undefined}
+            onEdit={event.is_owner ? handleEditEvent : undefined}
+            onDelete={event.is_owner ? handleDeleteEvent : undefined}
             href={{ pathname: "/secret-santa/[id]", params: { id: event.id } }}
           />
         ))}
       </View>
     ),
-    [cardWidth, contentStyle, gridGap],
+    [cardWidth, contentStyle, gridGap, handleDeleteEvent, handleEditEvent],
   );
 
   const loadMoreEvents = React.useCallback(() => {

@@ -34,7 +34,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import Svg, { Defs, LinearGradient, Path, type PathProps, Rect, Stop } from "react-native-svg";
 import { useCSSVariable } from "uniwind";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -183,7 +183,7 @@ export function useSettingsHero({ hasPhoto }: { hasPhoto: boolean }) {
     pullGesture,
     scrollProps: {
       onScroll,
-      scrollEventThrottle: 16,
+      scrollEventThrottle: 1,
       snapToOffsets: [0, layout.dockDistance],
       snapToEnd: false,
     },
@@ -231,25 +231,33 @@ export function SettingsHero({
     interpolate(scrollY.get(), [0, dockDistance], [0, 1], Extrapolation.CLAMP),
   );
 
-  const nameStyle = useAnimatedStyle(() => {
+  const nameTranslateY = useDerivedValue(() => {
     const offset = expansion.get() * expandShift - scrollY.get() + progress.get() * DOCK_COLLAPSE;
-    return {
-      transform: [
-        { translateY: Math.max(nameTop + offset, topInset + DOCKED_NAME_TOP_GAP) },
-        { scale: interpolate(progress.get(), [0, 1], [1, DOCKED_NAME_SCALE]) },
-      ],
-    };
+    return Math.max(nameTop + offset, topInset + DOCKED_NAME_TOP_GAP);
   });
+
+  const nameStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: nameTranslateY.get() },
+      { scale: interpolate(progress.get(), [0, 1], [1, DOCKED_NAME_SCALE]) },
+    ],
+  }));
 
   const nicknameStyle = useAnimatedStyle(() => ({
     opacity: interpolate(progress.get(), [0.45, 0.8], [1, 0], Extrapolation.CLAMP),
   }));
 
-  const badgeStyle = useAnimatedStyle(() => ({
-    opacity:
+  const badgeOpacity = useDerivedValue(
+    () =>
       interpolate(progress.get(), [0, 0.08], [1, 0], Extrapolation.CLAMP) *
       interpolate(expansion.get(), [0, 0.15], [1, 0], Extrapolation.CLAMP),
-    transform: [{ translateY: -scrollY.get() }],
+  );
+  const badgeTranslateY = useDerivedValue(() =>
+    badgeOpacity.get() > 0 ? -scrollY.get() : -dockDistance * 0.08,
+  );
+  const badgeStyle = useAnimatedStyle(() => ({
+    opacity: badgeOpacity.get(),
+    transform: [{ translateY: badgeTranslateY.get() }],
   }));
 
   const barStyle = useAnimatedStyle(() => ({
@@ -338,23 +346,61 @@ function MeltLiquid({
   progress: SharedValue<number>;
   topInset: number;
 }) {
-  const animatedProps = useAnimatedProps(() => {
+  const svgLeft = Math.floor(
+    Math.min(island.centerX - island.width / 2, avatar.x - avatar.radius) - 2,
+  );
+  const svgRight = Math.ceil(
+    Math.max(island.centerX + island.width / 2, avatar.x + avatar.radius) + 2,
+  );
+  const svgTop = Math.max(0, Math.floor(island.centerY - island.height / 2) - 2);
+  const svgBottom = Math.ceil(topInset + AVATAR_SIZE + NAME_TOP_GAP);
+  const svgWidth = svgRight - svgLeft;
+  const svgHeight = svgBottom - svgTop;
+
+  const meltProgress = useDerivedValue(() => {
     const p = progress.get();
-    const path =
-      p > 0 && p < 1 && expansion.get() < 0.01
-        ? meltPath(island, meltAvatar(p, avatar, island.centerY))
-        : null;
-    return { d: path ?? "M0 0", opacity: path ? 1 : 0 };
+    if (p <= 0 || p >= MELTED || expansion.get() >= 0.01) return 0;
+    return Math.round(p * 240) / 240;
+  });
+
+  const meltD = useDerivedValue(() => {
+    const p = meltProgress.get();
+    if (p <= 0) return "";
+    return meltPath(island, meltAvatar(p, avatar, island.centerY)) ?? "";
+  });
+
+  const isVisible = useDerivedValue(() => meltD.get().length > 0);
+
+  const containerStyle = useAnimatedStyle(() => ({
+    opacity: isVisible.get() ? 1 : 0,
+  }));
+
+  const animatedProps = useAnimatedProps<PathProps>(() => {
+    const d = meltD.get();
+    return d ? { d } : {};
   });
 
   return (
-    <Svg
-      style={{ position: "absolute", top: 0, left: 0 }}
-      width="100%"
-      height={topInset + AVATAR_SIZE + NAME_TOP_GAP}
+    <Animated.View
+      style={[
+        {
+          position: "absolute",
+          left: svgLeft,
+          top: svgTop,
+          width: svgWidth,
+          height: svgHeight,
+        },
+        containerStyle,
+      ]}
     >
-      <AnimatedPath animatedProps={animatedProps} fill="black" />
-    </Svg>
+      <Svg
+        width={svgWidth}
+        height={svgHeight}
+        viewBox={`${svgLeft} ${svgTop} ${svgWidth} ${svgHeight}`}
+      >
+        <AnimatedPath d="M0 0" animatedProps={animatedProps} fill="black" />
+      </Svg>
+    </Animated.View>
   );
 }
 
@@ -375,6 +421,10 @@ function HeroPhoto({
 }) {
   const { avatar, island, photoSize, topInset, windowWidth } = layout;
   const targetY = island?.centerY ?? topInset / 2;
+  const pull = useDerivedValue(() => Math.max(0, -scrollY.get()));
+  const expandedScrollY = useDerivedValue(() =>
+    expansion.get() > 0 ? Math.max(0, scrollY.get()) : 0,
+  );
   const contact = useDerivedValue(() =>
     island
       ? islandContact(island, meltAvatar(progress.get(), avatar, island.centerY)) *
@@ -384,26 +434,21 @@ function HeroPhoto({
 
   const frameStyle = useAnimatedStyle(() => {
     const e = expansion.get();
-    const pull = Math.max(0, -scrollY.get());
-    const melted = meltAvatar(progress.get(), avatar, targetY);
-    const circleSize = melted.radius * 2 + pull * 0.15;
-    const size = interpolate(e, [0, 1], [circleSize, photoSize + pull]);
+    const p = progress.get();
+    const pullY = pull.get();
+    const melted = meltAvatar(p, avatar, targetY);
+    const circleSize = melted.radius * 2 + pullY * 0.15;
+    const size = interpolate(e, [0, 1], [circleSize, photoSize + pullY]);
     const scale = size / photoSize;
-    const top = interpolate(
-      e,
-      [0, 1],
-      [melted.y - melted.radius + pull, -Math.max(0, scrollY.get())],
-    );
+    const top = interpolate(e, [0, 1], [melted.y - melted.radius + pullY, -expandedScrollY.get()]);
     const centerX = interpolate(e, [0, 1], [avatar.x, windowWidth / 2]);
-    const radius = interpolate(e, [0, 1], [circleSize / 2, 0], Extrapolation.CLAMP);
 
     return {
       opacity: island
-        ? progress.get() < MELTED
+        ? p < MELTED
           ? 1
           : 0
-        : interpolate(progress.get(), [0.35, 0.8], [1, 0], Extrapolation.CLAMP),
-      borderRadius: radius / scale,
+        : interpolate(p, [0.35, 0.8], [1, 0], Extrapolation.CLAMP),
       transform: [
         { translateX: centerX - photoSize / 2 },
         { translateY: top + size / 2 - photoSize / 2 },
@@ -412,15 +457,29 @@ function HeroPhoto({
     };
   });
 
+  const photoBorderRadius = useDerivedValue(() => {
+    const e = expansion.get();
+    if (e <= 0) return photoSize / 2;
+    if (e >= 1) return 0;
+    const pullY = pull.get();
+    const circleSize = meltAvatar(progress.get(), avatar, targetY).radius * 2 + pullY * 0.15;
+    const size = interpolate(e, [0, 1], [circleSize, photoSize + pullY]);
+    const radius = interpolate(e, [0, 1], [circleSize / 2, 0], Extrapolation.CLAMP);
+    return radius / (size / photoSize);
+  });
+
+  const radiusStyle = useAnimatedStyle(() => ({
+    borderRadius: photoBorderRadius.get(),
+  }));
+
   const blurStyle = useAnimatedStyle(() => ({
     opacity: interpolate(contact.get(), [0.15, 0.55], [0, 1], Extrapolation.CLAMP),
   }));
+  const shadeTranslateY = useDerivedValue(
+    () => photoSize * interpolate(contact.get(), [0, 0.4], [-1, 0], Extrapolation.CLAMP),
+  );
   const shadeStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateY: photoSize * interpolate(contact.get(), [0, 0.4], [-1, 0], Extrapolation.CLAMP),
-      },
-    ],
+    transform: [{ translateY: shadeTranslateY.get() }],
   }));
   const blackoutStyle = useAnimatedStyle(() => ({
     opacity: interpolate(contact.get(), [0.35, 0.95], [0, 1], Extrapolation.CLAMP),
@@ -432,7 +491,7 @@ function HeroPhoto({
   return (
     <Animated.View
       className="absolute left-0 top-0 overflow-hidden"
-      style={[{ width: photoSize, height: photoSize }, frameStyle]}
+      style={[{ width: photoSize, height: photoSize }, frameStyle, radiusStyle]}
     >
       <Avatar alt={name} className="size-full rounded-none">
         {avatarUrl ? <AvatarImage source={{ uri: avatarUrl }} /> : null}
@@ -461,10 +520,12 @@ function HeroPhoto({
           <Animated.View className="absolute inset-0 bg-black" style={blackoutStyle} />
         </>
       ) : null}
-      <Animated.View className="absolute inset-0" style={expandedStyle}>
-        <View className="absolute inset-x-0 top-0 h-1/3 bg-linear-to-b from-black/40 to-black/0" />
-        <PhotoFade />
-      </Animated.View>
+      {avatarUrl && photoSize === windowWidth ? (
+        <Animated.View className="absolute inset-0" style={expandedStyle}>
+          <View className="absolute inset-x-0 top-0 h-1/3 bg-linear-to-b from-black/40 to-black/0" />
+          <PhotoFade />
+        </Animated.View>
+      ) : null}
     </Animated.View>
   );
 }

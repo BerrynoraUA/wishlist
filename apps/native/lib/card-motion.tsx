@@ -1,7 +1,6 @@
 import * as React from "react";
 import { LayoutAnimation, UIManager } from "react-native";
 import Animated, {
-  FadeIn,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -14,7 +13,6 @@ type CardKind = "wishlist" | "item" | "request" | "blocked";
 type RemovalListener = (id: string, accepted: boolean) => Promise<void> | void;
 const removalListeners = new Map<CardKind, Set<RemovalListener>>();
 const newCards = new Map<CardKind, Set<string>>();
-const itemFadeIn = FadeIn.duration(180);
 const NEW_CARD_HOLD_MS = 1200;
 const NEW_CARD_FADE_MS = 1600;
 
@@ -84,6 +82,30 @@ export function useListCardRemoval(
   return { acceptedIds, exitingIds, removedIds };
 }
 
+function NewCardHighlight() {
+  const borderOpacity = useSharedValue(1);
+
+  React.useEffect(() => {
+    borderOpacity.set(
+      withDelay(
+        NEW_CARD_HOLD_MS,
+        withTiming(0, { duration: NEW_CARD_FADE_MS, reduceMotion: ReduceMotion.System }),
+        ReduceMotion.System,
+      ),
+    );
+  }, [borderOpacity]);
+
+  const highlightStyle = useAnimatedStyle(() => ({ opacity: borderOpacity.get() }));
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      className="absolute inset-0 rounded-xl border-2 border-brand"
+      style={highlightStyle}
+    />
+  );
+}
+
 export function AnimatedListCard({
   kind,
   id,
@@ -98,44 +120,29 @@ export function AnimatedListCard({
   children: React.ReactNode;
 }) {
   const [highlight] = React.useState(() => consumeNewCard(kind, id));
-  const progress = useSharedValue(1);
-  const borderOpacity = useSharedValue(highlight ? 1 : 0);
+  const progress = useSharedValue(exiting ? 0 : 1);
+  const wasExiting = React.useRef(exiting);
 
   React.useEffect(() => {
-    if (highlight) {
-      borderOpacity.value = withDelay(
-        NEW_CARD_HOLD_MS,
-        withTiming(0, { duration: NEW_CARD_FADE_MS, reduceMotion: ReduceMotion.System }),
-        ReduceMotion.System,
-      );
-    }
-  }, [borderOpacity, highlight]);
-
-  React.useEffect(() => {
-    progress.value = withTiming(exiting ? 0 : 1, {
-      duration: 180,
-      reduceMotion: ReduceMotion.System,
-    });
+    if (wasExiting.current === exiting) return;
+    wasExiting.current = exiting;
+    progress.set(
+      withTiming(exiting ? 0 : 1, {
+        duration: 180,
+        reduceMotion: ReduceMotion.System,
+      }),
+    );
   }, [exiting, progress]);
 
   const cardStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ scale: 0.92 + progress.value * 0.08 }],
+    opacity: progress.get(),
+    transform: [{ scale: 0.92 + progress.get() * 0.08 }],
   }));
-  const highlightStyle = useAnimatedStyle(() => ({ opacity: borderOpacity.value }));
 
   return (
-    <Animated.View entering={kind === "item" ? itemFadeIn : undefined} style={style}>
-      <Animated.View style={cardStyle}>
-        {children}
-        {highlight ? (
-          <Animated.View
-            pointerEvents="none"
-            className="absolute inset-0 rounded-xl border-2 border-brand"
-            style={highlightStyle}
-          />
-        ) : null}
-      </Animated.View>
+    <Animated.View style={[style, cardStyle]}>
+      {children}
+      {highlight ? <NewCardHighlight /> : null}
     </Animated.View>
   );
 }

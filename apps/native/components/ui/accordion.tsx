@@ -4,15 +4,17 @@ import { motionDuration } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import * as AccordionPrimitive from "@rn-primitives/accordion";
 import { ChevronDown } from "lucide-react-native";
+import * as React from "react";
 import { Pressable } from "react-native";
 import Animated, {
-  FadeOutUp,
+  FadeIn,
   LayoutAnimationConfig,
-  LinearTransition,
   useAnimatedStyle,
-  useDerivedValue,
+  useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+
+const CONTENT_ENTERING = FadeIn.duration(motionDuration.fast);
 
 function Accordion({
   children,
@@ -21,10 +23,8 @@ function Accordion({
 }: Omit<React.ComponentProps<typeof AccordionPrimitive.Root>, "asChild">) {
   return (
     <LayoutAnimationConfig skipEntering>
-      <AccordionPrimitive.Root {...(props as AccordionPrimitive.RootProps)} asChild>
-        <Animated.View layout={LinearTransition.duration(motionDuration.normal)}>
-          {children}
-        </Animated.View>
+      <AccordionPrimitive.Root {...(props as AccordionPrimitive.RootProps)}>
+        {children}
       </AccordionPrimitive.Root>
     </LayoutAnimationConfig>
   );
@@ -38,17 +38,11 @@ function AccordionItem({
 }: React.ComponentProps<typeof AccordionPrimitive.Item>) {
   return (
     <AccordionPrimitive.Item
-      className={cn("border-border border-b", className)}
+      className={cn("border-border border-b overflow-hidden", className)}
       value={value}
-      asChild
       {...props}
     >
-      <Animated.View
-        className="overflow-hidden"
-        layout={LinearTransition.duration(motionDuration.normal)}
-      >
-        {children}
-      </Animated.View>
+      {children}
     </AccordionPrimitive.Item>
   );
 }
@@ -61,20 +55,24 @@ function AccordionTrigger({
   children?: React.ReactNode;
 }) {
   const { isExpanded } = AccordionPrimitive.useItemContext();
+  const progress = useSharedValue(isExpanded ? 1 : 0);
+  const isFirstRender = React.useRef(true);
 
-  const progress = useDerivedValue(
-    () =>
-      isExpanded
-        ? withTiming(1, { duration: motionDuration.normal })
-        : withTiming(0, { duration: motionDuration.fast }),
-    [isExpanded],
-  );
-  const chevronStyle = useAnimatedStyle(
-    () => ({
-      transform: [{ rotate: `${progress.get() * 180}deg` }],
-    }),
-    [progress],
-  );
+  React.useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    progress.set(
+      withTiming(isExpanded ? 1 : 0, {
+        duration: isExpanded ? motionDuration.normal : motionDuration.fast,
+      }),
+    );
+  }, [isExpanded, progress]);
+
+  const chevronStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${progress.get() * 180}deg` }],
+  }));
 
   return (
     <TextClassContext.Provider value="text-left text-sm font-medium">
@@ -105,10 +103,7 @@ function AccordionContent({
   return (
     <TextClassContext.Provider value="text-sm">
       <AccordionPrimitive.Content className="overflow-hidden" {...props}>
-        <Animated.View
-          exiting={FadeOutUp.duration(motionDuration.fast)}
-          className={cn("pb-4", className)}
-        >
+        <Animated.View entering={CONTENT_ENTERING} className={cn("pb-4", className)}>
           {children}
         </Animated.View>
       </AccordionPrimitive.Content>

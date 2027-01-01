@@ -21,9 +21,10 @@ import type { SecretSantaListItem } from "@wishlist/backend/types/secret-santa";
 import type { Href } from "expo-router";
 import { CalendarDays, Pencil, Trash2, Users } from "lucide-react-native";
 import { useGT, useLocale } from "gt-react-native";
+import * as React from "react";
 import { Image, Pressable, View } from "react-native";
 
-export function SecretSantaEventCard({
+export const SecretSantaEventCard = React.memo(function SecretSantaEventCard({
   event,
   width,
   onDelete,
@@ -32,8 +33,8 @@ export function SecretSantaEventCard({
 }: {
   event: SecretSantaListItem;
   width: number;
-  onDelete?: () => void;
-  onEdit?: () => void;
+  onDelete?: (event: SecretSantaListItem) => void;
+  onEdit?: (event: SecretSantaListItem) => void;
   /** Where the card opens, with a zoom transition out of it. */
   href: Href;
 }) {
@@ -49,6 +50,10 @@ export function SecretSantaEventCard({
   } = useDropdownMenuPreview();
   const titleHeight = useTextHeight(40);
   const showMenu = event.is_owner && Boolean(onEdit || onDelete);
+  const imageSource = React.useMemo(
+    () => (event.image_url ? { uri: event.image_url } : null),
+    [event.image_url],
+  );
 
   return (
     <View style={{ width }}>
@@ -59,7 +64,7 @@ export function SecretSantaEventCard({
               accessibilityRole="button"
               accessibilityLabel={t('Open "{name}"', { name: event.name })}
               onLongPress={showMenu ? openMenu : undefined}
-              className="overflow-hidden rounded-xl border border-border-subtle bg-card-bg shadow-sm"
+              className="overflow-hidden rounded-xl border border-border-subtle bg-card-bg"
               pressedScale={0.99}
             >
               <View
@@ -68,10 +73,13 @@ export function SecretSantaEventCard({
                   getWishlistAccentClass(getSecretSantaAccent(event.id)),
                 )}
               >
-                {event.image_url ? (
+                {imageSource ? (
                   <StyledImage
-                    source={{ uri: event.image_url }}
+                    source={imageSource}
                     contentFit="cover"
+                    cachePolicy="memory-disk"
+                    recyclingKey={event.id}
+                    transition={0}
                     className="absolute inset-0 size-full"
                   />
                 ) : (
@@ -141,13 +149,13 @@ export function SecretSantaEventCard({
         ) : null}
         <DropdownMenuContent backdrop="blur" preview={menuPreview} sideOffset={10}>
           {onEdit ? (
-            <DropdownMenuItem layout="action" onPress={onEdit}>
+            <DropdownMenuItem layout="action" onPress={() => onEdit(event)}>
               <Text className="flex-1">{t("Edit")}</Text>
               <Icon as={Pencil} className="ms-auto size-4 text-text-muted" />
             </DropdownMenuItem>
           ) : null}
           {onDelete ? (
-            <DropdownMenuItem layout="action" variant="destructive" onPress={onDelete}>
+            <DropdownMenuItem layout="action" variant="destructive" onPress={() => onDelete(event)}>
               <Text className="flex-1">{t("Delete")}</Text>
               <Icon as={Trash2} className="ms-auto size-4 text-destructive" />
             </DropdownMenuItem>
@@ -156,4 +164,4 @@ export function SecretSantaEventCard({
       </DropdownMenu>
     </View>
   );
-}
+});

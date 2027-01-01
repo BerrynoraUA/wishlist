@@ -1,13 +1,9 @@
 import { cn } from "@/lib/utils";
 import { motionSpring } from "@/lib/motion";
 import * as ProgressPrimitive from "@rn-primitives/progress";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedStyle,
-  useDerivedValue,
-  withSpring,
-} from "react-native-reanimated";
+import * as React from "react";
+import { I18nManager } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
 function Progress({
   className,
@@ -36,21 +32,29 @@ type IndicatorProps = {
   className?: string;
 };
 
-function NativeIndicator({ value, className }: IndicatorProps) {
-  const progress = useDerivedValue(() => value ?? 0);
+function toScale(value: number | undefined | null) {
+  const clamped = Math.min(100, Math.max(0, value ?? 0));
+  return 0.01 + (clamped / 100) * 0.99;
+}
 
-  const indicator = useAnimatedStyle(() => {
-    return {
-      width: withSpring(
-        `${interpolate(progress.get(), [0, 100], [1, 100], Extrapolation.CLAMP)}%`,
-        { ...motionSpring.navPill, overshootClamping: true },
-      ),
-    };
-  }, [value]);
+function NativeIndicator({ value, className }: IndicatorProps) {
+  const target = toScale(value);
+  const scale = useSharedValue(target);
+
+  React.useEffect(() => {
+    scale.set(withSpring(target, { ...motionSpring.navPill, overshootClamping: true }));
+  }, [scale, target]);
+
+  const indicator = useAnimatedStyle(() => ({
+    transform: [{ scaleX: scale.get() }],
+  }));
 
   return (
     <ProgressPrimitive.Indicator asChild>
-      <Animated.View style={indicator} className={cn("bg-foreground h-full", className)} />
+      <Animated.View
+        style={[{ transformOrigin: I18nManager.isRTL ? "right" : "left" }, indicator]}
+        className={cn("bg-foreground h-full w-full", className)}
+      />
     </ProgressPrimitive.Indicator>
   );
 }

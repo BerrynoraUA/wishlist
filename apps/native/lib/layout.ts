@@ -1,6 +1,6 @@
 import { useIsOnline } from "@/hooks/use-is-online";
 import * as React from "react";
-import { I18nManager, useWindowDimensions } from "react-native";
+import { Dimensions, I18nManager, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const NAV_TAB_BAR_HEIGHT = process.env.EXPO_OS === "android" ? 60 : 58;
@@ -166,12 +166,43 @@ export function useContentLayout({
   );
 }
 
+let cachedFontScale: number | null = null;
+const fontScaleListeners = new Set<() => void>();
+let fontScaleSubscription: ReturnType<typeof Dimensions.addEventListener> | null = null;
+
+function getFontScale() {
+  if (cachedFontScale === null) {
+    cachedFontScale = Dimensions.get("window").fontScale;
+  }
+  return cachedFontScale;
+}
+
+function subscribeFontScale(listener: () => void) {
+  fontScaleListeners.add(listener);
+  if (!fontScaleSubscription) {
+    cachedFontScale = Dimensions.get("window").fontScale;
+    fontScaleSubscription = Dimensions.addEventListener("change", ({ window }) => {
+      if (cachedFontScale === window.fontScale) return;
+      cachedFontScale = window.fontScale;
+      fontScaleListeners.forEach((notify) => notify());
+    });
+  }
+
+  return () => {
+    fontScaleListeners.delete(listener);
+    if (fontScaleListeners.size === 0) {
+      fontScaleSubscription?.remove();
+      fontScaleSubscription = null;
+    }
+  };
+}
+
 /**
  * The height text takes at the user's font size, given its height at the default one. Cards
  * reserve room for their longest text with it, so short and long content give equal cards.
  */
 export function useTextHeight(height: number) {
-  return height * useWindowDimensions().fontScale;
+  return height * React.useSyncExternalStore(subscribeFontScale, getFontScale, getFontScale);
 }
 
 export function chunkRows<T>(items: readonly T[], columns: number): T[][] {

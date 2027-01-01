@@ -2,7 +2,7 @@ import { useReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useFocusEffect } from "expo-router";
 import * as React from "react";
-import { BackHandler, View } from "react-native";
+import { BackHandler, type LayoutChangeEvent, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -17,6 +17,7 @@ const FILTER_PANEL_FALLBACK_HEIGHT = 220;
  * the panel keeps its own 16pt gap below it, so the panel sits evenly between the two.
  */
 const SLIDE_OUT_PANEL_GAP = 16;
+const PANEL_CONTENT_STYLE = { paddingTop: SLIDE_OUT_PANEL_GAP };
 const FILTER_ROW_HEIGHT = process.env.EXPO_OS === "android" ? 48 : 44;
 /** Initial estimate: gap + two control rows 12pt apart. Replaced by the measured height. */
 export const WISHLIST_FILTER_PANEL_HEIGHT = SLIDE_OUT_PANEL_GAP + FILTER_ROW_HEIGHT * 2 + 12;
@@ -44,18 +45,23 @@ export function useSlideOutPanel(
 ) {
   const reduceMotion = useReducedMotion();
   const [open, setOpenState] = React.useState(initialOpen);
+  const openRef = React.useRef(initialOpen);
   const progress = useSharedValue(initialOpen ? 1 : 0);
   const height = useSharedValue(initialHeight);
 
   const setOpen = React.useCallback(
     (next: boolean) => {
+      if (openRef.current === next) return;
+      openRef.current = next;
       progress.set(
         withTiming(next ? 1 : 0, {
           duration: reduceMotion ? 0 : next ? OPEN_DURATION : CLOSE_DURATION,
           easing: PANEL_EASING,
         }),
       );
-      setOpenState(next);
+      React.startTransition(() => {
+        setOpenState(next);
+      });
     },
     [progress, reduceMotion],
   );
@@ -79,7 +85,7 @@ export function useSlideOutPanel(
  * same flow) moves in step. It stays mounted while closed, at zero height, so opening
  * only has to run the animation instead of mounting inputs on the tap.
  */
-export function SlideOutFilterPanel({
+export const SlideOutFilterPanel = React.memo(function SlideOutFilterPanel({
   open,
   progress,
   children,
@@ -95,13 +101,28 @@ export function SlideOutFilterPanel({
 }) {
   const contentHeight = useSharedValue(FILTER_PANEL_FALLBACK_HEIGHT);
   const measuredHeight = height ?? contentHeight;
-  const containerStyle = useAnimatedStyle(() => ({
-    height: measuredHeight.get() * progress.get(),
-  }));
-  const contentStyle = useAnimatedStyle(() => ({
-    opacity: progress.get(),
-    transform: [{ translateY: -12 * (1 - progress.get()) }],
-  }));
+  const containerStyle = useAnimatedStyle(() => {
+    const p = progress.get();
+    return {
+      height: p <= 0 ? 0 : p >= 1 ? measuredHeight.get() : measuredHeight.get() * p,
+    };
+  });
+  const contentStyle = useAnimatedStyle(() => {
+    const p = progress.get();
+    return {
+      opacity: p,
+      transform: [{ translateY: -12 * (1 - p) }],
+    };
+  });
+  const handleLayout = React.useCallback(
+    (event: LayoutChangeEvent) => {
+      const nextHeight = event.nativeEvent.layout.height;
+      if (Math.abs(measuredHeight.get() - nextHeight) >= 0.01) {
+        measuredHeight.set(nextHeight);
+      }
+    },
+    [measuredHeight],
+  );
 
   return (
     <Animated.View
@@ -113,20 +134,22 @@ export function SlideOutFilterPanel({
     >
       {/* Absolute, so the rows always lay out at full size and report their real height,
           instead of being squeezed by the animating container they're clipped by. */}
-      <Animated.View className="absolute inset-x-0 top-0" style={contentStyle}>
+      <Animated.View
+        className="absolute inset-x-0 top-0"
+        renderToHardwareTextureAndroid
+        style={contentStyle}
+      >
         <View
           className={cn("gap-3", className)}
-          style={{ paddingTop: SLIDE_OUT_PANEL_GAP }}
-          onLayout={(event) => {
-            measuredHeight.set(event.nativeEvent.layout.height);
-          }}
+          style={PANEL_CONTENT_STYLE}
+          onLayout={handleLayout}
         >
           {children}
         </View>
       </Animated.View>
     </Animated.View>
   );
-}
+});
 
 /**
  * Empty space that grows with a panel living outside the list — in a pinned header that
@@ -134,14 +157,17 @@ export function SlideOutFilterPanel({
  * above the recycled cells, so the cells slide down with it on the UI thread instead of
  * waiting for a JS re-layout of the list's padding on every frame.
  */
-export function SlideOutSpacer({
+export const SlideOutSpacer = React.memo(function SlideOutSpacer({
   progress,
   height,
 }: {
   progress: SharedValue<number>;
   height: SharedValue<number>;
 }) {
-  const style = useAnimatedStyle(() => ({ height: height.get() * progress.get() }));
+  const style = useAnimatedStyle(() => {
+    const p = progress.get();
+    return { height: p <= 0 ? 0 : p >= 1 ? height.get() : height.get() * p };
+  });
 
   return <Animated.View pointerEvents="none" style={style} />;
-}
+});

@@ -6,6 +6,7 @@ import { StyledFlashList } from "@/components/ui/styled-flash-list";
 import {
   GiftConfirmSheet,
   isPurchaseAction,
+  type GiftAction,
   type GiftRequest,
 } from "@/components/items/gift-confirm-sheet";
 import { StatusBarScrim } from "@/components/ui/status-bar-scrim";
@@ -66,7 +67,7 @@ import { WishlistVisibility, type Wishlist } from "@wishlist/backend/types/wishl
 import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import * as React from "react";
-import { View } from "react-native";
+import { type NativeScrollEvent, type NativeSyntheticEvent, View } from "react-native";
 import { CardGridSkeleton, DetailSkeleton } from "@/components/ui/list-skeletons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -189,9 +190,17 @@ export default function WishlistDetailScreen() {
   const [heroHeight, setHeroHeight] = React.useState(Number.POSITIVE_INFINITY);
   const {
     backButtonHidden,
+    heroVisible,
     onScroll: onChromeScroll,
     scrimVisible,
   } = useScrollChrome(heroHeight - insets.top);
+  const handleScroll = React.useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      onChromeScroll(event);
+      if (activeTargetId && !activeTargetId.startsWith("nav-")) requestMeasure();
+    },
+    [activeTargetId, onChromeScroll, requestMeasure],
+  );
   const filtersActive = wishlistItemFilterBarHasActiveFilters(filters);
   const hasAnyItems = (wishlist?.items_count ?? 0) > 0;
   const { contentWidth, contentStyle, gridGap, columns, cardWidth, insetLeft, insetRight } =
@@ -357,16 +366,37 @@ export default function WishlistDetailScreen() {
     </View>
   ) : null;
 
+  const rowStyle = React.useMemo(() => [contentStyle, { gap: gridGap }], [contentStyle, gridGap]);
+  const cardSlotStyle = React.useMemo(() => ({ width: cardWidth }), [cardWidth]);
+  const handlePressItem = React.useCallback((entry: Item) => {
+    setSheet({ type: "detail", item: entry });
+  }, []);
+  const handleEditItem = React.useCallback((entry: Item) => {
+    setSheet({ type: "edit", item: entry });
+  }, []);
+  const handleDeleteItem = React.useCallback((entry: Item) => {
+    setSheet({ type: "delete", item: entry });
+  }, []);
+  const handleToggleVote = React.useCallback(
+    (itemId: string) => {
+      mutateVote(itemId);
+    },
+    [mutateVote],
+  );
+  const handleGiftAction = React.useCallback((entry: Item, action: GiftAction) => {
+    setSheet({ type: "gift", action, item: entry });
+  }, []);
+
   const renderItemRow = React.useCallback(
     ({ item }: { item: WishlistItemListRow }) => (
-      <View className="flex-row" style={[contentStyle, { gap: gridGap }]}>
+      <View className="flex-row" style={rowStyle}>
         {item.map((entry) => (
           <AnimatedListCard
             kind="item"
             id={entry.id}
             key={entry.id}
             exiting={exitingIds.has(entry.id)}
-            style={{ width: cardWidth }}
+            style={cardSlotStyle}
           >
             <WishlistItemCard
               item={entry}
@@ -382,14 +412,12 @@ export default function WishlistDetailScreen() {
               }
               voteCount={votesQuery.data?.counts[entry.id] ?? 0}
               hasVoted={votesQuery.data?.userVotes.has(entry.id) ?? false}
-              onPress={() => setSheet({ type: "detail", item: entry })}
-              onEdit={canEditWishlist ? () => setSheet({ type: "edit", item: entry }) : undefined}
-              onDelete={
-                canEditWishlist ? () => setSheet({ type: "delete", item: entry }) : undefined
-              }
-              onToggleVote={canEditWishlist ? undefined : () => mutateVote(entry.id)}
+              onPress={handlePressItem}
+              onEdit={canEditWishlist ? handleEditItem : undefined}
+              onDelete={canEditWishlist ? handleDeleteItem : undefined}
+              onToggleVote={canEditWishlist ? undefined : handleToggleVote}
               // Owners included: you can mark your own gift reserved or bought.
-              onGiftAction={(action) => setSheet({ type: "gift", action, item: entry })}
+              onGiftAction={handleGiftAction}
               reservePending={entry.id === reservingItemId}
               boughtPending={entry.id === buyingItemId}
             />
@@ -398,20 +426,24 @@ export default function WishlistDetailScreen() {
       </View>
     ),
     [
+      buyingItemId,
       canEditWishlist,
+      cardSlotStyle,
       cardWidth,
-      contentStyle,
       currentUser.data,
       exitingIds,
-      gridGap,
-      profileNamesById,
-      showDiscountBadge,
-      showOwnerReservation,
+      handleDeleteItem,
+      handleEditItem,
+      handleGiftAction,
+      handlePressItem,
+      handleToggleVote,
       hideOthersReservation,
       listHasActions,
-      mutateVote,
+      profileNamesById,
       reservingItemId,
-      buyingItemId,
+      rowStyle,
+      showDiscountBadge,
+      showOwnerReservation,
       votesQuery.data,
     ],
   );
@@ -470,11 +502,8 @@ export default function WishlistDetailScreen() {
             className="flex-1"
             contentContainerClassName="bg-bg"
             contentContainerStyle={contentContainerStyle}
-            onScroll={(event) => {
-              onChromeScroll(event);
-              if (activeTargetId && !activeTargetId.startsWith("nav-")) requestMeasure();
-            }}
-            scrollEventThrottle={16}
+            onScroll={handleScroll}
+            scrollEventThrottle={8}
             ItemSeparatorComponent={ItemRowSeparator}
             onEndReached={loadMoreItems}
             isLoadingMore={itemsQuery.isFetchingNextPage}
@@ -514,7 +543,7 @@ export default function WishlistDetailScreen() {
             extraData={listExtraData}
           />
         )}
-        {wishlist ? <HeroStatusBar active={!scrimVisible} /> : null}
+        {wishlist ? <HeroStatusBar active={heroVisible} /> : null}
         <StatusBarScrim visible={scrimVisible} />
         <FloatingBackButton scrolledAway={backButtonHidden} />
         {sheet?.type === "edit" ? (

@@ -64,6 +64,7 @@
         "com.apple.developer.declared-age-range": true
       },
       "infoPlist": {
+        "CADisableMinimumFrameDurationOnPhone": true,
         "CFBundleAllowMixedLocalizations": true,
         "ITSAppUsesNonExemptEncryption": false
       }

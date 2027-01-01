@@ -93,7 +93,6 @@ export function ItemPrioritySelector({
   ]);
 
   const thumbStyle = useAnimatedStyle(() => ({
-    width: segmentWidth,
     opacity: thumbOpacity.get(),
     borderColor: thumbColor.get(),
     backgroundColor: thumbTint.get(),
@@ -114,7 +113,7 @@ export function ItemPrioritySelector({
       <Animated.View
         pointerEvents="none"
         className="absolute bottom-1 start-1 top-1 rounded-full border"
-        style={thumbStyle}
+        style={[{ width: segmentWidth }, thumbStyle]}
       />
       {options.map((option) => {
         const isSelected = option.priority_id === value;

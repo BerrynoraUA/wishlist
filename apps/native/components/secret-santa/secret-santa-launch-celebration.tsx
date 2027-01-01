@@ -11,7 +11,7 @@ import { hapticImpact, hapticSelection, hapticSuccess } from "@/lib/haptics";
 import { getSecretSantaPersonName } from "@/lib/secret-santa";
 import { useReducedMotion } from "@/lib/motion";
 import type { SecretSantaPerson } from "@wishlist/backend/types/secret-santa";
-import { BlurView } from "expo-blur";
+import { BlurView, type BlurViewProps } from "expo-blur";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
@@ -407,7 +407,6 @@ export function SecretSantaLaunchCelebration({
   }
 
   const rootStyle = useAnimatedStyle(() => ({ opacity: root.value }));
-  const blurProps = useAnimatedProps(() => ({ intensity: root.value * BLUR_INTENSITY }));
   const ringStyle = useAnimatedStyle(() => ({
     opacity: lift.value === 1 ? 0 : Math.min(ring.value * 1.5, 1),
     transform: [{ scale: 0.4 + ring.value * 0.6 }],
@@ -441,16 +440,21 @@ export function SecretSantaLaunchCelebration({
     transform: [{ translateY: (1 - button.value) * 16 }],
   }));
 
+  const blurProps = useAnimatedProps<BlurViewProps>(() => ({
+    intensity: root.value * BLUR_INTENSITY,
+  }));
+
   return (
     <WindowOverlay onRequestClose={handleClose}>
       {/* Outside the fading root: iOS drops the blur while a parent is translucent. */}
       <AnimatedBlurView
+        animatedProps={blurProps}
         blurTarget={blurTarget ?? undefined}
         blurMethod="dimezisBlurView"
         blurReductionFactor={1.8}
         tint="dark"
-        animatedProps={blurProps}
         style={StyleSheet.absoluteFill}
+        pointerEvents="none"
       />
       <Animated.View style={[StyleSheet.absoluteFill, rootStyle]}>
         <View className="absolute inset-0 bg-black/35" />

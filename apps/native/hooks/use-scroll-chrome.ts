@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import { useSharedValue } from "react-native-reanimated";
 
 /** Ignores the small movements of a finger resting on the list. */
 const SCROLL_INTENT_DISTANCE = 12;
@@ -11,6 +12,7 @@ export function advanceBackButtonScroll(
   state: BackButtonScrollState,
   y: number,
 ): BackButtonScrollState {
+  "worklet";
   if (y <= 0) return { anchorY: 0, hidden: false };
 
   const moved = y - state.anchorY;
@@ -22,16 +24,20 @@ export function advanceBackButtonScroll(
 }
 
 /**
- * Scroll-driven state for what floats over a detail screen's content.
+ * Scroll-driven UI-thread state for what floats over a detail screen's content.
  *
  * `scrimAfter` is the offset at which a full-bleed hero has left the status bar, so the
  * scrim only appears once there is no hero for it to cut across. Screens without a hero
- * render `StatusBarScrim` always and can ignore `scrimVisible`.
+ * render `StatusBarScrim` always and can ignore `scrimVisible` and `heroVisible`.
  */
 export function useScrollChrome(scrimAfter = 0) {
-  const [backButtonHidden, setBackButtonHidden] = React.useState(false);
-  const [scrimVisible, setScrimVisible] = React.useState(false);
+  const backButtonHidden = useSharedValue(false);
+  const scrimVisible = useSharedValue(false);
+  const heroVisible = useSharedValue(true);
   const backButton = React.useRef<BackButtonScrollState>({ anchorY: 0, hidden: false });
+  const scrimVisibleRef = React.useRef(false);
+  const scrimAfterRef = React.useRef(scrimAfter);
+  scrimAfterRef.current = scrimAfter;
 
   const onScroll = React.useCallback(
     ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -40,12 +46,22 @@ export function useScrollChrome(scrimAfter = 0) {
       const maxY = Math.max(contentSize.height - layoutMeasurement.height, 0);
       const y = Math.min(contentOffset.y, maxY);
 
-      backButton.current = advanceBackButtonScroll(backButton.current, y);
-      setBackButtonHidden(backButton.current.hidden);
-      setScrimVisible(y > scrimAfter);
+      const prevHidden = backButton.current.hidden;
+      const nextBack = advanceBackButtonScroll(backButton.current, y);
+      backButton.current = nextBack;
+      if (nextBack.hidden !== prevHidden) {
+        backButtonHidden.set(nextBack.hidden);
+      }
+
+      const nextScrim = y > scrimAfterRef.current;
+      if (nextScrim !== scrimVisibleRef.current) {
+        scrimVisibleRef.current = nextScrim;
+        scrimVisible.set(nextScrim);
+        heroVisible.set(!nextScrim);
+      }
     },
-    [scrimAfter],
+    [backButtonHidden, heroVisible, scrimVisible],
   );
 
-  return { backButtonHidden, onScroll, scrimVisible };
+  return { backButtonHidden, heroVisible, onScroll, scrimVisible };
 }
