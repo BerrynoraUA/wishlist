@@ -10,15 +10,15 @@ import { useRouter } from "expo-router";
 import { useGT } from "gt-react-native";
 import { ArrowLeft, ChevronLeft } from "lucide-react-native";
 import * as React from "react";
-import { Pressable, type ViewProps } from "react-native";
+import { Pressable } from "react-native";
 import Animated, {
   type SharedValue,
-  useAnimatedProps,
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
 type FloatingBackButtonProps = {
   /** Defaults to `router.back()`. */
@@ -69,6 +69,10 @@ export function FloatingBackButton({
     }
   }, [localScrolledAway, scrolledAway]);
 
+  const [isAway, setIsAway] = React.useState(
+    typeof scrolledAway === "boolean" ? scrolledAway : false,
+  );
+
   useAnimatedReaction(
     () => scrolledAwayValue.get(),
     (away, previous) => {
@@ -77,6 +81,7 @@ export function FloatingBackButton({
         return;
       }
       if (away === previous) return;
+      scheduleOnRN(setIsAway, away);
       awayProgress.set(
         withTiming(away ? 1 : 0, { duration: reduceMotion ? 0 : motionDuration.normal }),
       );
@@ -88,15 +93,6 @@ export function FloatingBackButton({
     opacity: 1 - awayProgress.get(),
     transform: [{ translateX: awayProgress.get() * SCROLLED_AWAY_OFFSET }],
   }));
-
-  const containerAnimatedProps = useAnimatedProps<ViewProps>(() => {
-    const away = scrolledAwayValue.get();
-    return {
-      accessibilityElementsHidden: away,
-      importantForAccessibility: away ? "no-hide-descendants" : "auto",
-      pointerEvents: away ? "none" : "box-none",
-    };
-  });
 
   // iOS 26: the glass materializes once the screen has come in, like a system bar button,
   // instead of arriving already drawn.
@@ -117,7 +113,11 @@ export function FloatingBackButton({
   // button keeps to the leading edge and clears whichever side has an inset.
   const position = { bottom, left: horizontal.left + 12 };
   const containerProps = {
-    animatedProps: containerAnimatedProps,
+    accessibilityElementsHidden: isAway,
+    importantForAccessibility: (isAway ? "no-hide-descendants" : "auto") as
+      | "no-hide-descendants"
+      | "auto",
+    pointerEvents: (isAway ? "none" : "box-none") as "none" | "box-none",
     className: cn("absolute z-50", className),
   };
 

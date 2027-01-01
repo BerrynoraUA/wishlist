@@ -11,13 +11,14 @@ import { hapticImpact, hapticSelection, hapticSuccess } from "@/lib/haptics";
 import { getSecretSantaPersonName } from "@/lib/secret-santa";
 import { useReducedMotion } from "@/lib/motion";
 import type { SecretSantaPerson } from "@wishlist/backend/types/secret-santa";
-import { BlurView } from "expo-blur";
+import { BlurView, type BlurViewProps } from "expo-blur";
 import { useGT } from "gt-react-native";
 import * as React from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import Animated, {
   Easing,
   type SharedValue,
+  useAnimatedProps,
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
@@ -30,6 +31,7 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
 
+const AnimatedBlurView = Animated.createAnimatedComponent(BlurView);
 const BLUR_INTENSITY = 70;
 
 /** Timeline, in ms from mount. */
@@ -438,18 +440,22 @@ export function SecretSantaLaunchCelebration({
     transform: [{ translateY: (1 - button.value) * 16 }],
   }));
 
+  const blurProps = useAnimatedProps<BlurViewProps>(() => ({
+    intensity: root.value * BLUR_INTENSITY,
+  }));
+
   return (
     <WindowOverlay onRequestClose={handleClose}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, rootStyle]}>
-        <BlurView
-          blurTarget={blurTarget ?? undefined}
-          blurMethod="dimezisBlurView"
-          blurReductionFactor={1.8}
-          intensity={BLUR_INTENSITY}
-          tint="dark"
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
+      {/* Outside the fading root: iOS drops the blur while a parent is translucent. */}
+      <AnimatedBlurView
+        animatedProps={blurProps}
+        blurTarget={blurTarget ?? undefined}
+        blurMethod="dimezisBlurView"
+        blurReductionFactor={1.8}
+        tint="dark"
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
       <Animated.View style={[StyleSheet.absoluteFill, rootStyle]}>
         <View className="absolute inset-0 bg-black/35" />
 

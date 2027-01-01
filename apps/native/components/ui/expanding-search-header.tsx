@@ -17,7 +17,7 @@ import { useFocusEffect } from "expo-router";
 import { useGT } from "gt-react-native";
 import { ArrowLeft, Search, X } from "lucide-react-native";
 import * as React from "react";
-import { BackHandler, I18nManager, StyleSheet, TextInput, View } from "react-native";
+import { BackHandler, StyleSheet, TextInput, View } from "react-native";
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
@@ -112,17 +112,14 @@ export function ExpandingSearchHeader({
   const inputStyle = useAnimatedStyle(() => ({ opacity: clamp01(expandProgress.get()) }));
   const tabsOpacity = useDerivedValue(() => 1 - clamp01(expandProgress.get()));
 
-  const translateDirection = (searchSide === "left" ? 1 : -1) * (I18nManager.isRTL ? -1 : 1);
-
-  // Keep layout width fixed and slide via GPU `translateX` so `ScrollableTabs` does not
-  // receive `onLayout` on every frame while `searchEnabled` animates.
+  // Logical `start`/`end` (Yoga mirrors them under RTL), matching the search side.
   const tabsStyle = useAnimatedStyle(() => {
     const offset = SEARCH_SLOT_OFFSET * clamp01(enabledProgress.get());
     return {
       opacity: tabsOpacity.get(),
-      transform: [{ translateX: offset * translateDirection }],
+      ...(searchSide === "left" ? { start: offset, end: 0 } : { start: 0, end: offset }),
     };
-  }, [translateDirection]);
+  }, [searchSide]);
 
   function openSearch() {
     onOpen?.();
@@ -241,10 +238,7 @@ export function ExpandingSearchHeader({
         pointerEvents={expanded ? "none" : "box-none"}
         accessibilityElementsHidden={expanded}
         importantForAccessibility={expanded ? "no-hide-descendants" : "auto"}
-        style={[
-          searchSide === "left" ? styles.tabsAfterSearch : styles.tabsBeforeSearch,
-          tabsStyle,
-        ]}
+        style={tabsStyle}
       >
         {children(tabsOpacity)}
       </Animated.View>
@@ -300,7 +294,5 @@ const styles = StyleSheet.create({
   },
   start: { start: 0 },
   end: { end: 0 },
-  tabsAfterSearch: { start: 0, end: SEARCH_SLOT_OFFSET },
-  tabsBeforeSearch: { start: SEARCH_SLOT_OFFSET, end: 0 },
   field: { height: SEARCH_COLLAPSED_WIDTH, overflow: "hidden" },
 });

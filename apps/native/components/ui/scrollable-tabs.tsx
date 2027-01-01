@@ -186,12 +186,21 @@ export function ScrollableTabs<T>({
 
   const indicatorStyle = useAnimatedStyle(() => {
     const width = indicatorWidth.get();
+    if (IS_IOS) {
+      return {
+        transform: [
+          { translateX: indicatorX.get() },
+          ...liquidStretchTransform(indicatorStretch.get()),
+        ],
+        width,
+        opacity: width > 0 ? indicatorReady.get() : 0,
+      };
+    }
     const scaleX = Math.max(0.001, width / INDICATOR_BASE_WIDTH);
     return {
       transform: [
         { translateX: indicatorX.get() + (width - INDICATOR_BASE_WIDTH) / 2 },
         { scaleX },
-        ...(IS_IOS ? liquidStretchTransform(indicatorStretch.get()) : []),
       ],
       opacity: width > 0 ? indicatorReady.get() : 0,
     };

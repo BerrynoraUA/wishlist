@@ -231,7 +231,7 @@ export function WishlistList({
             <AnimatedListCard
               kind="wishlist"
               id={entry.id}
-              key={isFirstWishlistCard ? undefined : entryIndex}
+              key={isFirstWishlistCard ? undefined : entry.id}
               exiting={exitingIds.has(entry.id)}
               style={cardSlotStyle}
             >
@@ -247,7 +247,7 @@ export function WishlistList({
           return isFirstWishlistCard ? (
             <GuideTarget
               attachedTooltip={false}
-              key={entryIndex}
+              key={entry.id}
               id="home-wishlist-card"
               style={cardSlotStyle}
               tooltipHorizontalOffset={-24}
@@ -483,34 +483,29 @@ const StatCard = React.memo(function StatCard({
   const compactSlot = expandedColumns === 4 ? index : STATS_COMPACT_SLOTS[index];
   const compactX = compactSlot * (compactWidth + STATS_COMPACT_GAP);
   const dir = I18nManager.isRTL ? -1 : 1;
-  const centerTravelX = (compactX + compactWidth / 2 - (expandedX + expandedWidth / 2)) * dir;
-  const centerTravelY = STATS_COMPACT_HEIGHT / 2 - (expandedY + expandedHeight / 2);
-  const compactScaleX = expandedWidth > 0 ? compactWidth / expandedWidth : 1;
-  const compactScaleY = expandedHeight > 0 ? STATS_COMPACT_HEIGHT / expandedHeight : 1;
+  const travelX = (compactX - expandedX) * dir;
+  const travelY = -expandedY;
 
   const shellStyle = useAnimatedStyle(() => {
     const value = progress.get();
     return {
-      transform: [
-        { translateX: centerTravelX * value },
-        { translateY: centerTravelY * value },
-        { scaleX: 1 + (compactScaleX - 1) * value },
-        { scaleY: 1 + (compactScaleY - 1) * value },
-      ],
+      width: expandedWidth + (compactWidth - expandedWidth) * value,
+      height: expandedHeight + (STATS_COMPACT_HEIGHT - expandedHeight) * value,
+      transform: [{ translateX: travelX * value }, { translateY: travelY * value }],
     };
-  }, [centerTravelX, centerTravelY, compactScaleX, compactScaleY]);
+  }, [compactWidth, expandedHeight, expandedWidth, travelX, travelY]);
 
   const expandedContentStyle = useAnimatedStyle(() => {
     const value = progress.get();
     return {
       opacity: interpolate(value, [0, 0.35], [1, 0], Extrapolation.CLAMP),
       transform: [
-        { translateX: centerTravelX * value },
-        { translateY: centerTravelY * value },
+        { translateX: travelX * value },
+        { translateY: travelY * value },
         { scale: interpolate(value, [0, 0.4], [1, 0.92], Extrapolation.CLAMP) },
       ],
     };
-  }, [centerTravelX, centerTravelY]);
+  }, [travelX, travelY]);
 
   const compactContentStyle = useAnimatedStyle(() => {
     const value = progress.get();
@@ -518,12 +513,12 @@ const StatCard = React.memo(function StatCard({
     return {
       opacity: interpolate(value, [0.55, 1], [0, 1], Extrapolation.CLAMP),
       transform: [
-        { translateX: -centerTravelX * remaining },
-        { translateY: -centerTravelY * remaining },
+        { translateX: -travelX * remaining },
+        { translateY: -travelY * remaining },
         { scale: interpolate(value, [0.55, 1], [0.92, 1], Extrapolation.CLAMP) },
       ],
     };
-  }, [centerTravelX, centerTravelY]);
+  }, [travelX, travelY]);
 
   const handleLayout = React.useCallback(
     (event: LayoutChangeEvent) => onExpandedHeight?.(event.nativeEvent.layout.height),
@@ -534,10 +529,8 @@ const StatCard = React.memo(function StatCard({
     () => ({
       top: expandedY,
       insetInlineStart: expandedX,
-      width: expandedWidth,
-      height: expandedHeight,
     }),
-    [expandedHeight, expandedWidth, expandedX, expandedY],
+    [expandedX, expandedY],
   );
   const expandedLayoutStyle = React.useMemo(
     () => ({ top: expandedY, insetInlineStart: expandedX, width: expandedWidth }),

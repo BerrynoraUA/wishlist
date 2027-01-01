@@ -22,7 +22,7 @@ const CARD_TEXT_HEIGHT = 56;
 /** The store line's `mt-0.5`, which does not scale with the font. */
 const STORE_MARGIN = 2;
 const PURCHASED_BORDER_STYLE = { borderColor: "rgba(22, 163, 74, 0.18)" } as const;
-const CARD_PRESSED_SCALE = process.env.EXPO_OS === "android" ? 1 : 0.98;
+const CARD_PRESSED_SCALE = 0.98;
 
 let cachedFontScale = Dimensions.get("window").fontScale;
 const fontScaleListeners = new Set<() => void>();
