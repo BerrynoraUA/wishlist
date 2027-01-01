@@ -12,7 +12,7 @@ export function OutgoingRequestCard({
 }: {
   request: FriendRequestWithDetails;
   cancelling?: boolean;
-  onCancel: () => void;
+  onCancel: (requestId: string) => void;
 }) {
   const t = useGT();
 
@@ -42,7 +42,7 @@ export function OutgoingRequestCard({
         </View>
       </View>
 
-      <Button variant="outline" disabled={cancelling} onPress={onCancel}>
+      <Button variant="outline" disabled={cancelling} onPress={() => onCancel(request.id)}>
         {cancelling ? <ActivityIndicator colorClassName="accent-brand" size="small" /> : null}
         <Text>{cancelling ? t("Cancelling...") : t("Cancel Request")}</Text>
       </Button>

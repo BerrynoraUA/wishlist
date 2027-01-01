@@ -7,6 +7,8 @@ import { ScrollableTabs } from "./scrollable-tabs";
 
 const fixture = vi.hoisted(() => ({
   layouts: [] as ((event: LayoutChangeEvent) => void)[],
+  onContentSizeChange: null as ((width: number, height: number) => void) | null,
+  onScroll: null as ((event: { nativeEvent: { contentOffset: { x: number } } }) => void) | null,
   scrollTo: vi.fn(),
   renders: 0,
 }));
@@ -27,8 +29,20 @@ vi.mock("react-native", () => ({
   StyleSheet: { absoluteFill: {}, create: (styles: unknown) => styles },
   useWindowDimensions: () => ({ width: 390, height: 844 }),
   View: MockView,
-  ScrollView: ({ ref, children }: { ref: Ref<unknown>; children?: ReactNode }) => {
+  ScrollView: ({
+    ref,
+    children,
+    onContentSizeChange,
+    onScroll,
+  }: {
+    ref: Ref<unknown>;
+    children?: ReactNode;
+    onContentSizeChange?: (width: number, height: number) => void;
+    onScroll?: (event: { nativeEvent: { contentOffset: { x: number } } }) => void;
+  }) => {
     fixture.renders++;
+    fixture.onContentSizeChange = onContentSizeChange ?? null;
+    fixture.onScroll = onScroll ?? null;
     useImperativeHandle(ref, () => ({ scrollTo: fixture.scrollTo }));
     return createElement("div", null, children);
   },
@@ -77,6 +91,8 @@ describe("tab viewport resizing", () => {
     vi.useFakeTimers();
     vi.clearAllMocks();
     fixture.layouts = [];
+    fixture.onContentSizeChange = null;
+    fixture.onScroll = null;
     fixture.renders = 0;
     root = createRoot(document.createElement("div"));
   });
@@ -147,5 +163,24 @@ describe("tab viewport resizing", () => {
     expect(vi.getTimerCount()).toBe(0);
     advance(200);
     expect(fixture.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("only re-renders on scroll when crossing the end-fade threshold", () => {
+    mount();
+    act(() => fixture.onContentSizeChange?.(420, 44));
+    const rendersAfterOverflow = fixture.renders;
+
+    for (const x of [10, 40, 80, 100]) {
+      act(() => fixture.onScroll?.({ nativeEvent: { contentOffset: { x } } }));
+    }
+    expect(fixture.renders).toBe(rendersAfterOverflow);
+
+    // 420 - 110 - 300 = 10 <= 16 crosses the threshold once.
+    act(() => fixture.onScroll?.({ nativeEvent: { contentOffset: { x: 110 } } }));
+    expect(fixture.renders).toBe(rendersAfterOverflow + 1);
+
+    // Subsequent ticks past the edge do not re-render.
+    act(() => fixture.onScroll?.({ nativeEvent: { contentOffset: { x: 120 } } }));
+    expect(fixture.renders).toBe(rendersAfterOverflow + 1);
   });
 });

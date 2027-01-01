@@ -49,6 +49,8 @@ const TRACK_BORDER_WIDTH = HAS_LIQUID_GLASS ? 0 : 1;
 const TAB_FADE_THRESHOLD = 16;
 /** Below this window width the tabs tighten their padding so more of the row fits. */
 const COMPACT_WINDOW_WIDTH = 420;
+/** Fixed layout width scaled via GPU `scaleX` so indicator slides trigger no Yoga layout. */
+const INDICATOR_BASE_WIDTH = 100;
 
 /**
  * Vertical gap between the safe-area top inset and the top tabs. Shared by screens
@@ -87,7 +89,8 @@ export function ScrollableTabs<T>({
   const reduceMotion = useReducedMotion();
   const compact = useWindowDimensions().width < COMPACT_WINDOW_WIDTH;
   const { activeTargetId, requestMeasure } = useUserGuideTargetRegistration();
-  const trackingTab = tabs.some((tab) => tab.guideTargetId === activeTargetId);
+  const trackingTab =
+    Boolean(activeTargetId) && tabs.some((tab) => tab.guideTargetId === activeTargetId);
 
   // Shared geometry for the iOS capsule and the Android underline.
   const indicatorX = useSharedValue(0);
@@ -98,6 +101,7 @@ export function ScrollableTabs<T>({
   // The iOS track hugs the tabs (up to the full row), so it waits for their total width.
   const [tabsWidth, setTabsWidth] = React.useState<number | null>(null);
   const [overflowsEnd, setOverflowsEnd] = React.useState(false);
+  const overflowsEndRef = React.useRef(false);
   // On pushed screens the sliding underline can miss its first placement, so the
   // selected tab draws a static one in the same spot until the first change.
   const [hasChangedTab, setHasChangedTab] = React.useState(false);
@@ -115,9 +119,10 @@ export function ScrollableTabs<T>({
   }, []);
 
   function updateOverflow(offsetX: number) {
-    setOverflowsEnd(
-      contentWidthRef.current - offsetX - viewportWidthRef.current > TAB_FADE_THRESHOLD,
-    );
+    const next = contentWidthRef.current - offsetX - viewportWidthRef.current > TAB_FADE_THRESHOLD;
+    if (next === overflowsEndRef.current) return;
+    overflowsEndRef.current = next;
+    setOverflowsEnd(next);
   }
 
   const moveIndicator = React.useCallback(
@@ -159,7 +164,7 @@ export function ScrollableTabs<T>({
       if (!layout || viewportWidth === 0) return;
 
       const x = Math.max(0, layout.x - (viewportWidth - layout.width) / 2);
-      scrollOffsetRef.current = Math.min(x, contentWidthRef.current - viewportWidth);
+      scrollOffsetRef.current = Math.max(0, Math.min(x, contentWidthRef.current - viewportWidth));
       scrollRef.current?.scrollTo({ x, animated });
     },
     [value],
@@ -179,21 +184,25 @@ export function ScrollableTabs<T>({
     };
   }, [scrollToActiveTab]);
 
-  const indicatorStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: indicatorX.get() },
-      ...(IS_IOS ? liquidStretchTransform(indicatorStretch.get()) : []),
-    ],
-    width: indicatorWidth.get(),
-    opacity: indicatorReady.get(),
-  }));
+  const indicatorStyle = useAnimatedStyle(() => {
+    const width = indicatorWidth.get();
+    const scaleX = Math.max(0.001, width / INDICATOR_BASE_WIDTH);
+    return {
+      transform: [
+        { translateX: indicatorX.get() + (width - INDICATOR_BASE_WIDTH) / 2 },
+        { scaleX },
+        ...(IS_IOS ? liquidStretchTransform(indicatorStretch.get()) : []),
+      ],
+      opacity: width > 0 ? indicatorReady.get() : 0,
+    };
+  });
 
   function handleViewportLayout(event: LayoutChangeEvent) {
     const width = event.nativeEvent.layout.width;
     if (width === viewportWidthRef.current) return;
-    setOverflowsEnd(contentWidthRef.current - width > TAB_FADE_THRESHOLD);
     const initialLayout = viewportWidthRef.current === 0;
     viewportWidthRef.current = width;
+    updateOverflow(scrollOffsetRef.current);
     if (viewportScrollTimeout.current !== null) clearTimeout(viewportScrollTimeout.current);
     if (initialLayout) {
       scrollToActiveTab(false);
@@ -224,7 +233,7 @@ export function ScrollableTabs<T>({
       onContentSizeChange={(width) => {
         contentWidthRef.current = width;
         if (IS_IOS) setTabsWidth(width);
-        updateOverflow(0);
+        updateOverflow(scrollOffsetRef.current);
       }}
       onScroll={(event) => {
         scrollOffsetRef.current = event.nativeEvent.contentOffset.x;
@@ -245,7 +254,7 @@ export function ScrollableTabs<T>({
         <Animated.View
           pointerEvents="none"
           className="absolute bottom-0 left-0 h-[3px] rounded-t-full bg-brand"
-          style={indicatorStyle}
+          style={[styles.androidIndicator, indicatorStyle]}
         />
       ) : null}
       {tabs.map((tab) => {
@@ -379,7 +388,8 @@ export function ScrollableTabs<T>({
 }
 
 const styles = StyleSheet.create({
-  indicator: { top: TRACK_INSET, bottom: TRACK_INSET, left: 0 },
+  indicator: { top: TRACK_INSET, bottom: TRACK_INSET, left: 0, width: INDICATOR_BASE_WIDTH },
+  androidIndicator: { width: INDICATOR_BASE_WIDTH },
   track: { maxWidth: "100%" },
   trackStart: { alignSelf: "flex-start" },
   trackEnd: { alignSelf: "flex-end" },

@@ -17,7 +17,7 @@ import { useFocusEffect } from "expo-router";
 import { useGT } from "gt-react-native";
 import { ArrowLeft, Search, X } from "lucide-react-native";
 import * as React from "react";
-import { BackHandler, StyleSheet, TextInput, View } from "react-native";
+import { BackHandler, I18nManager, StyleSheet, TextInput, View } from "react-native";
 import Animated, {
   type SharedValue,
   useAnimatedStyle,
@@ -29,6 +29,7 @@ import Animated, {
 const IS_ANDROID = process.env.EXPO_OS === "android";
 const SEARCH_COLLAPSED_WIDTH = IS_ANDROID ? 48 : 44;
 const SEARCH_TABS_GAP = 12;
+const SEARCH_SLOT_OFFSET = SEARCH_COLLAPSED_WIDTH + SEARCH_TABS_GAP;
 /** Space between the open field and its close button (liquid glass only). */
 const CLOSE_BUTTON_GAP = 8;
 /** Nearly critically damped: the field stretches out with a little give, but doesn't wobble. */
@@ -111,14 +112,17 @@ export function ExpandingSearchHeader({
   const inputStyle = useAnimatedStyle(() => ({ opacity: clamp01(expandProgress.get()) }));
   const tabsOpacity = useDerivedValue(() => 1 - clamp01(expandProgress.get()));
 
-  // Logical `start`/`end` (Yoga mirrors them under RTL), matching the search side.
+  const translateDirection = (searchSide === "left" ? 1 : -1) * (I18nManager.isRTL ? -1 : 1);
+
+  // Keep layout width fixed and slide via GPU `translateX` so `ScrollableTabs` does not
+  // receive `onLayout` on every frame while `searchEnabled` animates.
   const tabsStyle = useAnimatedStyle(() => {
-    const offset = (SEARCH_COLLAPSED_WIDTH + SEARCH_TABS_GAP) * clamp01(enabledProgress.get());
+    const offset = SEARCH_SLOT_OFFSET * clamp01(enabledProgress.get());
     return {
       opacity: tabsOpacity.get(),
-      ...(searchSide === "left" ? { start: offset, end: 0 } : { start: 0, end: offset }),
+      transform: [{ translateX: offset * translateDirection }],
     };
-  }, [searchSide]);
+  }, [translateDirection]);
 
   function openSearch() {
     onOpen?.();
@@ -237,7 +241,10 @@ export function ExpandingSearchHeader({
         pointerEvents={expanded ? "none" : "box-none"}
         accessibilityElementsHidden={expanded}
         importantForAccessibility={expanded ? "no-hide-descendants" : "auto"}
-        style={tabsStyle}
+        style={[
+          searchSide === "left" ? styles.tabsAfterSearch : styles.tabsBeforeSearch,
+          tabsStyle,
+        ]}
       >
         {children(tabsOpacity)}
       </Animated.View>
@@ -293,5 +300,7 @@ const styles = StyleSheet.create({
   },
   start: { start: 0 },
   end: { end: 0 },
+  tabsAfterSearch: { start: 0, end: SEARCH_SLOT_OFFSET },
+  tabsBeforeSearch: { start: SEARCH_SLOT_OFFSET, end: 0 },
   field: { height: SEARCH_COLLAPSED_WIDTH, overflow: "hidden" },
 });

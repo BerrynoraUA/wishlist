@@ -57,11 +57,21 @@ type SheetState =
   | { type: "deleteGroup"; group: FriendGroup }
   | null;
 
-type FriendEntry = FriendWithDetails | FriendGroup | FriendRequestWithDetails | BlockedUser;
-type FriendsRow = FriendEntry[];
+type FriendsRow =
+  | { kind: "friends"; key: string; items: FriendWithDetails[] }
+  | { kind: "groups"; key: string; items: FriendGroup[] }
+  | { kind: "requests"; key: string; items: FriendRequestWithDetails[] }
+  | { kind: "sent"; key: string; items: FriendRequestWithDetails[] }
+  | { kind: "blocked"; key: string; items: BlockedUser[] };
+
+const EMPTY_ROWS: FriendsRow[] = [];
 
 function getFriendsRowKey(row: FriendsRow) {
-  return row.map((entry) => entry.id).join(":");
+  return row.key;
+}
+
+function getFriendsRowType(row: FriendsRow) {
+  return row.kind;
 }
 
 function RowSeparator() {
@@ -93,16 +103,16 @@ export default function FriendsScreen() {
     return () => clearTimeout(timeout);
   }, [search]);
 
-  function handleSearchChange(value: string) {
+  const handleSearchChange = React.useCallback((value: string) => {
     setSearch(value);
     if (value.length === 0) setDebouncedSearch("");
-  }
+  }, []);
 
-  function handleTabChange(value: FriendsTab) {
+  const handleTabChange = React.useCallback((value: FriendsTab) => {
     setTab(value);
     setSearch("");
     setDebouncedSearch("");
-  }
+  }, []);
 
   const friendsParams = React.useMemo(
     () => ({ search: tab === "friends" ? debouncedSearch : undefined }),
@@ -138,49 +148,101 @@ export default function FriendsScreen() {
   const blockedQuery = useBlockedUsers({ search: tab === "blocked" ? debouncedSearch : undefined });
   const blocked = React.useMemo(() => blockedQuery.data ?? [], [blockedQuery.data]);
 
-  const activeItems = React.useMemo<FriendEntry[]>(() => {
-    if (tab === "groups") return groups;
-    if (tab === "requests") return requests;
-    if (tab === "sent") return outgoing;
-    if (tab === "blocked") return blocked;
-    return friends;
-  }, [blocked, friends, groups, outgoing, requests, tab]);
+  const activeItemsCount =
+    tab === "groups"
+      ? groups.length
+      : tab === "requests"
+        ? requests.length
+        : tab === "sent"
+          ? outgoing.length
+          : tab === "blocked"
+            ? blocked.length
+            : friends.length;
 
   const listRef = React.useRef<FlashListRef<FriendsRow>>(null);
-  const visibleIds = React.useMemo(() => activeItems.map((entry) => entry.id), [activeItems]);
+  const prepareForLayoutAnimationRender = React.useCallback(
+    () => listRef.current?.prepareForLayoutAnimationRender(),
+    [],
+  );
+  const requestVisibleIds = React.useMemo(
+    () => (tab === "requests" ? requests.map((entry) => entry.id) : []),
+    [requests, tab],
+  );
+  const blockedVisibleIds = React.useMemo(
+    () => (tab === "blocked" ? blocked.map((entry) => entry.id) : []),
+    [blocked, tab],
+  );
   const requestRemoval = useListCardRemoval(
     "request",
-    () => listRef.current?.prepareForLayoutAnimationRender(),
-    tab === "requests" ? visibleIds : [],
+    prepareForLayoutAnimationRender,
+    requestVisibleIds,
   );
   const blockedRemoval = useListCardRemoval(
     "blocked",
-    () => listRef.current?.prepareForLayoutAnimationRender(),
-    tab === "blocked" ? visibleIds : [],
-  );
-  const displayedItems = React.useMemo(
-    () =>
-      activeItems.filter(
-        (entry) =>
-          !requestRemoval.removedIds.has(entry.id) && !blockedRemoval.removedIds.has(entry.id),
-      ),
-    [activeItems, blockedRemoval.removedIds, requestRemoval.removedIds],
+    prepareForLayoutAnimationRender,
+    blockedVisibleIds,
   );
 
-  const rows = React.useMemo<FriendsRow[]>(
-    () => chunkRows(displayedItems, columns),
-    [displayedItems, columns],
-  );
+  const rows = React.useMemo<FriendsRow[]>(() => {
+    const isVisible = (entry: { id: string }) =>
+      !requestRemoval.removedIds.has(entry.id) && !blockedRemoval.removedIds.has(entry.id);
+    const buildKey = (kind: FriendsTab, chunk: { id: string }[]) =>
+      `${kind}:${chunk.map((entry) => entry.id).join(":")}`;
+
+    if (tab === "groups") {
+      return chunkRows(groups.filter(isVisible), columns).map((items) => ({
+        kind: "groups",
+        key: buildKey("groups", items),
+        items,
+      }));
+    }
+    if (tab === "requests") {
+      return chunkRows(requests.filter(isVisible), columns).map((items) => ({
+        kind: "requests",
+        key: buildKey("requests", items),
+        items,
+      }));
+    }
+    if (tab === "sent") {
+      return chunkRows(outgoing.filter(isVisible), columns).map((items) => ({
+        kind: "sent",
+        key: buildKey("sent", items),
+        items,
+      }));
+    }
+    if (tab === "blocked") {
+      return chunkRows(blocked.filter(isVisible), columns).map((items) => ({
+        kind: "blocked",
+        key: buildKey("blocked", items),
+        items,
+      }));
+    }
+    return chunkRows(friends.filter(isVisible), columns).map((items) => ({
+      kind: "friends",
+      key: buildKey("friends", items),
+      items,
+    }));
+  }, [
+    tab,
+    groups,
+    requests,
+    outgoing,
+    blocked,
+    friends,
+    columns,
+    requestRemoval.removedIds,
+    blockedRemoval.removedIds,
+  ]);
   const contentContainerStyle = React.useMemo(
     () => ({ paddingTop, paddingBottom }),
     [paddingTop, paddingBottom],
   );
+  const rowStyle = React.useMemo(() => [contentStyle, { gap: gridGap }], [contentStyle, gridGap]);
+  const cardSlotStyle = React.useMemo(() => ({ width: cardWidth }), [cardWidth]);
   const listExtraData = React.useMemo(
     () => ({
-      tab,
-      cardWidth,
-      contentStyle,
-      gridGap,
+      cardSlotStyle,
+      rowStyle,
       acceptPending: acceptRequest.isPending,
       rejectPending: rejectRequest.isPending,
       cancelPending: cancelRequest.isPending,
@@ -190,10 +252,8 @@ export default function FriendsScreen() {
       blockedExitingIds: blockedRemoval.exitingIds,
     }),
     [
-      tab,
-      cardWidth,
-      contentStyle,
-      gridGap,
+      cardSlotStyle,
+      rowStyle,
       acceptRequest.isPending,
       rejectRequest.isPending,
       cancelRequest.isPending,
@@ -246,87 +306,151 @@ export default function FriendsScreen() {
     return updateGroup.mutateAsync({ groupId: sheet.group.id, payload }).then(() => undefined);
   }
 
+  const handleOpenGroup = React.useCallback((group: FriendGroup) => {
+    setSheet({ type: "groupDetails", group });
+  }, []);
+  const handleEditGroup = React.useCallback((group: FriendGroup) => {
+    setSheet({ type: "group", group });
+  }, []);
+  const handleDeleteGroup = React.useCallback((group: FriendGroup) => {
+    setSheet({ type: "deleteGroup", group });
+  }, []);
+  const handleAcceptRequest = React.useCallback(
+    (requestId: string) => acceptRequest.mutate(requestId),
+    [acceptRequest.mutate],
+  );
+  const handleRejectRequest = React.useCallback((request: FriendRequestWithDetails) => {
+    setSheet({
+      type: "declineRequest",
+      requestId: request.id,
+      senderId: request.sender_id,
+    });
+  }, []);
+  const handleUnblockUser = React.useCallback(
+    (userId: string) => unblockUser.mutate(userId),
+    [unblockUser.mutate],
+  );
+  const handleCancelRequest = React.useCallback(
+    (requestId: string) => cancelRequest.mutate(requestId),
+    [cancelRequest.mutate],
+  );
+  const handleRemoveFriend = React.useCallback((friendId: string) => {
+    setSheet({ type: "removeFriend", friendId });
+  }, []);
+  const handleRefresh = React.useCallback(
+    () => (tab === "blocked" ? blockedQuery : activeQuery).refetch(),
+    [activeQuery, blockedQuery, tab],
+  );
+
   const renderRow = React.useCallback(
-    ({ item }: { item: FriendsRow }) => (
-      <View className="flex-row" style={[contentStyle, { gap: gridGap }]}>
-        {item.map((entry) => {
-          const card =
-            tab === "groups" ? (
-              <FriendGroupCard
-                group={entry as FriendGroup}
-                onOpen={(group) => setSheet({ type: "groupDetails", group })}
-                onEdit={(group) => setSheet({ type: "group", group })}
-                onDelete={(group) => setSheet({ type: "deleteGroup", group })}
-              />
-            ) : tab === "requests" ? (
-              <RequestCard
-                request={entry as FriendRequestWithDetails}
-                accepting={acceptRequest.isPending}
-                rejecting={rejectRequest.isPending}
-                accepted={requestRemoval.acceptedIds.has(entry.id)}
-                onAccept={() => acceptRequest.mutate(entry.id)}
-                onReject={() =>
-                  setSheet({
-                    type: "declineRequest",
-                    requestId: entry.id,
-                    senderId: (entry as FriendRequestWithDetails).sender_id,
-                  })
-                }
-              />
-            ) : tab === "blocked" ? (
-              <BlockedUserCard
-                user={entry as BlockedUser}
-                isPending={unblockUser.isPending}
-                onUnblock={(userId) => unblockUser.mutate(userId)}
-              />
-            ) : tab === "sent" ? (
-              <OutgoingRequestCard
-                request={entry as FriendRequestWithDetails}
-                cancelling={cancelRequest.isPending}
-                onCancel={() => cancelRequest.mutate(entry.id)}
-              />
-            ) : (
-              <FriendCard
-                friend={entry as FriendWithDetails}
-                href={{
-                  pathname: "/friends/[id]",
-                  params: { id: (entry as FriendWithDetails).friend_id },
-                }}
-                onRemove={(friendId) => setSheet({ type: "removeFriend", friendId })}
-              />
-            );
-          return tab === "requests" || tab === "blocked" ? (
-            <AnimatedListCard
-              kind={tab === "blocked" ? "blocked" : "request"}
-              id={entry.id}
-              key={entry.id}
-              exiting={
-                requestRemoval.exitingIds.has(entry.id) || blockedRemoval.exitingIds.has(entry.id)
-              }
-              style={{ width: cardWidth }}
-            >
-              {card}
-            </AnimatedListCard>
-          ) : (
-            <View key={entry.id} style={{ width: cardWidth }}>
-              {card}
+    ({ item }: { item: FriendsRow }) => {
+      switch (item.kind) {
+        case "groups":
+          return (
+            <View className="flex-row" style={rowStyle}>
+              {item.items.map((entry) => (
+                <View key={entry.id} style={cardSlotStyle}>
+                  <FriendGroupCard
+                    group={entry}
+                    onOpen={handleOpenGroup}
+                    onEdit={handleEditGroup}
+                    onDelete={handleDeleteGroup}
+                  />
+                </View>
+              ))}
             </View>
           );
-        })}
-      </View>
-    ),
+        case "requests":
+          return (
+            <View className="flex-row" style={rowStyle}>
+              {item.items.map((entry) => (
+                <AnimatedListCard
+                  kind="request"
+                  id={entry.id}
+                  key={entry.id}
+                  exiting={requestRemoval.exitingIds.has(entry.id)}
+                  style={cardSlotStyle}
+                >
+                  <RequestCard
+                    request={entry}
+                    accepting={acceptRequest.isPending}
+                    rejecting={rejectRequest.isPending}
+                    accepted={requestRemoval.acceptedIds.has(entry.id)}
+                    onAccept={handleAcceptRequest}
+                    onReject={handleRejectRequest}
+                  />
+                </AnimatedListCard>
+              ))}
+            </View>
+          );
+        case "blocked":
+          return (
+            <View className="flex-row" style={rowStyle}>
+              {item.items.map((entry) => (
+                <AnimatedListCard
+                  kind="blocked"
+                  id={entry.id}
+                  key={entry.id}
+                  exiting={blockedRemoval.exitingIds.has(entry.id)}
+                  style={cardSlotStyle}
+                >
+                  <BlockedUserCard
+                    user={entry}
+                    isPending={unblockUser.isPending}
+                    onUnblock={handleUnblockUser}
+                  />
+                </AnimatedListCard>
+              ))}
+            </View>
+          );
+        case "sent":
+          return (
+            <View className="flex-row" style={rowStyle}>
+              {item.items.map((entry) => (
+                <View key={entry.id} style={cardSlotStyle}>
+                  <OutgoingRequestCard
+                    request={entry}
+                    cancelling={cancelRequest.isPending}
+                    onCancel={handleCancelRequest}
+                  />
+                </View>
+              ))}
+            </View>
+          );
+        case "friends":
+          return (
+            <View className="flex-row" style={rowStyle}>
+              {item.items.map((entry) => (
+                <View key={entry.id} style={cardSlotStyle}>
+                  <FriendCard
+                    friend={entry}
+                    href={{
+                      pathname: "/friends/[id]",
+                      params: { id: entry.friend_id },
+                    }}
+                    onRemove={handleRemoveFriend}
+                  />
+                </View>
+              ))}
+            </View>
+          );
+      }
+    },
     [
-      tab,
-      cardWidth,
-      contentStyle,
-      gridGap,
+      rowStyle,
+      cardSlotStyle,
+      handleOpenGroup,
+      handleEditGroup,
+      handleDeleteGroup,
+      handleAcceptRequest,
+      handleRejectRequest,
+      handleUnblockUser,
+      handleCancelRequest,
+      handleRemoveFriend,
       acceptRequest.isPending,
-      acceptRequest.mutate,
       rejectRequest.isPending,
       unblockUser.isPending,
-      unblockUser.mutate,
       cancelRequest.isPending,
-      cancelRequest.mutate,
       requestRemoval.acceptedIds,
       requestRemoval.exitingIds,
       blockedRemoval.exitingIds,
@@ -362,12 +486,13 @@ export default function FriendsScreen() {
           </ExpandingSearchHeader>
         </PinnedListHeader>
         <StyledFlashList
-          onRefresh={() => (tab === "blocked" ? blockedQuery : activeQuery).refetch()}
+          onRefresh={handleRefresh}
           progressViewOffset={paddingTop}
           listRef={listRef}
-          data={isLoading || isError ? [] : rows}
+          data={isLoading || isError ? EMPTY_ROWS : rows}
           renderItem={renderRow}
           keyExtractor={getFriendsRowKey}
+          getItemType={getFriendsRowType}
           className="flex-1"
           contentContainerStyle={contentContainerStyle}
           onScroll={
@@ -383,7 +508,7 @@ export default function FriendsScreen() {
             <View className="gap-4" style={contentStyle}>
               {isLoading ? <ListRowsSkeleton /> : null}
               {isError ? <InlineState message={t("Failed to load friends.")} /> : null}
-              {!isLoading && !isError && activeItems.length === 0 ? (
+              {!isLoading && !isError && activeItemsCount === 0 ? (
                 <InlineState
                   mascot={debouncedSearch ? "magnifying-glass" : "sad-alone"}
                   message={

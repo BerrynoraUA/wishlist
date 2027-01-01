@@ -19,8 +19,8 @@ export function RequestCard({
   accepting?: boolean;
   rejecting?: boolean;
   accepted?: boolean;
-  onAccept: () => void;
-  onReject: () => void;
+  onAccept: (requestId: string) => void;
+  onReject: (request: FriendRequestWithDetails) => void;
 }) {
   const t = useGT();
   const disabled = Boolean(accepting || rejecting);
@@ -57,13 +57,18 @@ export function RequestCard({
         </View>
       ) : (
         <View className="flex-row gap-2">
-          <Button className="flex-1" disabled={disabled} onPress={onAccept}>
+          <Button className="flex-1" disabled={disabled} onPress={() => onAccept(request.id)}>
             {accepting ? (
               <ActivityIndicator colorClassName="accent-primary-foreground" size="small" />
             ) : null}
             <Text>{accepting ? t("Accepting...") : t("Accept")}</Text>
           </Button>
-          <Button className="flex-1" variant="outline" disabled={disabled} onPress={onReject}>
+          <Button
+            className="flex-1"
+            variant="outline"
+            disabled={disabled}
+            onPress={() => onReject(request)}
+          >
             <Text>{rejecting ? t("Declining...") : t("Decline")}</Text>
           </Button>
         </View>
