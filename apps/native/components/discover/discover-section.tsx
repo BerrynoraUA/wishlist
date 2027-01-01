@@ -9,7 +9,13 @@ import { useReducedMotion } from "@/lib/motion";
 import { CalendarDays, Gift } from "lucide-react-native";
 import { useGT, useLocale } from "gt-react-native";
 import * as React from "react";
-import { useWindowDimensions, View } from "react-native";
+import {
+  Dimensions,
+  type FlatList,
+  type ListRenderItemInfo,
+  View,
+  type ViewStyle,
+} from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -19,29 +25,61 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 
-/**
- * Scroll-driven card motion: the card at the left edge stays fully opaque, the others fade
- * slightly, so the row feels alive instead of a static strip. Opacity only: every card in
- * the row keeps the same size. It is interpolated from the scroll offset on the UI thread,
- * so it never lags behind the finger.
- */
-function CarouselCard({
+type DiscoverCardEntry = {
+  item: Item;
+  reservedByName: string | null;
+};
+
+let cachedWindowWidth = Dimensions.get("window").width;
+const windowWidthListeners = new Set<() => void>();
+let windowDimensionsSubscription: ReturnType<typeof Dimensions.addEventListener> | null = null;
+
+function getWindowWidth() {
+  return cachedWindowWidth;
+}
+
+function subscribeWindowWidth(listener: () => void) {
+  windowWidthListeners.add(listener);
+  if (!windowDimensionsSubscription) {
+    cachedWindowWidth = Dimensions.get("window").width;
+    windowDimensionsSubscription = Dimensions.addEventListener("change", ({ window }) => {
+      if (cachedWindowWidth === window.width) return;
+      cachedWindowWidth = window.width;
+      windowWidthListeners.forEach((notify) => notify());
+    });
+  }
+
+  return () => {
+    windowWidthListeners.delete(listener);
+    if (windowWidthListeners.size === 0) {
+      windowDimensionsSubscription?.remove();
+      windowDimensionsSubscription = null;
+    }
+  };
+}
+
+function useWindowWidth() {
+  return React.useSyncExternalStore(subscribeWindowWidth, getWindowWidth, getWindowWidth);
+}
+
+function getCardKey(entry: DiscoverCardEntry) {
+  return entry.item.id;
+}
+
+const AnimatedCarouselCard = React.memo(function AnimatedCarouselCard({
   index,
   scrollX,
   snapInterval,
-  reduceMotion,
+  containerStyle,
   children,
 }: {
   index: number;
   scrollX: SharedValue<number>;
   snapInterval: number;
-  reduceMotion: boolean;
+  containerStyle: ViewStyle;
   children: React.ReactNode;
 }) {
   const animatedStyle = useAnimatedStyle(() => {
-    if (reduceMotion) return {};
-
-    // Distance of this card from the left edge of the viewport, in "card" units.
     const offset = index * snapInterval - scrollX.get();
     const progress = offset / snapInterval;
 
@@ -50,10 +88,66 @@ function CarouselCard({
     };
   });
 
-  return <Animated.View style={animatedStyle}>{children}</Animated.View>;
-}
+  const style = React.useMemo(
+    () => [containerStyle, animatedStyle],
+    [animatedStyle, containerStyle],
+  );
 
-export function DiscoverSection({
+  return <Animated.View style={style}>{children}</Animated.View>;
+});
+
+const DiscoverSectionCard = React.memo(function DiscoverSectionCard({
+  entry,
+  index,
+  cardWidth,
+  containerStyle,
+  currentUserId,
+  onOpenItem,
+  reduceMotion,
+  scrollX,
+  snapInterval,
+}: {
+  entry: DiscoverCardEntry;
+  index: number;
+  cardWidth: number;
+  containerStyle: ViewStyle;
+  currentUserId?: string | null;
+  onOpenItem: (item: Item, reservedByName?: string | null) => void;
+  reduceMotion: boolean;
+  scrollX: SharedValue<number>;
+  snapInterval: number;
+}) {
+  const handlePress = React.useCallback(() => {
+    onOpenItem(entry.item, entry.reservedByName);
+  }, [entry.item, entry.reservedByName, onOpenItem]);
+
+  const card = (
+    <DiscoverItemCard
+      item={entry.item}
+      width={cardWidth}
+      currentUserId={currentUserId}
+      reservedByName={entry.reservedByName}
+      onPress={handlePress}
+    />
+  );
+
+  if (reduceMotion) {
+    return <View style={containerStyle}>{card}</View>;
+  }
+
+  return (
+    <AnimatedCarouselCard
+      index={index}
+      scrollX={scrollX}
+      snapInterval={snapInterval}
+      containerStyle={containerStyle}
+    >
+      {card}
+    </AnimatedCarouselCard>
+  );
+});
+
+export const DiscoverSection = React.memo(function DiscoverSection({
   section,
   cardWidth,
   gridGap,
@@ -72,10 +166,10 @@ export function DiscoverSection({
 }) {
   const t = useGT();
   const locale = useLocale();
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = useWindowWidth();
   // Matches the screen's centered content column, capped at 900.
   const edgeBleed = (windowWidth - Math.min(windowWidth - 32, 900)) / 2;
-  const items = React.useMemo(
+  const items = React.useMemo<DiscoverCardEntry[]>(
     () =>
       section.items.map((source) => ({
         item: normalizeDiscoverItem(source),
@@ -83,21 +177,63 @@ export function DiscoverSection({
       })),
     [section.items],
   );
-  const visibleDate = formatDiscoverDate(section.date, locale);
+  const visibleDate = React.useMemo(
+    () => formatDiscoverDate(section.date, locale),
+    [locale, section.date],
+  );
+  const avatarUri = avatarUrl || section.avatar_url || null;
+  const avatarSource = React.useMemo(() => (avatarUri ? { uri: avatarUri } : null), [avatarUri]);
   const reduceMotion = useReducedMotion();
   const snapInterval = cardWidth + gridGap;
+  const listRef = React.useRef<FlatList>(null);
+  const previousSectionIdRef = React.useRef(section.id);
   const scrollX = useSharedValue(0);
   const scrollHandler = useAnimatedScrollHandler((event) => {
     scrollX.set(event.contentOffset.x);
   });
 
+  React.useEffect(() => {
+    if (previousSectionIdRef.current === section.id) return;
+    previousSectionIdRef.current = section.id;
+    if (scrollX.get() !== 0) {
+      scrollX.set(0);
+      listRef.current?.scrollToOffset({ offset: 0, animated: false });
+    }
+  }, [scrollX, section.id]);
+
+  const listStyle = React.useMemo(() => ({ marginEnd: -edgeBleed }), [edgeBleed]);
+  const contentContainerStyle = React.useMemo(() => ({ paddingEnd: edgeBleed }), [edgeBleed]);
+  const cardContainerStyle = React.useMemo(() => ({ marginEnd: gridGap }), [gridGap]);
+  const getItemLayout = React.useCallback(
+    (_data: ArrayLike<DiscoverCardEntry> | null | undefined, index: number) => ({
+      length: snapInterval,
+      offset: index * snapInterval,
+      index,
+    }),
+    [snapInterval],
+  );
+  const renderItem = React.useCallback(
+    ({ item: entry, index }: ListRenderItemInfo<DiscoverCardEntry>) => (
+      <DiscoverSectionCard
+        entry={entry}
+        index={index}
+        cardWidth={cardWidth}
+        containerStyle={cardContainerStyle}
+        currentUserId={currentUserId}
+        onOpenItem={onOpenItem}
+        reduceMotion={reduceMotion}
+        scrollX={scrollX}
+        snapInterval={snapInterval}
+      />
+    ),
+    [cardContainerStyle, cardWidth, currentUserId, onOpenItem, reduceMotion, scrollX, snapInterval],
+  );
+
   return (
     <View className="gap-3">
       <View className="flex-row items-center gap-3">
         <Avatar alt={section.owner} className="size-11">
-          {avatarUrl || section.avatar_url ? (
-            <AvatarImage source={{ uri: avatarUrl ?? section.avatar_url ?? "" }} />
-          ) : null}
+          {avatarSource ? <AvatarImage source={avatarSource} /> : null}
           <AvatarFallback initialsClassName="text-sm" />
         </Avatar>
         <View className="min-w-0 flex-1">
@@ -118,39 +254,27 @@ export function DiscoverSection({
       </View>
 
       {items.length > 0 ? (
-        // One wishlist = one horizontal row; items never wrap onto extra lines.
-        <Animated.ScrollView
+        <Animated.FlatList
+          ref={listRef}
           horizontal
+          data={items}
+          renderItem={renderItem}
+          keyExtractor={getCardKey}
+          getItemLayout={getItemLayout}
+          initialNumToRender={3}
+          maxToRenderPerBatch={2}
+          windowSize={3}
+          removeClippedSubviews
           showsHorizontalScrollIndicator={false}
-          style={{ marginEnd: -edgeBleed }}
-          contentContainerStyle={{ gap: gridGap, paddingEnd: gridGap + edgeBleed }}
-          onScroll={scrollHandler}
+          style={listStyle}
+          contentContainerStyle={contentContainerStyle}
+          onScroll={reduceMotion ? undefined : scrollHandler}
           scrollEventThrottle={1}
           snapToInterval={snapInterval}
           snapToAlignment="start"
           disableIntervalMomentum
           decelerationRate="fast"
-        >
-          {items.map(({ item, reservedByName }, index) => {
-            return (
-              <CarouselCard
-                key={item.id}
-                index={index}
-                scrollX={scrollX}
-                snapInterval={snapInterval}
-                reduceMotion={reduceMotion}
-              >
-                <DiscoverItemCard
-                  item={item}
-                  width={cardWidth}
-                  currentUserId={currentUserId}
-                  reservedByName={reservedByName}
-                  onPress={() => onOpenItem(item, reservedByName)}
-                />
-              </CarouselCard>
-            );
-          })}
-        </Animated.ScrollView>
+        />
       ) : (
         <View className="items-center justify-center rounded-xl border border-border-subtle bg-card-bg p-6">
           <Icon as={Gift} className="mb-2 size-8 text-text-light" />
@@ -159,4 +283,4 @@ export function DiscoverSection({
       )}
     </View>
   );
-}
+});

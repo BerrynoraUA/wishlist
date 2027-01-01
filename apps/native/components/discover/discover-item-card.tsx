@@ -10,19 +10,53 @@ import {
   getSalePercentOff,
   getTranslatedItemPriorityLabel,
 } from "@/lib/items";
-import { useTextHeight } from "@/lib/layout";
 import { cn } from "@/lib/utils";
 import { isStarPriorityId } from "@wishlist/backend/lib";
 import type { Item } from "@wishlist/backend/types/item";
 import { useGT } from "gt-react-native";
-import { View } from "react-native";
+import * as React from "react";
+import { Dimensions, View } from "react-native";
 
 /** Two `leading-5` title lines plus one `text-xs` store line, before font scaling. */
 const CARD_TEXT_HEIGHT = 56;
 /** The store line's `mt-0.5`, which does not scale with the font. */
 const STORE_MARGIN = 2;
+const PURCHASED_BORDER_STYLE = { borderColor: "rgba(22, 163, 74, 0.18)" } as const;
+const CARD_PRESSED_SCALE = process.env.EXPO_OS === "android" ? 1 : 0.98;
 
-export function DiscoverItemCard({
+let cachedFontScale = Dimensions.get("window").fontScale;
+const fontScaleListeners = new Set<() => void>();
+let fontScaleSubscription: ReturnType<typeof Dimensions.addEventListener> | null = null;
+
+function getFontScale() {
+  return cachedFontScale;
+}
+
+function subscribeFontScale(listener: () => void) {
+  fontScaleListeners.add(listener);
+  if (!fontScaleSubscription) {
+    cachedFontScale = Dimensions.get("window").fontScale;
+    fontScaleSubscription = Dimensions.addEventListener("change", ({ window }) => {
+      if (cachedFontScale === window.fontScale) return;
+      cachedFontScale = window.fontScale;
+      fontScaleListeners.forEach((notify) => notify());
+    });
+  }
+
+  return () => {
+    fontScaleListeners.delete(listener);
+    if (fontScaleListeners.size === 0) {
+      fontScaleSubscription?.remove();
+      fontScaleSubscription = null;
+    }
+  };
+}
+
+function useFontScale() {
+  return React.useSyncExternalStore(subscribeFontScale, getFontScale, getFontScale);
+}
+
+export const DiscoverItemCard = React.memo(function DiscoverItemCard({
   item,
   width,
   currentUserId,
@@ -41,7 +75,8 @@ export function DiscoverItemCard({
   onPress: () => void;
 }) {
   const t = useGT();
-  const textHeight = useTextHeight(CARD_TEXT_HEIGHT);
+  const fontScale = useFontScale();
+  const textHeight = CARD_TEXT_HEIGHT * fontScale;
   const reservation = getItemReservationState({
     status: item.status,
     reservedBy: item.reserved_by,
@@ -54,20 +89,22 @@ export function DiscoverItemCard({
   const store = getItemStoreFromUrl(item.url);
   const salePercentOff = getSalePercentOff(item.price, item.discount_price, item.has_discount);
   const isTaken = Boolean(reservationLabel);
-  // Only Starred hangs a medallion off the bottom edge of the card.
   const medallionPriority = priority && isStarPriorityId(priority.id) ? priority : null;
+  const wrapperStyle = React.useMemo(() => ({ width }), [width]);
+  const textContainerStyle = React.useMemo(
+    () => ({ minHeight: textHeight + STORE_MARGIN }),
+    [textHeight],
+  );
 
   return (
-    // The medallion hangs below the card, so the row has to leave it room.
-    <View style={{ width }} className={cn(medallionPriority && "pb-3.5")}>
+    <View style={wrapperStyle} className={cn(medallionPriority && "pb-3.5")}>
       <AnimatedPressable
         accessibilityRole="button"
         accessibilityLabel={t('Open "{name}"', { name: item.name })}
         onPress={onPress}
-        pressedScale={0.98}
+        pressedScale={CARD_PRESSED_SCALE}
         className="rounded-xl border border-border-subtle bg-card-bg shadow-sm"
-        // Purchased state wins, otherwise the priority tints the card.
-        style={purchasedMode ? { borderColor: "rgba(22, 163, 74, 0.18)" } : cardBorderStyle}
+        style={purchasedMode ? PURCHASED_BORDER_STYLE : cardBorderStyle}
       >
         <ItemImage
           item={item}
@@ -82,8 +119,7 @@ export function DiscoverItemCard({
         />
 
         <View className="gap-2 p-3">
-          {/* Always leaves room for the longest text, so every card is the same height. */}
-          <View style={{ minHeight: textHeight + STORE_MARGIN }}>
+          <View style={textContainerStyle}>
             <Text
               className={cn("text-sm font-extrabold leading-5 text-text", isTaken && "opacity-50")}
               numberOfLines={2}
@@ -111,4 +147,4 @@ export function DiscoverItemCard({
       </AnimatedPressable>
     </View>
   );
-}
+});
