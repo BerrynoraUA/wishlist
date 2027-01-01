@@ -320,24 +320,26 @@ async function runSuite(
   await ad("scroll", "top", "--settle").catch(() => {});
   await sleep(200);
 
-  // 4. Wishlist detail push + scroll + filter toggle (useScrollChrome + FlashList + SlideOutFilterPanel)
+  // 4. Wishlist detail push + filter toggle + scroll (useScrollChrome + FlashList + SlideOutFilterPanel)
   await ad("press", 'label="Open \\"Birthday\\""', "--settle");
-  await sleep(400);
-  await scenario("wishlist-detail-scroll", async () => {
-    await ad("scroll", "down", "0.8", "--settle");
-    await ad("scroll", "down", "0.8", "--settle");
-    await ad("scroll", "up", "0.8", "--settle");
-    await ad("scroll", "up", "0.8", "--settle");
+  await ad("wait", 'label="Show item filters"', "3000").catch(async () => {
+    await ad("press", 'label="Open \\"Birthday\\""', "--settle");
+    await ad("wait", 'label="Show item filters"', "5000");
   });
-  await ad("scroll", "top", "--settle").catch(() => {});
-  await sleep(200);
+  await sleep(300);
   await scenario("wishlist-detail-filter", async () => {
     await ad("press", 'label="Show item filters"', "--settle");
     await sleep(350);
     await ad("press", 'label="Show item filters"', "--settle");
     await sleep(350);
   });
-  await ad("press", 'label="Back"', "--settle");
+  await scenario("wishlist-detail-scroll", async () => {
+    await ad("scroll", "down", "0.7", "--settle");
+    await ad("scroll", "down", "0.7", "--settle");
+    await ad("scroll", "up", "0.5", "--settle");
+    await ad("scroll", "up", "0.5", "--settle");
+  });
+  await tryPressLabel("Back");
   await sleep(300);
 
   // 5. Discover screen vertical + horizontal carousel scroll
