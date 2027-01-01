@@ -103,32 +103,6 @@ def grown(mask, px):
 
 
 # --- pixels ----------------------------------------------------------------------------------
-def nearest_fill(rgba, target):
-    """Fills `target` (bool) outward from the opaque pixels around it."""
-    rgb = rgba[..., :3].astype(np.float32)
-    known = (rgba[..., 3] > 245) & ~target
-    alpha = rgba[..., 3].astype(np.float32).copy()
-    todo = target.copy()
-    for _ in range(S):
-        if not todo.any():
-            break
-        total = np.zeros_like(rgb)
-        count = np.zeros(known.shape, dtype=np.float32)
-        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-            k = np.roll(known, (dy, dx), (0, 1))
-            total += np.roll(rgb, (dy, dx), (0, 1)) * k[..., None]
-            count += k
-        front = todo & (count > 0)
-        rgb[front] = total[front] / count[front][..., None]
-        alpha[front] = 255
-        known = known | front
-        todo = todo & ~front
-    out = rgba.copy()
-    out[..., :3] = np.where(target[..., None], rgb, rgba[..., :3]).astype(np.uint8)
-    out[..., 3] = np.where(target, alpha, rgba[..., 3]).astype(np.uint8)
-    return out
-
-
 def key_out(rgba, softness=(8, 34)):
     """
     Lifts drawing off the flat body: alpha comes from how far a pixel is from the body's color,
@@ -274,26 +248,13 @@ class Pose:
         (self.nodes[parent]["children"] if parent else self.order).append(n)
         return n
 
-    def part(self, id, mask, pivot, parent=None, hole="fill", extend=None, behind=False, pixels=None, pad=0, keyed=False, swings=False, edge=True):
-        """
-        Lifts `mask` out of the art.
-        hole: "fill" paints the gap from its surroundings, "erase" leaves it transparent, None
-        keeps the art there too (for a copy on top that never moves away).
-        extend: an area the part grows into, so its cut edge stays hidden when it swings.
-        behind: the part goes under the base, so it overlaps the seam instead of meeting it.
-        pad: grows the cut, for parts lifted off flat body color, where a margin costs nothing.
-        keyed: drops the body color around the drawing, for parts that move over something else.
-        swings: moves far enough to need its own dark-theme edge, travelling with it.
-        edge: False leaves it out of the dark-theme edge, for bright parts that come and go.
-        """
+    def part(self, id, mask, pivot, parent=None, hole="fill", behind=False, pixels=None, pad=0, keyed=False, swings=False, edge=True):
         mask = grown(mask, pad)
         keep = grown(mask, 3) if behind else mask
         rgba = (self.art if pixels is None else pixels).copy()
         if keyed:
             rgba = key_out(rgba)
         rgba[..., 3] = (rgba[..., 3] * keep).astype(np.uint8)
-        if extend is not None:
-            rgba = nearest_fill(rgba, (extend > 0.5) & (rgba[..., 3] < 245))
         if hole == "fill":
             self.fills |= grown(mask, 2) > 0.02
         elif hole == "erase":
@@ -419,13 +380,7 @@ class Pose:
             if "erased" in n:
                 mine = slivers & (grown(n["erased"], 8) > 0)
                 n["rgba"][mine] = self.art[mine]
-        if self.fills.any():
-            # Blurred, because the fill's streaks would show on the flat body when a part moves off.
-            filled = nearest_fill(base, self.fills)
-            soft = np.asarray(Image.fromarray(filled, "RGBA").filter(ImageFilter.GaussianBlur(7)))
-            weight = blurred(self.fills.astype(np.float32), 3)[..., None] * self.fills[..., None]
-            base = filled.copy()
-            base[..., :3] = (filled[..., :3] * (1 - weight) + soft[..., :3] * weight).astype(np.uint8)
+        base[self.fills & (self.erases == 0)] = CREAM
         if self.base_ops:
             base = paint(base, self.base_ops, grown(self.erases, 1))
         return base
@@ -447,16 +402,21 @@ def shackle(p, cut_left, cut_right, reach=36):
             rgba[:, x, 3] = 0
 
 
+def waving_arm(p, id, x, top, joint, bottom, pivot):
+    arm = p.part(id, box(20, top, x, bottom), pivot, hole="erase", swings=True)["rgba"]
+    arm[joint:bottom, x:x + 24] = arm[joint:bottom, x - 1:x]
+
+
 def welcome_wave():
     p = Pose("welcome-wave")
     shackle(p, (252, 159), (472, 170))
-    p.part("arm", box(40, 262, 169, 430), (172, 395), hole="erase", behind=True, extend=box(165, 280, 200, 425), swings=True)
+    waving_arm(p, "arm", 169, 262, 331, 430, (172, 395))
     p.base_here()
     p.part("ticks", box(78, 186, 150, 262), (130, 262), hole="erase", swings=True)
     p.face()
     p.feature("browL", box(222, 224, 278, 254), (250, 240))
     p.feature("browR", box(398, 229, 450, 266), (424, 248))
-    p.feature("mouth", box(296, 346, 358, 397), (327, 362))
+    p.feature("mouth", poly((296, 346), (358, 346), (358, 397), (314, 397), (296, 378)), (327, 362))
     p.eye("L", 257, 312, 56)
     p.eye("R", 405, 317, 56)
     return p
@@ -465,15 +425,22 @@ def welcome_wave():
 def excited_cheer():
     p = Pose("excited-cheer")
     # The right arm lies over the back panel and under the body, so the panel gets its own layer.
-    arm_r = poly((478, 372), (517, 324), (508, 300), (516, 268), (604, 268), (608, 402), (530, 415), (478, 416))
-    panel = poly((420, 176), (500, 176), (548, 230), (548, 500), (500, 548), (420, 548), (476, 470), (476, 240))
-    p.part("back", panel * (1 - arm_r), (480, 400), hole="erase", behind=True, extend=arm_r * box(440, 330, 535, 420))
-    shackle(p, (222, 165), (432, 170))
-    p.part("armL", box(30, 256, 131, 420), (134, 372), hole="erase", behind=True, extend=box(128, 270, 160, 416), swings=True)
-    p.part("armR", arm_r, (476, 392), hole="erase", behind=True, extend=box(455, 365, 482, 416), swings=True)
+    arm_r = poly((479, 358), (511, 321), *spline([(511, 321), (507, 305), (515, 286),
+                 (536, 273), (551, 271)]), (610, 271), (610, 420), (540, 417),
+                 (537, 409), (513, 418), (489, 421), (479, 417))
+    panel = box(482, 251, 539, 442) > 0.5
+    back = p.part("back", panel, (480, 400), hole="erase")["rgba"]
+    back[260:423] = back[424]
+    back[:, 538:, 3] = 0
+    shackle(p, (222, 164), (432, 168))
+    waving_arm(p, "armL", 131, 256, 324, 420, (134, 372))
+    arm = p.part("armR", arm_r, (476, 392), hole="erase", swings=True)["rgba"]
+    arm[358:415, 463:480] = arm[358:415, 480:481]
+    arm[372:403, 461:481] = CREAM
+    p.erases = np.maximum(p.erases, box(538, 270, 610, 415))
     p.base_here()
-    p.part("starL", box(88, 160, 154, 238), (121, 199), hole="erase", swings=True)
-    p.part("starR", box(540, 200, 604, 272), (568, 238), hole="erase", swings=True)
+    p.part("starL", poly((80, 155), (159, 155), (155, 204), (127, 246), (80, 246)), (121, 199), hole="erase", swings=True)
+    p.part("starR", box(540, 200, 604, 270), (568, 238), hole="erase", swings=True)
     p.face()
     p.feature("browL", box(198, 220, 254, 254), (226, 240))
     p.feature("browR", box(378, 225, 434, 260), (406, 244))
@@ -486,12 +453,12 @@ def excited_cheer():
 def happy_pointing_down():
     p = Pose("happy-pointing-down")
     p.base_ops = [
-        ("under", [(144, 370), (240, 370), (240, 575), (172, 560), (146, 500)], CREAM),
-        ("stroke", [(140, 375), (140, 430), (143, 490), (160, 535), (190, 558)], 13, INK),
-        ("under", [(440, 370), (488, 370), (488, 500), (470, 555), (420, 575)], CREAM),
-        ("under", [(490, 370), (534, 395), (538, 490), (510, 550), (470, 570), (486, 500)], PANEL),
-        ("stroke", [(486, 375), (486, 440), (484, 505), (466, 548)], 13, INK),
-        ("stroke", [(535, 395), (536, 480), (520, 535), (470, 562)], 13, INK),
+        ("under", [(141, 370), (240, 370), (240, 559), (190, 555), (141, 501)], CREAM),
+        ("stroke", [(141, 375), (141, 430), (143, 489), (157, 530), (195, 557)], 10, INK),
+        ("under", [(440, 370), (484, 370), (484, 490), (469, 529), (438, 555)], CREAM),
+        ("under", [(484, 370), (531, 370), (531, 490), (508, 535), (446, 558), (484, 490)], PANEL),
+        ("stroke", [(483, 375), (483, 440), (481, 500), (468, 536), (440, 556)], 10, INK),
+        ("stroke", [(529, 375), (529, 481), (511, 531), (469, 554)], 16, INK),
     ]
     p.base_here()
     p.face()
@@ -500,22 +467,16 @@ def happy_pointing_down():
     p.feature("mouth", box(276, 359, 334, 410), (305, 372))
     p.eye("L", 232, 318, 57)
     p.eye("R", 378, 319, 57)
-    p.part(
-        "handL",
-        poly((46, 480), (73, 433), (113, 395), (136, 378), (150, 436), (169, 486), (156, 524), (154, 576), (112, 576), (76, 536), (52, 524)),
-        (138, 390),
-        hole="erase",
-        pad=3,
-        swings=True,
-    )
-    p.part(
-        "handR",
-        poly((486, 377), (514, 386), (553, 433), (577, 480), (567, 516), (535, 535), (510, 567), (473, 570), (466, 546), (457, 508), (454, 483), (482, 443)),
-        (494, 390),
-        hole="erase",
-        pad=3,
-        swings=True,
-    )
+    left = poly((40, 480), (66, 430), (110, 389), (136, 380), (136, 432),
+                (158, 460), (174, 489), (158, 524), (149, 524), (146, 572),
+                (109, 572), (73, 538), (47, 523))
+    right = poly((488, 379), *spline([(488, 379), (515, 388), (538, 406),
+                 (557, 430), (581, 478)]), (568, 520), (530, 543), (508, 569),
+                 (473, 569), (471, 515), (452, 508), (453, 475), (488, 432))
+    p.part("handL", left, (138, 390), hole="erase", swings=True)
+    hand = p.part("handR", right, (494, 390), hole="erase", swings=True)["rgba"]
+    hand[526:548, :470, 3] = 0
+    p.erases = grown(p.erases, 2)
     return p
 
 
@@ -527,18 +488,19 @@ def hands_over_eyes():
     p.base_ops = [
         ("under", [(132, 250), (484, 250), (484, 470), (132, 470)], CREAM),
         ("under", [(484, 320), (526, 320), (526, 470), (484, 470)], PANEL),
-        ("stroke", [(128, 300), (128, 380), (131, 460)], 13, INK),
-        ("stroke", [(486, 320), (486, 390), (484, 465)], 13, INK),
+        ("stroke", [(130, 300), (129, 380), (127, 460)], 9, INK),
+        ("stroke", [(485, 320), (485, 390), (485, 465)], 10, INK),
     ]
     left = poly((95, 400), (119, 350), (160, 322), (155, 287), (184, 265), (238, 255), (268, 280), (295, 314), (286, 352), (247, 382), (234, 414), (195, 449), (147, 462), (105, 438))
     right = poly(*HANDS_R)
     p.base_here()
     p.face()
-    p.feature("browL", box(196, 230, 247, 260) * (1 - grown(left, 4)), (222, 245))
-    p.feature("browR", box(359, 230, 407, 260) * (1 - grown(right, 4)), (383, 245))
+    p.feature("browL", box(196, 230, 247, 260) * (1 - grown(left, 2)), (222, 245))
+    p.feature("browR", box(359, 230, 407, 260) * (1 - grown(right, 2)), (383, 245))
     p.feature("mouth", box(271, 361, 330, 407), (300, 372))
-    p.part("handL", left, (130, 420), hole="erase", pad=3)
-    p.part("handR", right, (490, 420), hole="erase", pad=3)
+    p.part("handL", left, (130, 420), hole="erase", pad=3, swings=True)
+    p.part("handR", right, (490, 420), hole="erase", pad=3, swings=True)
+    p.erases = grown(p.erases, 2)
     return p
 
 
@@ -547,10 +509,12 @@ def peeking():
     p.base_ops = [
         ("under", [(135, 250), (488, 250), (488, 485), (135, 485)], CREAM),
         ("under", [(488, 320), (528, 320), (528, 470), (488, 470)], PANEL),
-        ("stroke", [(131, 340), (131, 410), (136, 480)], 13, INK),
-        ("stroke", [(489, 320), (489, 390), (487, 465)], 13, INK),
+        ("stroke", [(133, 340), (133, 410), (135, 480)], 10, INK),
+        ("stroke", [(486, 320), (486, 390), (486, 465)], 10, INK),
     ]
-    left = poly((92, 412), (102, 376), (136, 352), (182, 330), (228, 338), (266, 378), (260, 412), (224, 452), (147, 478), (105, 458))
+    left = poly((85, 412), (95, 377), (129, 354), (136, 355), (136, 364),
+                *spline([(136, 364), (174, 338), (182, 342), (203, 334), (229, 339), (246, 363)]),
+                (267, 379), (267, 415), (229, 450), (170, 478), (133, 472), (91, 455))
     right = poly(*[(x + 3, y) for x, y in HANDS_R])
     p.base_here()
     p.face()
@@ -558,8 +522,9 @@ def peeking():
     p.feature("browR", box(361, 232, 409, 262) * (1 - grown(right, 4)), (385, 247))
     p.feature("mouth", box(274, 362, 334, 409), (304, 374))
     p.eye("L", 226, 320, 58, measure=False)
-    p.part("handL", left, (130, 430), hole="erase", pad=3)
-    p.part("handR", right, (493, 420), hole="erase", pad=3)
+    p.part("handL", left, (130, 430), hole="erase", swings=True)
+    p.part("handR", right, (493, 420), hole="erase", pad=3, swings=True)
+    p.erases = grown(p.erases, 2)
     return p
 
 
@@ -586,9 +551,11 @@ def gift_in_hands():
     pink = np.array(GIFT_DEEP, dtype=np.float32) * (1 - shade) + np.array(GIFT_LIGHT, dtype=np.float32) * shade
     p.art[brown, :3] = pink[brown].astype(np.uint8)
     p.base_ops = [
-        ("under", [(345, 365), (475, 365), (475, 440), (420, 480), (352, 480)], CREAM),
-        ("under", [(320, 400), (352, 412), (352, 480), (320, 480)], (66, 50, 60, 255)),
-        ("stroke", [(352, 408), (352, 480)], 11, INK),
+        ("under", [(314, 356), (476, 356), (476, 451), (407, 489), (314, 485)], CREAM),
+        ("under", [(314, 403), (350, 403), (404, 452), (401, 495), (314, 486)], (*GIFT_DEEP, 255)),
+        ("stroke", [(320, 400), (343, 400), (401, 451)], 6, INK),
+        ("stroke", [(350, 431), (350, 487)], 7, INK),
+        ("stroke", [(323, 433), (350, 433), (381, 405)], 7, INK),
     ]
     p.base_here()
     p.face()
@@ -600,7 +567,9 @@ def gift_in_hands():
     p.eye("R", 378, 316, 57)
     p.part(
         "lid",
-        poly((321, 402), (345, 374), (384, 380), (410, 370), (430, 394), (465, 408), (468, 431), (425, 440), (409, 458), (386, 476), (356, 444)),
+        poly((320, 402), (345, 373), (381, 380), (409, 367), (428, 405),
+             (453, 393), (468, 410), (462, 438), (430, 448), (411, 463),
+             (401, 486), (370, 475)),
         (352, 412),
         hole="erase",
         keyed=True,
@@ -610,43 +579,57 @@ def gift_in_hands():
 
 def magnifying_glass():
     p = Pose("magnifying-glass")
-    glass = poly((50, 320), (80, 250), (144, 230), (214, 260), (234, 307), (225, 365), (202, 395), (250, 433), (270, 480), (242, 513), (211, 506), (190, 481), (152, 465), (137, 424), (137, 404), (115, 414), (73, 386))
+    lens = circle(141.5, 319.5, 86)
+    grip = poly((135, 392), (189, 366), (212, 391), (232, 396), (247, 419),
+                (250, 443), (268, 475), (261, 500), (233, 511), (204, 500),
+                (199, 485), (181, 481), (169, 475), (135, 455))
     p.base_ops = [
-        ("under", [(170, 225), (280, 200), (280, 525), (180, 500), (158, 440), (156, 300)], CREAM),
-        ("stroke", [(172, 236), (157, 300), (150, 380), (154, 445), (178, 495)], 13, INK),
+        ("under", [(170, 220), (280, 220), (280, 530), (188, 516), (166, 465), (162, 275)], CREAM),
+        ("stroke", [(172, 222), (163, 257), (162, 420), (172, 477), (191, 512)], 9, INK),
     ]
     p.base_here()
     p.face()
     p.feature("mouth", box(308, 338, 356, 374), (332, 352))
     p.eye("L", 263, 296, 55, measure=False)
     p.eye("R", 405, 297, 55)
-    p.part("glass", glass, (205, 455), hole="erase", pad=5, swings=True)
+    p.part("glass", np.maximum(lens, grip), (205, 455), hole="erase", swings=True)
+    p.erases = np.maximum(grown(p.erases, 3), box(159, 456, 211, 491))
     return p
 
 
 def explorer_map():
     p = Pose("explorer-map")
-    sheet = poly((92, 435), (92, 405), (122, 382), (104, 318), (186, 355), (237, 335), (301, 365), (384, 362), (461, 332), (466, 392), (474, 392), (474, 478), (450, 516), (384, 542), (358, 529), (314, 538), (259, 513), (214, 532), (143, 497), (136, 452), (113, 458))
+    sheet = poly((89, 438), (89, 394), (111, 374), (100, 317), (188, 355),
+                 (237, 339), (301, 365), (357, 353), (383, 360), (464, 332),
+                 (462, 388), (482, 357), (480, 344), (486, 346), (504, 365),
+                 (516, 406), (503, 446), (480, 468), (456, 475), (453, 515),
+                 (383, 541), (361, 534), (314, 544), (259, 517), (214, 535),
+                 (141, 497), (132, 458), (108, 459))
     p.base_ops = [
-        ("under", [(150, 300), (480, 300), (480, 480), (450, 525), (340, 545), (215, 530), (160, 480)], CREAM),
-        ("stroke", [(146, 310), (146, 440), (168, 490), (215, 530), (320, 547), (425, 543), (462, 505)], 13, INK),
+        ("under", [(146, 300), (482, 300), (482, 480), (450, 529), (410, 541),
+                   (224, 536), (167, 504), (146, 470)], CREAM),
+        ("under", [(482, 340), (524, 340), (524, 480), (445, 535), (477, 460)], PANEL),
+        ("stroke", [(147, 310), (147, 448), (165, 503), (225, 534), (318, 542), (411, 539), (459, 504), (481, 452), (482, 340)], 9, INK),
     ]
     p.base_here()
     p.face((320, 280))
     p.feature("mouth", box(285, 316, 332, 350), (308, 330))
     p.eye("L", 237, 274, 56)
     p.eye("R", 387, 276, 56)
-    p.part("map", sheet, (310, 520), hole="erase", pad=4)
+    p.part("map", sheet, (310, 520), hole="erase", swings=True)
+    p.erases = grown(p.erases, 1)
     return p
 
 
 def sleeping_bell():
     p = Pose("sleeping-bell")
-    bell = poly((313, 461), (342, 395), (392, 330), (449, 330), (452, 410), (470, 474), (468, 508), (397, 522), (330, 490))
-    hand = poly((434, 381), (442, 356), (476, 350), (514, 369), (534, 422), (514, 482), (480, 492), (464, 474), (467, 448), (448, 410))
+    bell = poly((311, 467), (337, 397), (372, 365), (394, 356), (400, 336),
+                (439, 334), (450, 359), (473, 476), (465, 502), (386, 526), (323, 486))
+    hand = poly(*spline([(451, 354), (431, 365), (429, 387), (441, 404), (460, 419),
+                        (458, 457), (467, 481), (489, 488)]), (547, 489), (547, 359), (498, 345))
     p.base_ops = [
-        ("under", [(240, 400), (460, 320), (500, 400), (472, 508), (360, 484)], CREAM),
-        ("stroke", [(225, 462), (330, 487), (452, 506)], 13, INK),
+        ("under", [(253, 390), (387, 328), (448, 320), (494, 385), (478, 488), (435, 505), (315, 490)], CREAM),
+        ("stroke", [(225, 470), (330, 490), (422, 505), (474, 487)], 10, INK),
     ]
     p.base_here()
     p.face((290, 320))
@@ -655,8 +638,11 @@ def sleeping_bell():
     p.feature("mouth", box(255, 340, 305, 378), (280, 356))
     p.blush(186, 346, 55)
     p.blush(362, 386, 55)
-    p.part("bell", bell * (1 - hand), (420, 352), hole="erase", extend=hand)
-    p.part("hand", hand, (490, 420), hole=None)
+    pixels = p.part("bell", bell, (420, 352), hole="erase", swings=True)["rgba"]
+    pixels[hand * bell > 0.5] = INK
+    p.erases = np.maximum(grown(p.erases, 2), box(414, 485, 489, 511))
+    fingers = p.part("hand", hand, (490, 420), hole=None)["rgba"]
+    fingers[414:462, 457:462] = INK
     z = zzz_glyph()
     for id in ("z1", "z2", "z3"):
         p.add(id, z, (400, 120), (438, 158))
@@ -666,13 +652,18 @@ def sleeping_bell():
 def lightbulb_idea():
     p = Pose("lightbulb-idea")
     lit = circle(522, 144, 56)
-    bulb_mask = np.maximum(lit, poly((488, 186), (556, 186), (552, 252), (490, 252)))
+    bulb_mask = np.maximum(lit, poly((488, 186), (556, 186), (552, 248), (490, 248)))
     rays = box(425, 45, 615, 165) * (1 - grown(lit, 3))
-    arm = poly((456, 365), (476, 350), (485, 300), (492, 250), (524, 250), (531, 280), (553, 305), (550, 340), (534, 380), (508, 413), (456, 432))
-    panel = poly((395, 186), (442, 186), (450, 240), (456, 300), (462, 400), (456, 470), (432, 515), (378, 553), (490, 560), (500, 480), (492, 200))
-    p.part("back", panel * (1 - arm), (440, 400), hole="erase", behind=True, extend=arm * box(440, 340, 490, 440))
-    p.node("armGroup", (470, 392))
-    p.part("arm", arm, (470, 392), parent="armGroup", hole="erase", behind=True, extend=box(445, 360, 468, 432))
+    arm = poly((455, 364), (472, 354), (480, 342), (479, 280), (492, 249),
+               (533, 250), (560, 300), (555, 355), (529, 410), (489, 432),
+               (484, 426), (457, 433))
+    panel = box(455, 338, 489, 435) > 0.5
+    back = p.part("back", panel, (470, 392), hole="erase")["rgba"]
+    for y in range(338, 434):
+        back[y] = np.roll(back[434], round((y - 434) * 0.1), axis=0)
+    pixels = p.part("arm", arm, (470, 392), hole="erase", swings=True)["rgba"]
+    pixels[364:431, 437:458] = pixels[364:431, 458:459]
+    pixels[426:, :, 3] = 0
     p.base_here()
     p.add("glow", glow(236), (404, 26), (522, 144))
     p.part("rays", rays, (522, 144), hole="erase", edge=False)
@@ -690,34 +681,47 @@ def lightbulb_idea():
 
 def santa_sack():
     p = Pose("santa-sack")
-    sack = poly((172, 506), (182, 484), (233, 465), (250, 435), (279, 395), (285, 379), (298, 350), (331, 335), (397, 310), (437, 313), (484, 330), (497, 365), (516, 403), (497, 442), (526, 493), (522, 534), (484, 567), (410, 583), (307, 583), (214, 567), (182, 552))
-    hand = poly((118, 396), (242, 408), (262, 455), (248, 494), (176, 504), (118, 496))
+    sack = poly((169, 506), (181, 481), (230, 456), (242, 419), (278, 393),
+                (286, 355), (309, 339), (356, 333), (364, 319), (391, 324),
+                (412, 308), (430, 316), (438, 335), (466, 321), (483, 329),
+                (482, 355), (505, 364), (520, 403), (501, 440), (536, 490),
+                (530, 544), (484, 576), (410, 591), (307, 591), (214, 572), (175, 546))
+    hand = poly((118, 396), (214, 402), *spline([(232, 406), (243, 430), (253, 450),
+                (247, 472), (226, 489), (174, 491)]), (118, 496))
     p.base_ops = [
-        ("under", [(165, 480), (280, 300), (441, 300), (441, 500), (400, 556), (215, 556)], CREAM),
+        ("under", [(162, 414), (273, 300), (441, 300), (441, 500), (400, 556), (190, 554), (158, 530)], CREAM),
         ("under", [(441, 300), (482, 300), (484, 450), (450, 545), (400, 556)], PANEL),
         ("stroke", [(441, 300), (442, 420), (436, 500), (400, 548)], 13, INK),
         ("stroke", [(482, 300), (484, 430), (468, 510), (415, 556)], 13, INK),
-        ("stroke", [(190, 530), (235, 556), (415, 558)], 13, INK),
+        ("stroke", [(155, 539), (192, 554), (270, 556), (415, 556)], 9, INK),
     ]
-    p.part("pom", circle(513, 234, 36), (494, 212), hole="erase")
+    p.part("pom", circle(513, 234, 38), (494, 212), hole="erase", swings=True)
     p.base_here()
     p.face((280, 280))
     p.feature("mouth", box(251, 310, 297, 343), (274, 325))
     p.eye("L", 204, 275, 53)
     p.eye("R", 351, 275, 54)
-    p.part("sack", sack * (1 - hand), (360, 575), hole="erase", extend=hand * sack, pad=3)
-    p.part("hand", hand, (200, 440), hole=None)
+    pixels = p.part("sack", sack, (360, 575), hole="erase", swings=True)["rgba"]
+    pixels[grown(hand, 3) * sack > 0.5] = (176, 128, 112, 255)
+    p.erases = np.maximum(p.erases, grown(sack, 2))
+    p.part("hand", grown(hand, 2), (200, 440), hole=None)
     return p
 
 
 def holding_key():
     p = Pose("holding-key")
-    hand_l = poly((89, 410), (128, 406), (163, 420), (183, 448), (177, 480), (141, 500), (100, 490), (89, 450))
-    hand_r = poly((406, 463), (420, 431), (461, 422), (514, 440), (532, 461), (514, 496), (461, 510), (420, 500))
-    key = poly((134, 416), (152, 380), (198, 358), (252, 361), (286, 408), (279, 423), (422, 393), (449, 408), (452, 450), (420, 500), (366, 510), (358, 474), (286, 465), (279, 495), (239, 526), (192, 535), (152, 510), (134, 476))
+    hand_l = poly((89, 410), (127, 406), (137, 415),
+                  *spline([(137, 415), (161, 423), (177, 449), (171, 475), (151, 493)]),
+                  (131, 502), (100, 490), (89, 450))
+    hand_r = poly(*spline([(454, 426), (429, 434), (412, 457), (419, 487), (446, 504)]),
+                  (509, 517), (534, 449), (483, 422))
+    key = poly((133, 417), (150, 375), (198, 353), (255, 354), (287, 407),
+               (282, 412), (432, 389), (457, 402), (453, 447), (432, 505),
+               (355, 508), (351, 458), (290, 467), (279, 501), (239, 532),
+               (192, 535), (158, 511), (136, 482))
     p.base_ops = [
-        ("under", [(128, 345), (465, 345), (465, 510), (400, 540), (190, 545), (128, 490)], CREAM),
-        ("stroke", [(140, 490), (170, 520), (215, 540), (262, 545)], 13, INK),
+        ("under", [(128, 345), (465, 345), (465, 510), (400, 540), (190, 540), (128, 490)], CREAM),
+        ("stroke", [(139, 498), (170, 525), (218, 542), (262, 542)], 10, INK),
     ]
     shackle(p, (216, 150), (428, 150))
     p.base_here()
@@ -725,10 +729,27 @@ def holding_key():
     p.feature("mouth", box(278, 332, 327, 368), (302, 346))
     p.eye("L", 227, 290, 60)
     p.eye("R", 386, 290, 60)
-    hands = np.maximum(hand_l, hand_r)
-    p.part("key", key * (1 - hands), (290, 445), hole="erase", extend=hands * key, pad=4)
-    p.part("handL", hand_l, (140, 450), hole=None)
-    p.part("handR", hand_r, (470, 465), hole=None)
+    pixels = p.part("key", key, (290, 445), hole="erase")["rgba"]
+    rim = local_layer()
+    rim.draw.ellipse((140 * SS, 359 * SS, 288 * SS, 528 * SS), fill=INK)
+    rim.draw.ellipse((148 * SS, 367 * SS, 280 * SS, 520 * SS), fill=GOLD)
+    patch = rim.pixels()
+    left = poly((132, 410), (177, 416), (181, 446), (180, 469),
+                (166, 499), (128, 499)) > 0.5
+    pixels[left] = patch[left]
+    tip = poly((445, 418), (456, 425), (451, 463), (438, 503), (421, 504),
+               (413, 491), (406, 467), (409, 448), (419, 435), (432, 426)) > 0.5
+    pixels[tip] = (0, 0, 0, 0)
+    edge = local_layer()
+    edge.curve([(444, 416), (441, 430), (417, 439), (421, 490), (421, 496), (406, 498)], 8, INK)
+    fill = poly((404, 426), (444, 414), (440, 430), (417, 439), (422, 496), (404, 498))
+    pixels[tip & (fill > 0.5)] = GOLD
+    stroke = edge.pixels()
+    pixels[tip & (stroke[..., 3] > 127)] = INK
+    pixels[515:, :171, 3] = 0
+    pixels[503:, 403:, 3] = 0
+    p.part("handL", grown(hand_l, 3), (140, 450), hole=None)
+    p.part("handR", grown(hand_r, 3), (470, 465), hole=None)
     p.add("sparkA", star(84), (156, 322), (198, 364))
     p.add("sparkB", star(64), (392, 356), (424, 388))
     return p
@@ -736,23 +757,28 @@ def holding_key():
 
 def empty_hands_shrug():
     p = Pose("empty-hands-shrug")
-    left = poly((34, 365), (75, 332), (112, 338), (140, 354), (170, 388), (190, 416), (172, 452), (138, 462), (104, 446), (88, 414), (56, 401))
-    right = poly((441, 410), (459, 393), (477, 396), (504, 361), (544, 335), (565, 338), (604, 368), (582, 401), (543, 414), (524, 452), (493, 462), (459, 449))
+    left = poly((30, 365), (70, 325), (112, 335), (138, 350), (139, 374), (150, 392),
+                (170, 380), (190, 416), (171, 445), (151, 455), (139, 456), (92, 444), (85, 416), (48, 402))
+    right = poly((438, 413), (456, 384), (473, 396), (484, 395), (502, 363), (519, 350),
+                 (534, 330), (565, 330), (611, 367), (583, 404), (551, 415),
+                 (527, 448), (505, 458), (480, 457), (455, 447))
     p.base_ops = [
-        ("under", [(148, 340), (240, 340), (240, 475), (150, 475)], CREAM),
-        ("stroke", [(143, 340), (142, 420), (147, 480)], 13, INK),
-        ("under", [(400, 340), (472, 340), (468, 475), (400, 475)], CREAM),
+        ("under", [(143, 340), (240, 340), (240, 475), (143, 475)], CREAM),
+        ("stroke", [(144, 340), (143, 420), (145, 480)], 9, INK),
+        ("under", [(400, 340), (478, 340), (478, 475), (400, 475)], CREAM),
         ("under", [(476, 330), (520, 330), (520, 480), (470, 480)], PANEL),
-        ("stroke", [(476, 340), (475, 420), (470, 480)], 13, INK),
-        ("stroke", [(519, 330), (520, 420), (517, 480)], 13, INK),
+        ("stroke", [(477, 340), (477, 420), (477, 480)], 9, INK),
+        ("stroke", [(521, 330), (521, 420), (521, 480)], 10, INK),
     ]
     p.base_here()
     p.face()
     p.feature("mouth", box(283, 334, 335, 372), (309, 350))
     p.eye("L", 234, 290, 57)
     p.eye("R", 389, 292, 57)
-    p.part("armL", left, (150, 425), hole="erase", pad=3, swings=True)
-    p.part("armR", right, (470, 425), hole="erase", pad=3, swings=True)
+    p.part("armL", left, (150, 425), hole="erase", swings=True)
+    arm = p.part("armR", right, (470, 425), hole="erase", swings=True)["rgba"]
+    arm[330:350, :525, 3] = 0
+    p.erases = np.maximum(grown(p.erases, 2), box(146, 446, 183, 471))
     return p
 
 

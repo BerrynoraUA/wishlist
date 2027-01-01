@@ -13,6 +13,10 @@
   &[data-loaded] {
     opacity: 1;
   }
+
+  &[data-entrance] {
+    transition: none;
+  }
 }
 
 // Everything inside works in the art's own 640-unit canvas, so all layers scale as one and

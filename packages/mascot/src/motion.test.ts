@@ -1,8 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { bakeMascot, layerIds } from "./bake";
+import { bakeMascot, layerIds, MASCOT_CANVAS, MASCOT_FEET } from "./bake";
 import { MASCOT_MOTION, type MascotVariant } from "./motion";
+import type { MascotLayer } from "./types";
 
 const variants = Object.keys(MASCOT_MOTION) as MascotVariant[];
+const AUTH_CROP_VARIANTS = new Set<MascotVariant>([
+  "welcome-wave",
+  "excited-cheer",
+  "hands-over-eyes",
+  "peeking",
+  "sad-alone",
+]);
+const AUTH_CROP_HEIGHT = MASCOT_CANVAS * 0.88;
+
+function collectSpriteBoxes(layers: readonly MascotLayer[]): readonly (readonly number[])[] {
+  return layers.flatMap((layer) => {
+    const own = layer.box && !/halo$/i.test(layer.id) ? [layer.box] : [];
+    return [...own, ...collectSpriteBoxes(layer.children ?? [])];
+  });
+}
 
 describe.each(variants)("%s", (variant) => {
   const baked = bakeMascot(variant);
@@ -59,4 +75,64 @@ describe.each(variants)("%s", (variant) => {
       expect(rest.opacity, `${id}.opacity`).toBe(1);
     }
   });
+
+  it("has a finite authored entrance that lands cleanly at rest", () => {
+    const { tracks, name } = baked.entrance;
+    expect(tracks.opacity?.[0]).toBe(0);
+    expect(tracks.opacity?.at(-1)).toBe(1);
+    for (const [channel, table] of Object.entries(tracks)) {
+      const rest = channel === "sx" || channel === "sy" || channel === "opacity" ? 1 : 0;
+      expect(table.at(-1), channel).toBeCloseTo(rest, 5);
+    }
+
+    if (name === "drop" && tracks.y) {
+      for (const y of tracks.y) {
+        expect(y).toBeLessThanOrEqual(0);
+      }
+    }
+
+    if (name === "settle" && tracks.y) {
+      for (let i = 0; i < tracks.y.length; i++) {
+        expect(tracks.y[i]).toBeLessThanOrEqual(0);
+        if (i > 0) expect(tracks.y[i]).toBeGreaterThanOrEqual(tracks.y[i - 1]!);
+      }
+    }
+  });
+
+  if (AUTH_CROP_VARIANTS.has(variant)) {
+    it("keeps its silhouette within the auth crop during entrance", () => {
+      const [scale, fx, fy] = baked.layout.fit;
+      const [px, py] = MASCOT_FEET;
+      const boxes = collectSpriteBoxes(baked.layout.layers);
+      const { frames, tracks } = baked.entrance;
+
+      for (let i = 0; i <= frames; i++) {
+        const tx = tracks.x?.[i] ?? 0;
+        const ty = tracks.y?.[i] ?? 0;
+        const rad = ((tracks.rotate?.[i] ?? 0) * Math.PI) / 180;
+        const sx = tracks.sx?.[i] ?? 1;
+        const sy = tracks.sy?.[i] ?? 1;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+
+        for (const [bx, by, bw, bh] of boxes) {
+          for (const [cx, cy] of [
+            [bx!, by!],
+            [bx! + bw!, by!],
+            [bx!, by! + bh!],
+            [bx! + bw!, by! + bh!],
+          ]) {
+            const xs = (fx! + cx! * scale! - px) * sx;
+            const ys = (fy! + cy! * scale! - py) * sy;
+            const xf = xs * cos - ys * sin + px + tx;
+            const yf = xs * sin + ys * cos + py + ty;
+            expect(xf, `frame ${i} x`).toBeGreaterThanOrEqual(0);
+            expect(xf, `frame ${i} x`).toBeLessThanOrEqual(MASCOT_CANVAS);
+            expect(yf, `frame ${i} y`).toBeGreaterThanOrEqual(0);
+            expect(yf, `frame ${i} y`).toBeLessThanOrEqual(AUTH_CROP_HEIGHT);
+          }
+        }
+      }
+    });
+  }
 });
