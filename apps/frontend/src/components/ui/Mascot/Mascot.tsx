@@ -1,16 +1,16 @@
 "use client";
 
 import {
+  type BakedLayer,
   type BakedMascot,
   bakeMascot,
   type LayerTransform,
-  MASCOT_ENTRANCE_MS,
   MASCOT_FEET,
   type MascotLayer,
   type MascotVariant,
 } from "@wishlist/mascot";
 import type { CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styles from "./Mascot.module.scss";
 
 export type { MascotVariant };
@@ -19,15 +19,13 @@ function transformOf({ x, y, rotate, sx, sy }: LayerTransform) {
   return `translate(${x}px, ${y}px) rotate(${rotate}deg) scale(${sx}, ${sy})`;
 }
 
-const keyframeCache = new Map<string, Keyframe[]>();
+const keyframeCache = new WeakMap<BakedLayer, Keyframe[]>();
 
-/** One layer's baked tables, as keyframes for the Animations API. */
-function keyframesOf(baked: BakedMascot, variant: MascotVariant, id: string) {
-  const key = `${variant}/${id}`;
-  const cached = keyframeCache.get(key);
+function keyframesOf(tracks: BakedLayer, frames: number): Keyframe[] {
+  const cached = keyframeCache.get(tracks);
   if (cached) return cached;
-  const { x, y, rotate, sx, sy, opacity } = baked.layers[id] ?? {};
-  const frames = Array.from({ length: baked.frames + 1 }, (_, i): Keyframe => {
+  const { x, y, rotate, sx, sy, opacity } = tracks;
+  const result = Array.from({ length: frames + 1 }, (_, i): Keyframe => {
     const transform = transformOf({
       x: x?.[i] ?? 0,
       y: y?.[i] ?? 0,
@@ -38,8 +36,8 @@ function keyframesOf(baked: BakedMascot, variant: MascotVariant, id: string) {
     });
     return opacity ? { transform, opacity: opacity[i] } : { transform };
   });
-  keyframeCache.set(key, frames);
-  return frames;
+  keyframeCache.set(tracks, result);
+  return result;
 }
 
 function restStyle(baked: BakedMascot, id: string): CSSProperties | undefined {
@@ -90,10 +88,11 @@ export function Mascot({
 }: {
   variant: MascotVariant;
   className?: string;
-  /** Holds the action back until a parent's entrance has landed, so the two don't blur. */
+  /** Plays the pose's authored entrance before starting its loop, so the two don't blur. */
   afterEntrance?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const entranceRef = useRef<HTMLDivElement>(null);
   const baked = bakeMascot(variant);
   const src = `/mascot/atlas/${variant}.webp`;
   // Stays hidden until its one image has arrived, so it fades in whole and starts acting then.
@@ -112,22 +111,40 @@ export function Mascot({
     };
   }, [src]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = ref.current;
+    const entranceElement = entranceRef.current;
     if (!element || !loaded) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let entrance: Animation | null = null;
+    if (afterEntrance && entranceElement && !reduced.matches) {
+      entrance = entranceElement.animate(
+        keyframesOf(baked.entrance.tracks, baked.entrance.frames),
+        {
+          duration: baked.entrance.duration,
+          fill: "backwards",
+        },
+      );
+    }
+
     const animations = Array.from(element.querySelectorAll<HTMLElement>("[data-mascot-layer]")).map(
       (layer) =>
-        layer.animate(keyframesOf(baked, variant, layer.dataset.mascotLayer!), {
+        layer.animate(keyframesOf(baked.layers[layer.dataset.mascotLayer!] ?? {}, baked.frames), {
           duration: baked.duration,
           iterations: Infinity,
-          delay: afterEntrance ? MASCOT_ENTRANCE_MS : 0,
+          delay: afterEntrance ? baked.entrance.duration : 0,
           fill: "backwards",
         }),
     );
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let visible = true;
     function sync() {
+      if (entrance) {
+        if (reduced.matches) entrance.cancel();
+        else if (visible && entrance.playState === "paused") entrance.play();
+        else if (!visible && entrance.playState === "running") entrance.pause();
+      }
       for (const animation of animations) {
         // Cancelled, it falls back to the inline style: the finished drawing.
         if (reduced.matches) animation.cancel();
@@ -148,37 +165,45 @@ export function Mascot({
     return () => {
       observer.disconnect();
       reduced.removeEventListener("change", sync);
+      entrance?.cancel();
       for (const animation of animations) animation.cancel();
     };
-  }, [afterEntrance, baked, loaded, variant]);
+  }, [afterEntrance, baked, loaded]);
 
   const [scale, fitX, fitY] = baked.layout.fit;
   return (
     <div
       ref={ref}
       className={`${styles.mascot} ${className ?? ""}`}
+      data-entrance={afterEntrance ? "" : undefined}
       data-loaded={loaded || undefined}
       aria-hidden="true"
     >
       <div className={styles.stage}>
         <div
+          ref={entranceRef}
           className={styles.layer}
-          style={{
-            transform: `translate(${fitX}px, ${fitY}px) scale(${scale})`,
-            transformOrigin: "0 0",
-          }}
+          style={{ transformOrigin: `${MASCOT_FEET[0]}px ${MASCOT_FEET[1]}px` }}
         >
           <div
             className={styles.layer}
-            data-mascot-layer="root"
             style={{
-              transformOrigin: `${MASCOT_FEET[0]}px ${MASCOT_FEET[1]}px`,
-              ...restStyle(baked, "root"),
+              transform: `translate(${fitX}px, ${fitY}px) scale(${scale})`,
+              transformOrigin: "0 0",
             }}
           >
-            {baked.layout.layers.map((layer) => (
-              <Layer key={layer.id} layer={layer} baked={baked} src={src} />
-            ))}
+            <div
+              className={styles.layer}
+              data-mascot-layer="root"
+              style={{
+                transformOrigin: `${MASCOT_FEET[0]}px ${MASCOT_FEET[1]}px`,
+                ...restStyle(baked, "root"),
+              }}
+            >
+              {baked.layout.layers.map((layer) => (
+                <Layer key={layer.id} layer={layer} baked={baked} src={src} />
+              ))}
+            </div>
           </div>
         </div>
       </div>

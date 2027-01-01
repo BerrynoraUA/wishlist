@@ -6,15 +6,21 @@
 
 export type Channel = "x" | "y" | "rotate" | "sx" | "sy" | "opacity";
 type Fn = (t: number) => number;
-type Tracks = Partial<Record<Channel, Fn>>;
+export type Tracks = Partial<Record<Channel, Fn>>;
 type Keys = readonly (readonly [number, number])[];
+
+export type MascotEntranceName = "hop" | "drop" | "peek" | "settle" | "unfurl";
+
+type MascotEntrance = {
+  duration: number;
+  tracks: Tracks;
+};
 
 export type MascotMotion = {
   duration: number;
   /** The moment shown with reduced motion. Must read as the finished drawing. */
   still?: number;
-  /** "drop" comes in from above, for a pose that points down at something. */
-  entrance?: "pop" | "drop";
+  entrance: MascotEntranceName;
   tracks: Record<string, Tracks>;
 };
 
@@ -87,27 +93,24 @@ function blinks(duration: number, ...times: number[]): Fn {
 }
 
 /** The curved closed lid takes over as the eye squashes shut, so it never reads as a flat line. */
-const lidOf =
-  (blink: Fn): Fn =>
-  (t) =>
-    Math.min(1, Math.max(0, (0.4 - blink(t)) / 0.25));
-
-const openOf =
-  (blink: Fn): Fn =>
-  (t) =>
-    1 - lidOf(blink)(t);
+function closedLid(blink: Fn) {
+  const opacity = (t: number) => clamp01((0.32 - blink(t)) / 0.22);
+  return { opacity, sy: (t: number) => 0.32 + 0.68 * opacity(t) };
+}
 
 /** The gaze: keys are [ms, x, y]. Pupils lead, and the whole face turns after them. */
 function gaze(looks: readonly (readonly [number, number, number])[], duration: number, blink: Fn) {
+  const closed = closedLid(blink);
+  const eye = { sy: blink, opacity: (t: number) => 1 - closed.opacity(t) };
   const lookX = flow(looks.map(([ms, x]) => [ms, x]));
   const lookY = flow(looks.map(([ms, , y]) => [ms, y]));
   return {
     pupilL: { x: lookX, y: lookY },
     pupilR: { x: lookX, y: lookY },
-    eyeL: { sy: blink, opacity: openOf(blink) },
-    eyeR: { sy: blink, opacity: openOf(blink) },
-    closedL: { opacity: lidOf(blink) },
-    closedR: { opacity: lidOf(blink) },
+    eyeL: eye,
+    eyeR: eye,
+    closedL: closed,
+    closedR: closed,
     face: { x: after(lookX, 130, duration, 0.75), y: after(lookY, 130, duration, 0.45) },
   };
 }
@@ -134,6 +137,166 @@ const one =
   (fn: Fn): Fn =>
   (t) =>
     1 + fn(t);
+
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+
+const fadeIn =
+  (ms: number): Fn =>
+  (t) => {
+    const u = clamp01(t / ms);
+    return 1 - (1 - u) * (1 - u);
+  };
+
+function volumeScale(sy: Fn): Tracks {
+  return {
+    sy,
+    sx: (t) => 1 / sy(t) ** 0.7,
+  };
+}
+
+function hopEntrance(): MascotEntrance {
+  const duration = 560;
+  const peakAt = 245;
+  const landAt = 390;
+  return {
+    duration,
+    tracks: {
+      opacity: fadeIn(225),
+      y: (t) => {
+        if (t <= peakAt) {
+          const u = clamp01(t / peakAt);
+          return -24 + 28 * (1 - u * u) ** 2;
+        }
+        if (t <= landAt) {
+          const u = clamp01((t - peakAt) / (landAt - peakAt));
+          return -24 * (1 - u * u);
+        }
+        return 0;
+      },
+      rotate: flow([
+        [0, -1.2],
+        [peakAt, -1.8],
+        [430, 0],
+        [duration, 0],
+      ]),
+      ...volumeScale(
+        flow([
+          [0, 0.94],
+          [175, 1.045],
+          [295, 1.02],
+          [landAt, 1],
+          [450, 0.935],
+          [duration, 1],
+        ]),
+      ),
+    },
+  };
+}
+
+function dropEntrance(): MascotEntrance {
+  const duration = 490;
+  const landAt = 270;
+  return {
+    duration,
+    tracks: {
+      opacity: fadeIn(210),
+      y: (t) => {
+        if (t >= landAt) return 0;
+        const u = clamp01(t / landAt);
+        return -50 * (1 - u * u);
+      },
+      ...volumeScale(
+        flow([
+          [0, 1.02],
+          [240, 1.05],
+          [landAt, 1],
+          [345, 0.91],
+          [duration, 1],
+        ]),
+      ),
+    },
+  };
+}
+
+function peekEntrance(): MascotEntrance {
+  const duration = 520;
+  const arriveAt = 390;
+  return {
+    duration,
+    tracks: {
+      opacity: fadeIn(225),
+      x: (t) => {
+        const u = clamp01(t / arriveAt);
+        return 32 * (1 - u * u) ** 2;
+      },
+      y: flow([
+        [0, -5],
+        [230, -5],
+        [duration, 0],
+      ]),
+      rotate: flow([
+        [0, -3.6],
+        [200, -4.2],
+        [duration, 0],
+      ]),
+      ...volumeScale(
+        flow([
+          [0, 0.97],
+          [245, 1.02],
+          [duration, 1],
+        ]),
+      ),
+    },
+  };
+}
+
+function settleEntrance(): MascotEntrance {
+  const duration = 460;
+  return {
+    duration,
+    tracks: {
+      opacity: fadeIn(310),
+      y: (t) => {
+        const u = clamp01(t / duration);
+        return -18 * (1 - u * u) ** 2;
+      },
+      ...volumeScale((t) => {
+        const u = clamp01(t / duration);
+        return 1 + 0.02 * (1 - u) ** 2;
+      }),
+    },
+  };
+}
+
+function unfurlEntrance(): MascotEntrance {
+  const duration = 495;
+  const riseAt = 395;
+  return {
+    duration,
+    tracks: {
+      opacity: fadeIn(225),
+      y: (t) => {
+        const u = clamp01(t / riseAt);
+        return 10 * (1 - u * u) ** 2;
+      },
+      ...volumeScale(
+        flow([
+          [0, 0.9],
+          [355, 1.02],
+          [duration, 1],
+        ]),
+      ),
+    },
+  };
+}
+
+export const MASCOT_ENTRANCES: Record<MascotEntranceName, MascotEntrance> = {
+  hop: hopEntrance(),
+  drop: dropEntrance(),
+  peek: peekEntrance(),
+  settle: settleEntrance(),
+  unfurl: unfurlEntrance(),
+};
 
 function welcomeWave(): MascotMotion {
   // Hello: the hand really waves, with the little motion ticks only while it does.
@@ -173,6 +336,7 @@ function welcomeWave(): MascotMotion {
   ]);
   return {
     duration: D,
+    entrance: "hop",
     tracks: {
       root: { ...breathing(D, 2), rotate: sum(lean, w(0.4, 1)) },
       shackle: { y: after(up, 120, D, 0.4), rotate: after(lean, 140, D, -0.8) },
@@ -256,6 +420,7 @@ function excitedCheer(): MascotMotion {
   const starR = twinkle(950);
   return {
     duration: D,
+    entrance: "hop",
     tracks: {
       root: { y: hop, ...breathing(D, 3, 0.012, squash) },
       shackle: { y: after(hop, 70, D, -0.35) },
@@ -355,6 +520,7 @@ function handsOverEyes(): MascotMotion {
   const b = shake(0.5);
   return {
     duration: D,
+    entrance: "settle",
     tracks: {
       root: { ...breathing(D, 2), rotate: (t) => a(t) * 0.9, y: (t) => Math.abs(a(t)) * -3 },
       handL: { rotate: sum((t) => a(t) * 1.4, w(0.7, 2)), x: (t) => press(t) * 3 },
@@ -382,8 +548,10 @@ function peeking(): MascotMotion {
     [D, 0],
   ]);
   const blink = blinks(D, 760, 3100);
+  const closed = closedLid(blink);
   return {
     duration: D,
+    entrance: "peek",
     tracks: {
       root: { ...breathing(D, 3), rotate: sum((t) => dip(t) * -1.6, w(0.3, 2)) },
       handL: { y: sum((t) => dip(t) * 9, w(1, 3)), rotate: (t) => dip(t) * -3 },
@@ -412,8 +580,8 @@ function peeking(): MascotMotion {
           [D, 0],
         ]),
       },
-      eyeL: { sy: blink, opacity: openOf(blink) },
-      closedL: { opacity: lidOf(blink) },
+      eyeL: { sy: blink, opacity: (t) => 1 - closed.opacity(t) },
+      closedL: closed,
     },
   };
 }
@@ -457,6 +625,7 @@ function sadAlone(): MascotMotion {
   const eyes: Fn = (t) => Math.min(blink(t), heavy(t), closeSlow(t));
   return {
     duration: D,
+    entrance: "settle",
     tracks: {
       root: {
         ...breathing(D, 3, 0.008, (t) => 0.018 * inhale(t) - 0.03 * sigh(t)),
@@ -511,6 +680,7 @@ function giftInHands(): MascotMotion {
   ]);
   return {
     duration: D,
+    entrance: "unfurl",
     tracks: {
       root: {
         ...breathing(D, 3),
@@ -572,6 +742,7 @@ function magnifyingGlass(): MascotMotion {
   ]);
   return {
     duration: D,
+    entrance: "peek",
     tracks: {
       root: {
         ...breathing(D, 3),
@@ -622,6 +793,7 @@ function explorerMap(): MascotMotion {
   ]);
   return {
     duration: D,
+    entrance: "peek",
     tracks: {
       root: { ...breathing(D, 3), rotate: sum((t) => lower(t) * 0.8, w(0.3, 2)) },
       map: {
@@ -677,6 +849,7 @@ function sleepingBell(): MascotMotion {
   const breath = idle(D, 1)(1, 1, 0.75);
   return {
     duration: D,
+    entrance: "settle",
     tracks: {
       root: {
         sy: (t) => 1 + 0.018 * breath(t),
@@ -744,9 +917,10 @@ function lightbulbIdea(): MascotMotion {
   return {
     duration: D,
     still: 3200,
+    entrance: "unfurl",
     tracks: {
       root: { y: hop, ...breathing(D, 3, 0.012, squash) },
-      armGroup: { rotate: sum(raise, w(1, 3)) },
+      arm: { rotate: sum(raise, w(1, 3)) },
       bulb: {
         y: (t) => 10 * off(t) + 2.5 * w(1, 3)(t),
         sx: (t) => 0.95 + 0.05 * on(t) + 0.07 * pop(t),
@@ -814,6 +988,7 @@ function santaSack(): MascotMotion {
   ]);
   return {
     duration: D,
+    entrance: "unfurl",
     tracks: {
       root: {
         ...breathing(D, 3, 0.012, (t) => -0.02 * thump(t)),
@@ -892,6 +1067,7 @@ function holdingKey(): MascotMotion {
   });
   return {
     duration: D,
+    entrance: "unfurl",
     tracks: {
       root: { ...breathing(D, 3), y: after(open, 60, D, 0.15), rotate: w(0.3, 2) },
       shackle: { y: sum(open, w(0.6, 3)) },
@@ -932,6 +1108,7 @@ function emptyHandsShrug(): MascotMotion {
   ]);
   return {
     duration: D,
+    entrance: "unfurl",
     tracks: {
       root: {
         ...breathing(D, 3, 0.012, (t) => 0.02 * shrug(t)),

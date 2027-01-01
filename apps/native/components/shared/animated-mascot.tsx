@@ -6,7 +6,6 @@ import {
   type BakedMascot,
   bakeMascot,
   MASCOT_CANVAS,
-  MASCOT_ENTRANCE_MS,
   MASCOT_FEET,
   type MascotLayer,
   type MascotVariant,
@@ -202,49 +201,41 @@ export function AnimatedMascot({
     const fallback = setTimeout(() => setLoaded(true), LOAD_FALLBACK_MS);
     return () => clearTimeout(fallback);
   }, []);
-  const visible = useSharedValue(0);
-  useEffect(() => {
-    if (loaded) visible.set(withTiming(1, { duration: 120, easing: Easing.out(Easing.quad) }));
-  }, [loaded, visible]);
 
-  const enter = useSharedValue(skipEntrance ? 1 : 0);
+  const enterClock = useSharedValue(0);
+  const hasEntered = useRef(false);
   const clock = useSharedValue(baked.still);
   const poke = useSharedValue(0);
 
-  // Entrance plays once, when the mascot first becomes visible.
+  const showing = appReady && focused && loaded;
   useEffect(() => {
-    if (skipEntrance) return;
-    if (reduceMotion) {
-      cancelAnimation(enter);
-      enter.set(1);
-      return;
-    }
-    if (appReady && loaded) enter.set(withSpring(1, { damping: 11, stiffness: 170 }));
-  }, [appReady, enter, loaded, reduceMotion, skipEntrance]);
-
-  // The loop runs only while its screen is showing: tabs and stacked screens stay mounted,
-  // and every animated frame costs a UI-thread commit.
-  const looping = appReady && focused && loaded && !reduceMotion;
-  useEffect(() => {
-    if (!looping) {
-      cancelAnimation(clock);
-      // The finished drawing, so the mascot never comes back frozen mid-move.
+    if (!showing || reduceMotion) {
       clock.set(baked.still);
+      if (showing || hasEntered.current) {
+        hasEntered.current = true;
+        enterClock.set(1);
+      }
       return;
     }
+
+    const delay = skipEntrance || hasEntered.current ? 0 : baked.entrance.duration;
+    hasEntered.current = true;
+    enterClock.set(delay ? withTiming(1, { duration: delay, easing: Easing.linear }) : 1);
     clock.set(0);
-    // The action waits for the entrance to land, so the two don't blur together.
     clock.set(
       withDelay(
-        skipEntrance ? 0 : MASCOT_ENTRANCE_MS,
+        delay,
         withRepeat(
           withTiming(baked.duration, { duration: baked.duration, easing: Easing.linear }),
           -1,
         ),
       ),
     );
-    return () => cancelAnimation(clock);
-  }, [baked, clock, looping, skipEntrance]);
+    return () => {
+      cancelAnimation(enterClock);
+      cancelAnimation(clock);
+    };
+  }, [baked, clock, enterClock, showing, reduceMotion, skipEntrance]);
 
   function handlePress() {
     hapticPoke();
@@ -261,18 +252,21 @@ export function AnimatedMascot({
   const feetOrigin = [MASCOT_FEET[0] * unit, MASCOT_FEET[1] * unit, 0];
 
   // Read out here, so the worklet doesn't capture all of the baked tables.
-  const drops = baked.entrance === "drop";
+  const { frames: entranceFrames, tracks: entranceTracks } = baked.entrance;
   const outerStyle = useAnimatedStyle(() => {
-    const e = enter.get();
+    const position = enterClock.get() * entranceFrames;
     const p = poke.get();
-    const entrance = drops
-      ? [{ translateY: (e - 1) * 0.35 * size }]
-      : [{ translateY: (1 - e) * 0.08 * size }, { scale: 0.6 + 0.4 * e }];
     return {
-      opacity: Math.min(1, e * 1.5) * visible.get(),
-      transform: [...entrance, { scaleX: 1 + 0.14 * p }, { scaleY: 1 - 0.14 * p }],
+      opacity: sampleAt(entranceTracks.opacity, position, 1),
+      transform: [
+        { translateX: sampleAt(entranceTracks.x, position, 0) * unit },
+        { translateY: sampleAt(entranceTracks.y, position, 0) * unit },
+        { rotate: `${sampleAt(entranceTracks.rotate, position, 0)}deg` },
+        { scaleX: sampleAt(entranceTracks.sx, position, 1) * (1 + 0.14 * p) },
+        { scaleY: sampleAt(entranceTracks.sy, position, 1) * (1 - 0.14 * p) },
+      ],
     };
-  });
+  }, [entranceFrames, entranceTracks, unit]);
 
   const scene: Scene = {
     baked,
