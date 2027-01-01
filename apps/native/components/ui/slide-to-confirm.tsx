@@ -38,19 +38,19 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const TONES = {
   brand: {
     thumb: "bg-brand",
-    track: "bg-brand-lighter",
+    track: "border border-brand-button-border bg-brand-button",
     fill: "bg-brand/20",
-    text: "text-brand",
+    text: "text-brand-button-foreground",
     color: "--color-brand",
-    glint: { text: "text-text", opacity: 0.4 },
+    glint: { text: "text-brand", opacity: 0.35 },
   },
   buy: {
     thumb: "bg-buy",
-    track: "bg-buy-bg",
+    track: "border border-buy-button-border bg-buy-fill",
     fill: "bg-buy/20",
-    text: "text-buy",
+    text: "text-buy-button-foreground",
     color: "--color-buy",
-    glint: { text: "text-text", opacity: 0.4 },
+    glint: { text: "text-buy", opacity: 0.35 },
   },
   default: {
     thumb: "bg-text",
@@ -62,11 +62,11 @@ const TONES = {
   },
   destructive: {
     thumb: "bg-destructive",
-    track: "bg-danger-bg",
-    fill: "bg-destructive/20",
+    track: "border border-border-light bg-bg-subtle",
+    fill: "bg-destructive/15",
     text: "text-destructive",
     color: "--color-destructive",
-    glint: { text: "text-text", opacity: 0.4 },
+    glint: { text: "text-text", opacity: 0.2 },
   },
 } as const;
 
