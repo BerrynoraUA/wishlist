@@ -35,6 +35,7 @@ import {
 import { AgeGate } from "@/components/age-gate/age-gate";
 import { AnimatedSplash, MarkAppReady, useAppReady } from "@/components/splash/animated-splash";
 import { ShowcaseCaptureCoordinator } from "@/components/showcase/showcase-capture-coordinator";
+import { PerfProbe } from "@/components/perf/perf-probe";
 import { SHOWCASE_ENABLED } from "@/lib/showcase/showcase-control";
 import { AuthProvider, useAuth } from "@/providers/auth-provider";
 import { SubscriptionProvider } from "@/providers/subscription-provider";
@@ -158,6 +159,7 @@ export default function RootLayout() {
                           <AppBlurTarget>
                             <AuthGate />
                             <ShowcaseCaptureCoordinator />
+                            <PerfProbe />
                           </AppBlurTarget>
                         </ReanimatedTrueSheetProvider>
                       </SafeAreaProvider>
